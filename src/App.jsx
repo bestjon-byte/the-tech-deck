@@ -46,7 +46,7 @@ function GameHost({ playerName, roomCode, isCreator, onLeave, onExitToLobby }) {
     const count = storage.get('lastDealCount') ?? 5
     resetTable(storage)
     resetStakes(storage, g.stakes ? currentUnit(storage) : 0) // same stake as last game, fresh payout
-    g.setup({ storage, playerIds: ids, count, banks: banksInRoom(playerName, others) })
+    g.setup({ storage, playerIds: ids, count, banks: banksInRoom(playerName, others), options: storage.get('gameOptions') ?? {}, host: playerName })
   }, [playerName, others])
 
   // Send everyone back to the lobby so the host can pick a different game.
@@ -64,7 +64,7 @@ function GameHost({ playerName, roomCode, isCreator, onLeave, onExitToLobby }) {
       <Board playerName={playerName} roomCode={roomCode} onLeave={onLeave} />
       <FXLayer myId={playerName} />
       <StakesKeeper myId={playerName} game={game} />
-      <Spectate myId={playerName} gameId={game.id} />
+      {game.kind !== 'talk' && <Spectate myId={playerName} gameId={game.id} />}
       <HowToPlay game={game} open={helpOpen} onClose={() => setHelpOpen(false)} />
     </GameContext.Provider>
   )
@@ -141,6 +141,8 @@ function App() {
           bigTwo: new LiveObject({}),
           poker: new LiveObject({}),
           blackJack: new LiveObject({}),
+          imposter: new LiveObject({}), // 🕵️ Imposter (games/rules/imposter.js) — replaced every round
+          gameOptions: null, // the host's lobby settings for this game (talking games), reused by Play Again
           watch: new LiveObject({}), // 👀 spectator requests (engine/spectate.js)
           stakes: new LiveObject({ unit: 0, id: '', result: null }), // 💰 playing for chips (engine/stakes.js)
           bots: new LiveObject({}), // computer players: name → 'easy' | 'medium' | 'hard'

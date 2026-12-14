@@ -29,6 +29,14 @@
 //   stakes    — OPTIONAL { summary, settle }: can be played for chips from everyone's bank
 //               (host turns it on in the lobby — see engine/stakes.js + games/stakesRules.js)
 //   rules     — { objective, howTo: [steps], win } shown in the How-to-play pop-up.
+//   kind      — OPTIONAL 'talk' for talking games (no cards: Imposter…). The lobby
+//               has a 🃏 Card games / 🗣️ Talking games switch; talk games skip
+//               spectator mode and the chips pill.
+//   minPlayers — OPTIONAL: the lobby won't start with fewer players than this
+//   options   — OPTIONAL host settings shown in the lobby, passed to setup as
+//               `options` (and remembered for Play Again):
+//               [{ id, label, default, choices: [{ value, label, desc? }], showIf?(opts) }]
+//               setup also gets `host` (the name of whoever pressed Start).
 
 import { dealToPlayers } from '../engine/table'
 import { beginTurns } from '../engine/turns'
@@ -56,6 +64,16 @@ import { setupBigTwo } from './rules/bigTwo'
 import { setupBlackJack } from './rules/blackJack'
 import { STAKES } from './stakesRules'
 import { setupPoker, START_CHIPS, START_BLINDS, BLINDS_UP_EVERY } from './rules/poker'
+import ImposterBoard from './boards/ImposterBoard'
+import { setupImposter, DEFAULT_SETTINGS as IMPOSTER_DEFAULTS, POINTS as IMPOSTER_POINTS } from './rules/imposter'
+import { CATEGORIES as IMPOSTER_CATEGORIES, MIXED as IMPOSTER_MIXED } from './words/imposterWords'
+
+// The two shelves in the lobby.
+export const KINDS = [
+  { id: 'cards', label: 'Card games', emoji: '🃏' },
+  { id: 'talk', label: 'Talking games', emoji: '🗣️' },
+]
+export const kindOf = (game) => game.kind ?? 'cards'
 
 export const GAMES = [
   {
@@ -304,6 +322,69 @@ export const GAMES = [
       win: 'Run out of chips and you are out. The last player with chips wins!',
     },
   },
+
+  // ── 🗣️ Talking games ────────────────────────────────────
+  {
+    id: 'imposter',
+    kind: 'talk',
+    name: 'Imposter',
+    emoji: '🕵️',
+    Board: ImposterBoard,
+    deal: { all: true }, // no cards
+    setup: setupImposter,
+    minPlayers: 3,
+    lobbyHint: (n) => n < 3
+      ? `${n} player${n === 1 ? '' : 's'} — Imposter needs at least 3 (best with 4–8)`
+      : `${n} players · one of you is the Imposter… 🕵️`,
+    options: [
+      {
+        id: 'mode', label: 'The Imposter gets…', default: IMPOSTER_DEFAULTS.mode,
+        choices: [
+          { value: 'clueless', label: '🤷 No word', desc: "Classic. The Imposter KNOWS they're the Imposter, but only sees the category. Can they bluff?" },
+          { value: 'undercover', label: '🥸 A similar word', desc: "Sneaky! The Imposter gets a close word (Penguin → Puffin) and has NO IDEA they're the Imposter. Everyone suspects everyone!" },
+        ],
+      },
+      {
+        id: 'hint', label: 'Give the Imposter a hint?', default: IMPOSTER_DEFAULTS.hint,
+        showIf: (o) => o.mode === 'clueless',
+        choices: [
+          { value: 'on', label: '💡 Yes', desc: 'The Imposter gets one vague word to help them bluff (great for younger players).' },
+          { value: 'off', label: 'No', desc: 'Category only — hard mode for the Imposter!' },
+        ],
+      },
+      {
+        id: 'category', label: 'Words', default: IMPOSTER_DEFAULTS.category,
+        choices: [IMPOSTER_MIXED, ...IMPOSTER_CATEGORIES].map((c) => ({ value: c.id, label: `${c.emoji} ${c.name}` })),
+      },
+      {
+        id: 'clueRounds', label: 'Clues each per round', default: IMPOSTER_DEFAULTS.clueRounds,
+        choices: [1, 2, 3].map((n) => ({ value: n, label: String(n) })),
+      },
+      {
+        id: 'rounds', label: 'Rounds', default: IMPOSTER_DEFAULTS.rounds,
+        choices: [3, 5, 8, 12].map((n) => ({ value: n, label: String(n) })),
+      },
+      {
+        id: 'clueStyle', label: 'Clues are…', default: IMPOSTER_DEFAULTS.clueStyle,
+        choices: [
+          { value: 'say', label: '🗣️ Said out loud' },
+          { value: 'type', label: '⌨️ Typed in', desc: 'Everyone types their clue — they all show up on the vote screen.' },
+        ],
+      },
+    ],
+    rules: {
+      objective: "Everyone gets the same secret word — except the Imposter. Find the Imposter… or, if it's you, don't get caught!",
+      howTo: [
+        'Press and hold the card to see your secret word (keep it hidden!). The Imposter sees "You\'re the IMPOSTER" and just the category.',
+        'Take turns round the table saying ONE word about your word. Too obvious and the Imposter works it out — too vague and you look like the Imposter!',
+        'The Imposter has to bluff a clue that fits, by listening to everyone else.',
+        'Then talk it over and secretly vote on your phone for who you think the Imposter is. Most votes is voted out — a tie means nobody is!',
+        'Caught? The Imposter gets ONE last guess at the word, from 12 choices. Guess right and they still get away with it!',
+        '🥸 Similar-word mode: the Imposter gets a close word (Penguin → Puffin) and doesn\'t even know they\'re the Imposter. Listen out for clues that are slightly off…',
+      ],
+      win: `+${IMPOSTER_POINTS.caughtVote} point for voting for the Imposter. +${IMPOSTER_POINTS.escape} points for the Imposter if they get away with it (or guess the word). Most points after the last round wins!`,
+    },
+  },
 ]
 
 // Look up a game by its id (falls back to the first game).
@@ -316,4 +397,12 @@ export function dealCountFor(game, playerCount, pickedCount) {
   if (game.deal.pickable) return pickedCount
   if (game.deal.perPlayer) return game.deal.perPlayer(playerCount)
   return 0 // deal.all games ignore this — their setup deals everything
+}
+
+// The host's settings for a game: each option's default, overridden by picks.
+// Options hidden by showIf are left at their default.
+export function optionsFor(game, picked = {}) {
+  const out = {}
+  for (const o of game.options ?? []) out[o.id] = picked[o.id] ?? o.default
+  return out
 }

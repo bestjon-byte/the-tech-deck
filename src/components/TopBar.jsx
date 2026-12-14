@@ -49,9 +49,11 @@ export default function TopBar({ roomCode, onLeave }) {
         {ctx?.openHelp && (
           <button className="help-btn" onClick={ctx.openHelp} aria-label="How to play">?</button>
         )}
-        <button className={`chip-pill${stake > 0 ? ' at-stake' : ''}`} onClick={() => setChipsOpen(true)} aria-label="Everyone's chips">
-          💰{chipText(bankToBring())}{stake > 0 && <span className="chip-pill-stake">×{stake}</span>}
-        </button>
+        {ctx?.game?.kind !== 'talk' && ( // no chips in talking games
+          <button className={`chip-pill${stake > 0 ? ' at-stake' : ''}`} onClick={() => setChipsOpen(true)} aria-label="Everyone's chips">
+            💰{chipText(bankToBring())}{stake > 0 && <span className="chip-pill-stake">×{stake}</span>}
+          </button>
+        )}
         <div className="game-code">{roomCode}</div>
       </div>
       <ChipTable myId={ctx?.myId} open={chipsOpen} onClose={() => setChipsOpen(false)} />

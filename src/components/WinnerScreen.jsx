@@ -11,12 +11,13 @@ import { StakesSummary } from './Stakes'
 // "Play again" / "Choose game" buttons (wired through GameContext) so a new
 // round can start without making a new room.
 //   rain — an emoji to rain down instead of confetti (Shithead rains 💩)
-export default function WinnerScreen({ emoji = '🏆', title, scores, onLeave, rain }) {
+//   className — e.g. 'talk' for the purple talking-game look
+export default function WinnerScreen({ emoji = '🏆', title, scores, onLeave, rain, className = '' }) {
   const ctx = useContext(GameContext)
   const calm = useCalm()
   useEffect(() => { playSfx('winner') }, []) // 🎙️ "We have a winner!" + fanfare
   return (
-    <div className="lobby winner-screen">
+    <div className={`lobby winner-screen ${className}`}>
       <Confetti count={rain ? 26 : 70} emoji={rain} loop />
       {!calm && <div className="winner-rays" />}
       <div className="landing-logo winner-trophy">{emoji}</div>

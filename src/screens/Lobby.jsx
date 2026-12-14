@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useOthers, useStorage, useMutation, useUpdateMyPresence } from '../liveblocks.config'
 import { resetTable } from '../engine/table'
-import { GAMES, getGame, dealCountFor } from '../games/registry'
+import { GAMES, KINDS, kindOf, getGame, dealCountFor, optionsFor } from '../games/registry'
 import HowToPlay from '../components/HowToPlay'
 import { useKeepAwake } from '../lib/keepAwake'
 import { useBots, BOT_LEVELS, BOT_NAMES, levelEmoji } from '../engine/bots'
@@ -25,6 +25,19 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
   const [dealCount, setDealCount] = useState(5)
   const [stakeUnit, setStakeUnit] = useState(0) // 💰 chips per point (0 = just for fun)
   const [gameId, setGameId] = useState(GAMES[0].id)
+  const [kind, setKind] = useState('cards') // 🃏 card games or 🗣️ talking games
+  const [picks, setPicks] = useState({}) // host's settings: { gameId: { optionId: value } }
+  // Back from a game? Start on the game (and settings) you just played.
+  const roomMode = useStorage((root) => root.gameMode)
+  const roomOptions = useStorage((root) => root.gameOptions)
+  const [synced, setSynced] = useState(false)
+  if (!synced && roomMode) {
+    const g = getGame(roomMode)
+    setSynced(true)
+    setGameId(g.id)
+    setKind(kindOf(g))
+    if (roomOptions && g.options) setPicks({ [g.id]: roomOptions })
+  }
   const [roomNotFound, setRoomNotFound] = useState(false)
   const [showRules, setShowRules] = useState(false)
   const [editingName, setEditingName] = useState(false)
@@ -46,6 +59,14 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
   const totalPlayers = humanIds.length + (botsPlay ? botNames.length : 0)
   const roomForBot = loaded && botsPlay && totalPlayers < selectedGame.bots.max
   const tooMany = !!selectedGame.maxPlayers && totalPlayers > selectedGame.maxPlayers
+  const tooFew = !!selectedGame.minPlayers && totalPlayers < selectedGame.minPlayers
+  const shelf = GAMES.filter((g) => kindOf(g) === kind)
+  const opts = optionsFor(selectedGame, picks[gameId])
+  const setOpt = (id, value) => setPicks((p) => ({ ...p, [gameId]: { ...p[gameId], [id]: value } }))
+  function pickKind(k) {
+    setKind(k)
+    if (kindOf(selectedGame) !== k) setGameId(GAMES.find((g) => kindOf(g) === k).id)
+  }
 
   // 🤖 Add / remove a computer player (host only).
   const addBot = useMutation(({ storage }, { level, taken }) => {
@@ -75,19 +96,20 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
 
   // One generic "start" for every game: reset, set the mode, then let the game
   // set itself up (deal cards, start turns, etc.). No per-game code here.
-  const startGame = useMutation(({ storage }, { id, playerIds, count, banks, unit }) => {
+  const startGame = useMutation(({ storage }, { id, playerIds, count, banks, unit, options }) => {
     resetTable(storage)
     resetStakes(storage, getGame(id).stakes ? unit : 0)
     storage.set('gameMode', id)
     storage.set('lastDealCount', count) // remembered so "Play again" deals the same
-    getGame(id).setup({ storage, playerIds, count, banks })
+    storage.set('gameOptions', options) // …and plays with the same settings
+    getGame(id).setup({ storage, playerIds, count, banks, options, host: playerName })
     storage.set('gameStarted', true)
-  }, [])
+  }, [playerName])
 
   function handleStart() {
     const playerIds = [...humanIds, ...(botsPlay ? botNames : [])]
     const count = dealCountFor(selectedGame, playerIds.length, dealCount)
-    startGame({ id: gameId, playerIds, count, banks: banksInRoom(playerName, others), unit: stakeUnit })
+    startGame({ id: gameId, playerIds, count, banks: banksInRoom(playerName, others), unit: stakeUnit, options: opts })
     // Navigation happens via the gameStarted effect above, for everyone.
   }
 
@@ -152,9 +174,21 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
       {isCreator ? (
         <>
           <div className="game-mode-selector">
-            <div className="deal-label">Game Mode</div>
-            <div className="mode-buttons">
-              {GAMES.map((g) => (
+            <div className="kind-tabs" role="tablist">
+              {KINDS.map((k) => (
+                <button
+                  key={k.id}
+                  role="tab"
+                  aria-selected={kind === k.id}
+                  className={`kind-tab ${k.id}${kind === k.id ? ' on' : ''}`}
+                  onClick={() => pickKind(k.id)}
+                >
+                  <span className="kind-emoji">{k.emoji}</span> {k.label}
+                </button>
+              ))}
+            </div>
+            <div className={`mode-buttons ${kind}`}>
+              {shelf.map((g) => (
                 <button
                   key={g.id}
                   className={`mode-btn ${gameId === g.id ? 'active' : ''}`}
@@ -169,6 +203,23 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
               ℹ️ How to play {selectedGame.name}
             </button>
           </div>
+
+          {(selectedGame.options ?? []).filter((o) => !o.showIf || o.showIf(opts)).map((o) => {
+            const chosen = o.choices.find((c) => c.value === opts[o.id])
+            return (
+              <div key={o.id} className="game-option">
+                <span className="deal-label">{o.label}</span>
+                <div className={`option-pills${o.choices.length > 6 ? ' many' : ''}`}>
+                  {o.choices.map((c) => (
+                    <button key={c.value} className={`option-pill${opts[o.id] === c.value ? ' on' : ''}`} onClick={() => setOpt(o.id, c.value)}>
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+                {chosen?.desc && <p className="option-desc">{chosen.desc}</p>}
+              </div>
+            )
+          })}
 
           {botsPlay && (
             <div className="bot-adder">
@@ -226,7 +277,8 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
 
           <div className="lobby-actions">
             {tooMany && <p className="bot-full">{selectedGame.name} is for up to {selectedGame.maxPlayers} players — there are {totalPlayers} here</p>}
-            <button className="big-btn create-btn" onClick={handleStart} disabled={!loaded || tooMany}>{loaded ? 'Start Game' : 'Connecting…'}</button>
+            {tooFew && <p className="bot-full">{selectedGame.name} needs at least {selectedGame.minPlayers} players — get more phones in the room!</p>}
+            <button className="big-btn create-btn" onClick={handleStart} disabled={!loaded || tooMany || tooFew}>{loaded ? 'Start Game' : 'Connecting…'}</button>
             <button className="big-btn back-btn" onClick={onLeave}>Leave Room</button>
           </div>
         </>

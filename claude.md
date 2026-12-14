@@ -1,6 +1,6 @@
 # The Tech Deck: Project Memory & Persona
 
-A multiplayer card-game app for phones ("cards that can't blow away in the wind").
+A multiplayer card-game app for phones ("cards that can't blow away in the wind") — now with **🗣️ talking games** too (Imposter).
 Players sit together, each on their own iPhone/iPad, and share a room via
 Liveblocks. Live at **https://the-tech-deck.vercel.app**.
 
@@ -58,12 +58,13 @@ src/
     rules/              ← per-game setup + pure rule helpers (poker.js = the whole Hold'em engine)
     spectateRules.js    ← 👀 who counts as "out" per game (isOut) + isOver
     stakesRules.js      ← 💰 each game's play-for-chips payout rules (STAKES.<gameId>)
+    words/              ← word banks for talking games (imposterWords.js: 13 categories × ~25 'Word|Twin|Hint' lines)
     ai/                 ← bot brains (bigTwoBot.js, pokerBot.js, blackJackBot.js), e.g. bigTwoBot.js chooseBigTwoMove({ hand, trickType, level… }) → cards or null (pass)
   assets/todo.md        ← Joshua's todo list
 ```
 `src/assets/hero.png`, `react.svg`, `vite.svg` are unused Vite leftovers.
 
-## 🎮 Games (11)
+## 🎮 Card games (11)
 | Game | Players' cards | Notes |
 |---|---|---|
 | 🃏 Free Play | host picks 1–13 each | No rules: draw, play, Undo, Shuffle. Uses `useCardTable` + `OpponentBacks` |
@@ -80,6 +81,12 @@ src/
 
 Every game has "How to play" text in its registry `rules` (ℹ️ in the lobby, **?** in the game's top bar).
 
+## 🗣️ Talking games (1)
+The lobby has a **🃏 Card games | 🗣️ Talking games** switch (registry `kind: 'talk'`; `KINDS` in registry.js). Talking games use no cards — the phone only does the secret bits + scoring, the game is played out loud. They get a purple board (`.talk-board`), no 👀 spectator mode, no 💰 chip pill, and a purple WinnerScreen (`className="talk"`).
+| Game | Notes |
+|---|---|
+| 🕵️ Imposter | 3+ players. Everyone gets the same secret word except the Imposter. Host options (lobby): **mode** `clueless` (Imposter knows, sees only the category + optional 💡 hint word) or `undercover` (Imposter gets a similar "twin" word and doesn't know); category (13 + Mixed, incl. 🎄 Christmas); clues each 1–3; rounds 3/5/8/12; clues said out loud or typed. Phases: `reveal` (press-and-HOLD card to see your word, then "Got it" → `seen:Name`) → `clues` (one speaker at a time; never a Clueless Imposter first) → `vote` (secret, changeable, `vote:Name`; host can add another lap of clues) → `guess` (only if caught: Imposter picks the word from 12 — other phones never highlight the answer) → `result` → … → `over` (WinnerScreen). Most votes is voted out; a tie = nobody (Imposter escapes). Points: +1 for voting for the Imposter, +2 to the Imposter if they escape or guess the word. Imposter pick is weighted (rarely the same person twice — the No.1 complaint about Imposter apps). Words never repeat in a game. 🥁 Drama overlay on every phone for the vote + guess reveals (personal wording for the Imposter; calm mode skips to the answer). State: storage `imposter`, REPLACED with a fresh LiveObject each round (`rules/imposter.js` has the whole engine + every move, each guarded by round + phase). The **host's** phone (`imposter.host`, falling back via `useInCharge`) does automatic moves and gets the skip / count-votes / next-round buttons. Research behind the design: see the commit "Add Imposter". |
+
 ## ➕ How to add a new game
 1. **Board:** `src/games/boards/MyGameBoard.jsx`, built from shared components (`Hand`, `CardFace`, `TopBar`, `TurnBanner`, `ActionMessage`, `Opponent`, `WinnerScreen`) and hooks (`useTurns` + `advanceTurn` if turn-based).
 2. **Rules:** `src/games/rules/myGame.js` — `setupMyGame({ storage, playerIds, count })` deals (`dealToPlayers` / `dealAll`) and sets up state, plus pure rule helpers.
@@ -93,6 +100,7 @@ Every game has "How to play" text in its registry `rules` (ℹ️ in the lobby, 
      rules: { objective: '...', howTo: ['step', 'step'], win: '...' },
    }
    ```
+   Talking game? Add `kind: 'talk'`, `minPlayers`, and `options: [{ id, label, default, choices: [{ value, label, desc }], showIf(opts) }]` — the lobby draws the pickers, and `setup` gets `options` + `host` (also on Play Again, via storage `gameOptions`).
 4. Want computer players? Add `bots: { max: 4 }` to the registry entry, write a brain in `games/ai/`, and in the board call `useBotTurn({ myId, currentTurn, playerOrder, act, active, watch })` with `act` = a `useMutation` that re-checks the turn and plays for the bot (see `BigTwoBoard`). Lobby "Add a computer player" buttons + Play Again pick it up.
 5. Moves should call `announce(storage, 'Sam played 8♥', fx)` (never set `lastAction` by hand). For bling, pass an `fx` (see below). If a player can be stuck with no legal move, add `useAutoPass` + `<AutoPassNotice>` (see Sevens).
 6. Needs its own shared state? Add a `LiveObject` slot to `initialStorage` in `App.jsx` (like `whist`, `shed`, `bigTwo`).
@@ -144,6 +152,7 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
 - `lastAction` — `LiveObject { message, id, fx }`: the "what just happened" toast + its special effect (write it with `announce()`)
 - `bots` — `LiveObject`: bot name → `'easy' | 'medium' | 'hard'` (host adds/removes in the lobby; only games with `bots` in the registry use them; older rooms may lack it — guard)
 - `books` (Go Fish), `declaredSuit` (Crazy Eights), `snap` `{ 'claim:Name', result }`, `whist`, `shed`, `bigTwo`, `poker` (per-game `LiveObject`s; `setupPoker` replaces `poker` with a fresh one, so older rooms without it work)
+- `imposter` — 🕵️ Imposter's whole state (see rules/imposter.js); `gameOptions` — the host's lobby settings for the current game (Play Again reuses them)
 - `watch` — `LiveObject` of spectator requests/answers (see 👀 Spectator mode)
 - `stakes` — `LiveObject { unit, id, result, …tallies }`: playing for chips (`resetStakes` replaces it at every start / Play Again)
 - Presence: `{ playerId, bank }` — `bank` = what that phone would sit down with (kept fresh by `BankPresence` in App.jsx)
@@ -151,7 +160,7 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
 ## Screens / Flow
 1. **Name screen** — first launch; name saved as `windy-player-name` (editable later on landing + lobby ✏️)
 2. **Landing** — Create / Join / Rejoin last game (`windy-last-room`); 💰 bank pill ("Your chips: 3,450" / bust notice); small version tag, e.g. **"Updated 18 Oct, 13:51 · v5c6b488"** at the bottom
-3. **Lobby** — room code, players, swipeable game picker + Start (host only); joiners wait. "Room not found" shows if a joiner sees nobody after 4s. Host also gets bot buttons (games with `bots`) and **💰 Play for chips? Off/1/5/10/25 per point** (games with `stakes`; resets to Off each time the lobby opens); players' banks show beside names when chips are in play
+3. **Lobby** — room code, players, 🃏/🗣️ switch + swipeable game picker + the game's own settings + Start (host only; it reopens on the last game played); joiners wait. "Room not found" shows if a joiner sees nobody after 4s. Host also gets bot buttons (games with `bots`) and **💰 Play for chips? Off/1/5/10/25 per point** (games with `stakes`; resets to Off each time the lobby opens); players' banks show beside names when chips are in play
 4. **Game board** — from the registry; WinnerScreen gives the host Play Again / Choose Game
 - `isCreator` is local App state (`true` from Create). Rejoining via the Rejoin button makes you a non-host, even if you created the room.
 - Screen changes are driven by `useEffect` watching `gameStarted` in storage, so everyone moves together.

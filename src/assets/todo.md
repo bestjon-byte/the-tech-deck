@@ -41,6 +41,14 @@
 - [ ] Black Jack: playtest! House rules to decide — can you finish on a magic card? Should an 8 be answerable with another 8? Penalty for not saying "last card"?
 - [ ] More ideas: War, Old Maid variants, Spoons, Crazy Eights "draw until you can play"
 
+## 🗣️ Talking games (Dec 2026)
+- [x] Lobby switch: 🃏 Card games / 🗣️ Talking games, with each game's own settings
+- [x] 🕵️ Imposter — secret words, hold-to-see card, clues round the table, secret phone voting, 🥁 dramatic reveal, the caught Imposter's last-chance guess, points over 3–12 rounds
+- [x] Imposter: "No word" mode (classic) AND "Similar word" mode (the Imposter doesn't even know!), 💡 hints, 13 categories incl. 🎄 Christmas, typed or spoken clues
+- [ ] Imposter: playtest! Are the points fair? Hints too easy/hard? Which words are rubbish? (edit src/games/words/imposterWords.js)
+- [ ] Imposter ideas: 2 Imposters for big groups (6+), make-your-own word list, a discussion timer
+- [ ] More talking games? (Ideas: Spyfall-style locations, Wavelength-style "how hot is it?", Charades / Heads Up with the phone on your forehead, 20 Questions)
+
 ## 🔍 Big review (Oct 2026) — fixes
 - [x] Big hands: cards on the left were off-screen and couldn't be reached (Sevens, Big Two, Free Play 8+ cards)
 - [x] Old Maid/Go Fish: tapping Sort while someone takes your card copies that card (the "duplicate cards" bug!) — Sort now only changes YOUR screen
