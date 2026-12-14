@@ -37,4 +37,11 @@ This is where the multiplayer magic happens. You will tell Claude to link the ca
 ### ⚙️ Level 4: Custom Actions ← YOU ARE HERE
 Once the basic game works, you can add your favorite custom actions! Add a button to shuffle the discard pile, let players pick up from the discard pile, and more.
 
-And now **talking games** too — 🕵️ Imposter (everyone gets a secret word except the Imposter… find them!) and 🎯 Dial It In (say one clue, everyone dials in where it sits on a scale). So far that's grown into a whole library of 11 card games — Free Play, Go Fish, Crazy Eights, Black Jack 🖤, Snap, Old Maid, Sevens, Knockout Whist, Shithead, Big Two and Texas Hold'em 🤠 (with real betting) — playable at **https://the-tech-deck.vercel.app**. You can play any of them for 💰 chips that you keep on your phone between games. The todo list lives in `src/assets/todo.md`.
+So far that's grown into a whole library, playable at **https://the-tech-deck.vercel.app**:
+
+- **🃏 11 card games** — Free Play, Go Fish, Crazy Eights, Black Jack 🖤, Snap, Old Maid, Sevens, Knockout Whist, Shithead, Big Two and Texas Hold'em 🤠 (with real betting). You can play them for 💰 chips that you keep on your phone between games.
+- **🗣️ 2 talking games** — no cards, you play them out loud and your phone keeps the secrets:
+  - 🕵️ **Imposter** — everyone gets the same secret word except the Imposter… find them! (Or play it with a sneaky similar word, or with secret questions.)
+  - 🎯 **Dial It In** — say one clue, and everyone drags a needle to where they think it sits on a scale like Cold ↔ Hot.
+
+The todo list lives in `src/assets/todo.md`.
