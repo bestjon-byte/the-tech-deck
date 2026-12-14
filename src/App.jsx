@@ -142,6 +142,7 @@ function App() {
           poker: new LiveObject({}),
           blackJack: new LiveObject({}),
           imposter: new LiveObject({}), // 🕵️ Imposter (games/rules/imposter.js) — replaced every round
+          dial: new LiveObject({}), // 🎯 Dial It In (games/rules/dialItIn.js) — replaced every round
           gameOptions: null, // the host's lobby settings for this game (talking games), reused by Play Again
           watch: new LiveObject({}), // 👀 spectator requests (engine/spectate.js)
           stakes: new LiveObject({ unit: 0, id: '', result: null }), // 💰 playing for chips (engine/stakes.js)

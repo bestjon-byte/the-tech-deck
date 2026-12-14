@@ -48,7 +48,9 @@
 - [x] Imposter ❓ Questions mode — everyone answers a secret question, the Imposter got a different one; all answers pop up next to the real question… whose doesn't fit? (120 question pairs incl. "Who in this room…")
 - [ ] Imposter: playtest! Are the points fair? Hints too easy/hard? Which words are rubbish? (edit src/games/words/imposterWords.js / imposterQuestions.js)
 - [ ] Imposter ideas: 2 Imposters for big groups (6+), make-your-own word list, a discussion timer
-- [ ] More talking games? (Ideas: Spyfall-style locations, Wavelength-style "how hot is it?", Charades / Heads Up with the phone on your forehead, 20 Questions)
+- [x] 🎯 Dial It In — one player says a clue for a secret spot on a scale (Cold ↔ Hot…), everyone drags a needle on their own phone, bullseye = 4 points, the clue-giver scores the average
+- [ ] Dial It In: playtest! Are the bands too wide/narrow? Which scale cards are rubbish? (src/games/words/dialCards.js) Team mode?
+- [ ] More talking games? (Ideas: Spyfall-style locations, Charades / Heads Up with the phone on your forehead, 20 Questions)
 
 ## 🔍 Big review (Oct 2026) — fixes
 - [x] Big hands: cards on the left were off-screen and couldn't be reached (Sevens, Big Two, Free Play 8+ cards)

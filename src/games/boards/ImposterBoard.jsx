@@ -5,6 +5,7 @@ import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
 import { GameContext } from '../../components/GameContext'
 import { useInCharge } from '../../engine/inCharge'
+import { Avatar } from '../../components/TalkBits'
 import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
 import { useCalm } from '../../lib/motion'
@@ -169,14 +170,6 @@ export default function ImposterBoard({ playerName: me, roomCode, onLeave }) {
 }
 
 // ── Little building blocks ──────────────────────────────────
-
-function Avatar({ name, hue, size = 'md', online = true }) {
-  return (
-    <span className={`talk-avatar ${size}${online ? '' : ' away'}`} style={{ '--hue': hue(name) }}>
-      {(name[0] ?? '?').toUpperCase()}
-    </span>
-  )
-}
 
 // What's on YOUR secret card.
 function SecretContent({ secret, big }) {

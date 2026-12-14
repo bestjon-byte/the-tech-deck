@@ -46,7 +46,7 @@ src/
     stakes.js           ← 💰 playing for chips: resetStakes, tallyStake (count passes/mis-snaps), payTo; StakesKeeper/StakesSummary live in components/Stakes.jsx
     spectate.js         ← 👀 spectator requests: requestWatch / answerWatch / stopWatching / watchState (storage `watch`)
     autoPass.js         ← useAutoPass(): when the current player has no legal move, one phone passes for them after 2.2s
-  components/           ← CardFace, CardBack, Hand, Opponent (+CardFan, OpponentBacks), TopBar, TurnBanner,
+  components/           ← TalkBits.jsx (Avatar, WaitingFor, ScoreChips for talking games), CardFace, CardBack, Hand, Opponent (+CardFan, OpponentBacks), TopBar, TurnBanner,
                           ActionMessage, WinnerScreen, HowToPlay, BurnFX, FXLayer, AutoPassNotice,
                           ConnectionBanner, ErrorBoundary, GameContext (myId, game, isCreator, openHelp, playAgain, chooseGame),
                           Stakes.jsx (StakesKeeper + StakesSummary — 💰 chips payout), Spectate.jsx (👀 spectator mode),
@@ -58,7 +58,7 @@ src/
     rules/              ← per-game setup + pure rule helpers (poker.js = the whole Hold'em engine)
     spectateRules.js    ← 👀 who counts as "out" per game (isOut) + isOver
     stakesRules.js      ← 💰 each game's play-for-chips payout rules (STAKES.<gameId>)
-    words/              ← word banks for talking games (imposterWords.js: 13 categories × ~25 'Word|Twin|Hint' lines; imposterQuestions.js: 120 'Real question|Imposter question' pairs)
+    words/              ← word banks for talking games (+ dialCards.js: Dial It In's 80 scales) (imposterWords.js: 13 categories × ~25 'Word|Twin|Hint' lines; imposterQuestions.js: 120 'Real question|Imposter question' pairs)
     ai/                 ← bot brains (bigTwoBot.js, pokerBot.js, blackJackBot.js), e.g. bigTwoBot.js chooseBigTwoMove({ hand, trickType, level… }) → cards or null (pass)
   assets/todo.md        ← Joshua's todo list
 ```
@@ -81,11 +81,12 @@ src/
 
 Every game has "How to play" text in its registry `rules` (ℹ️ in the lobby, **?** in the game's top bar).
 
-## 🗣️ Talking games (1)
+## 🗣️ Talking games (2)
 The lobby has a **🃏 Card games | 🗣️ Talking games** switch (registry `kind: 'talk'`; `KINDS` in registry.js). Talking games use no cards — the phone only does the secret bits + scoring, the game is played out loud. They get a purple board (`.talk-board`), no 👀 spectator mode, no 💰 chip pill, and a purple WinnerScreen (`className="talk"`).
 | Game | Notes |
 |---|---|
 | 🕵️ Imposter | 3+ players. Everyone gets the same secret word except the Imposter. Host options (lobby): **mode** `clueless` (Imposter knows, sees only the category + optional 💡 hint word), `undercover` (Imposter gets a similar "twin" word and doesn't know) or `questions` (❓ everyone gets a question, the Imposter a different one; everyone types an answer (`ans:Name`) in the `reveal` phase, then it skips straight to `vote`, where every answer pops up next to the REAL question; no clue round and no last guess — category/clue options are hidden in the lobby); category (13 + Mixed, incl. 🎄 Christmas); clues each 1–3; rounds 3/5/8/12; clues said out loud or typed. Phases: `reveal` (press-and-HOLD card to see your word, then "Got it" → `seen:Name`) → `clues` (one speaker at a time; never a Clueless Imposter first) → `vote` (secret, changeable, `vote:Name`; host can add another lap of clues) → `guess` (only if caught: Imposter picks the word from 12 — other phones never highlight the answer) → `result` → … → `over` (WinnerScreen). Most votes is voted out; a tie = nobody (Imposter escapes). Points: +1 for voting for the Imposter, +2 to the Imposter if they escape or guess the word. Imposter pick is weighted (rarely the same person twice — the No.1 complaint about Imposter apps). Words never repeat in a game. 🥁 Drama overlay on every phone for the vote + guess reveals (personal wording for the Imposter; calm mode skips to the answer). State: storage `imposter`, REPLACED with a fresh LiveObject each round (`rules/imposter.js` has the whole engine + every move, each guarded by round + phase). The **host's** phone (`imposter.host`, falling back via `useInCharge`) does automatic moves and gets the skip / count-votes / next-round buttons. Research behind the design: see the commit "Add Imposter". |
+| 🎯 Dial It In | 2+ players. Our own take on the "guess the spot on a scale" genre. Each round one **clue-giver** (round the table, `laps` 1–3 each) picks one of 2 scale cards (`words/dialCards.js`, 80 'Left|Right' opposites), press-and-holds the dial to see the secret target (6–94), says ONE clue out loud (optionally types it), taps "I've said my clue". Everyone else drags a needle on their own phone (SVG half-circle `Dial` in `DialBoard.jsx`, 0 = left, 100 = right) and locks it in (`g:Name`, changeable until the reveal). Reveal (host phone auto when all locked, or "Reveal now"): drumroll, then the bands open — within 4 = 4 pts, 11 = 3, 18 = 2 (`BANDS`) — and the clue-giver scores the rounded AVERAGE of the guessers' points. State: storage `dial`, replaced each round (`rules/dialItIn.js`, every move guarded by round + phase; `skipGiver` if their phone's gone). |
 
 ## ➕ How to add a new game
 1. **Board:** `src/games/boards/MyGameBoard.jsx`, built from shared components (`Hand`, `CardFace`, `TopBar`, `TurnBanner`, `ActionMessage`, `Opponent`, `WinnerScreen`) and hooks (`useTurns` + `advanceTurn` if turn-based).
@@ -152,6 +153,7 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
 - `lastAction` — `LiveObject { message, id, fx }`: the "what just happened" toast + its special effect (write it with `announce()`)
 - `bots` — `LiveObject`: bot name → `'easy' | 'medium' | 'hard'` (host adds/removes in the lobby; only games with `bots` in the registry use them; older rooms may lack it — guard)
 - `books` (Go Fish), `declaredSuit` (Crazy Eights), `snap` `{ 'claim:Name', result }`, `whist`, `shed`, `bigTwo`, `poker` (per-game `LiveObject`s; `setupPoker` replaces `poker` with a fresh one, so older rooms without it work)
+- `dial` — 🎯 Dial It In's whole state (rules/dialItIn.js)
 - `imposter` — 🕵️ Imposter's whole state (see rules/imposter.js); `gameOptions` — the host's lobby settings for the current game (Play Again reuses them)
 - `watch` — `LiveObject` of spectator requests/answers (see 👀 Spectator mode)
 - `stakes` — `LiveObject { unit, id, result, …tallies }`: playing for chips (`resetStakes` replaces it at every start / Play Again)

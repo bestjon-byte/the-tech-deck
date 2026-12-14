@@ -3829,3 +3829,81 @@ html.calm .hold-emoji, html.calm .speaker-card.mine, html.calm .drama-inner { an
   max-width: 28%;
 }
 html.calm .answer-chip, html.calm .real-question { animation: none; }
+
+/* ═══ 🎯 Dial It In ═══════════════════════════════════════ */
+.talk-cat .talk-avatar { vertical-align: middle; margin-right: 2px; }
+.dial-wrap { width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: center; }
+.dial { width: 100%; height: auto; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dial.live { cursor: grab; }
+.dial-face { fill: #fdf7ff; stroke: rgba(255,255,255,0.5); stroke-width: 1; }
+.dial-tick { stroke: rgba(42,20,80,0.25); stroke-width: 1; }
+.dial-band { stroke: rgba(255,255,255,0.7); stroke-width: 0.6; }
+.dial-band.b2 { fill: #FFD60A; }
+.dial-band.b3 { fill: #FF9F0A; }
+.dial-band.b4 { fill: #FF375F; }
+.dial-band-num { font: 900 8px -apple-system, BlinkMacSystemFont, sans-serif; fill: #2a1450; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.dial-bands { transform-box: view-box; transform-origin: 100px 100px; opacity: 0; transform: scale(0.2); transition: opacity 0.5s, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.dial-bands.in { opacity: 1; transform: none; }
+.dial-needle line { stroke-width: 3; stroke-linecap: round; }
+.dial-needle.mine line { stroke: #5b2d91; }
+.dial-needle.mine circle { fill: #5b2d91; stroke: white; stroke-width: 1.5; }
+.dial-needle.other line { stroke: hsl(var(--hue) 65% 45%); stroke-width: 2; opacity: 0.9; }
+.dial-needle.other circle { fill: hsl(var(--hue) 65% 45%); stroke: white; stroke-width: 1.2; }
+.dial-needle.other text { font: 900 6.5px -apple-system, BlinkMacSystemFont, sans-serif; fill: white; text-anchor: middle; pointer-events: none; }
+.dial-needle.other { transform-box: view-box; transform-origin: 100px 100px; animation: needleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--i, 0) * 0.25s); }
+@keyframes needleIn { from { opacity: 0; transform: rotate(-90deg); } }
+.dial-hub { fill: #2a1450; stroke: white; stroke-width: 2; }
+.dial-ends { width: 100%; display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.dial-end { max-width: 48%; font-size: 0.9rem; font-weight: 900; line-height: 1.2; color: white; }
+.dial-end.left { text-align: left; color: #9fd3ff; }
+.dial-end.right { text-align: right; color: #ffb4a0; }
+
+.secret-dial { position: relative; width: 100%; max-width: 360px; }
+.secret-dial-cover {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(42,20,80,0.88);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.dial-choices { display: flex; gap: 8px; width: 100%; max-width: 380px; }
+.dial-choice {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+  min-height: 64px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.07);
+  color: white;
+  font: 800 0.86rem/1.2 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  cursor: pointer;
+}
+.dial-choice.on { background: #BF5AF2; border-color: #BF5AF2; box-shadow: 0 3px 12px rgba(191,90,242,0.4); }
+.dial-choice-arrow { opacity: 0.6; font-size: 0.75rem; }
+.dial-clue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: hsl(var(--hue) 50% 30% / 0.4);
+  border: 1.5px solid hsl(var(--hue) 70% 60% / 0.6);
+}
+.dial-clue-who { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.6); }
+.dial-clue-text { font-size: 1.25rem; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+.vote-result.giver { box-shadow: inset 0 0 0 1.5px rgba(191,90,242,0.6); }
+html.calm .dial-bands { transition: none; }
+html.calm .dial-needle.other { animation: none; }
