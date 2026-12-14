@@ -162,6 +162,50 @@ function playWinner(c) {
   })
 }
 
+// 🎙️ Spoken clips by URL (Joshage's voice, public/sounds/joshage). Played one
+// after another; a new call cuts off whatever is still talking. A clip that
+// won't load is skipped. preloadVoice() fetches them early (bad signal!).
+const voiceClips = {}
+let talking = null
+function loadUrl(url) {
+  const c = audio()
+  if (!c) return Promise.resolve(null)
+  voiceClips[url] ??= fetch(url)
+    .then((r) => (r.ok && /audio/.test(r.headers.get('content-type') ?? '') ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+    .then((data) => new Promise((ok, fail) => c.decodeAudioData(data, ok, fail)?.catch?.(() => {})))
+    .catch(() => { delete voiceClips[url]; return null })
+  return voiceClips[url]
+}
+export const preloadVoice = (urls) => urls.filter(Boolean).forEach(loadUrl)
+export function stopVoice() {
+  const t = talking
+  talking = null
+  try { t?.src?.stop() } catch { /* already finished */ }
+}
+export async function playVoice(urls) {
+  if (muted) return
+  const c = audio()
+  if (!c) return
+  stopVoice()
+  const me = {}
+  talking = me
+  for (const url of urls.filter(Boolean)) {
+    const buf = await loadUrl(url)
+    if (talking !== me || muted) return
+    if (!buf) continue
+    await new Promise((done) => {
+      const src = c.createBufferSource()
+      src.buffer = buf
+      src.connect(c.destination)
+      src.onended = done
+      me.src = src
+      src.start(0)
+    })
+    if (talking !== me) return
+  }
+  if (talking === me) talking = null
+}
+
 export function playSfx(name) {
   if (muted) return
   try {

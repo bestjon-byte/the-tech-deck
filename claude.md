@@ -33,10 +33,9 @@ src/
     cards.js            ← SUITS/VALUES, buildShuffledDeck, sortCards, rankOf/suitOf
     identity.js         ← localStorage name + last room, makeRoomCode
     keepAwake.js        ← useKeepAwake(): screen wake lock in lobby + games
-    sfx.js              ← playSfx('snap') — synthesised sounds (Web Audio) + mute (top bar 🔊). One recorded clip: playSfx('winner') = 🎙️ British "We have a winner!" (public/sounds, made with Piper TTS) + fanfare, on every WinnerScreen
+    sfx.js              ← playSfx('snap') — synthesised sounds (Web Audio) + mute (top bar 🔊). One recorded clip: playSfx('winner') = 🎙️ British "We have a winner!" (public/sounds, made with Piper TTS) + fanfare, on every WinnerScreen. playVoice([urls]) / preloadVoice / stopVoice play spoken clips one after another (Joshage's voice)
     looks.js            ← rand(i) (stable "random"), hueOf(name, seat) seat colours
     bank.js             ← 💰 chip bank saved on the PHONE (localStorage `tech-deck-bank`), used by poker AND playing-for-chips: bankToBring/setBank/useBank, banksInRoom(me, others). Shown on the landing screen
-    speak.js            ← speak(text): the phone's own text-to-speech with a British voice (Joshage reads questions out on the host's phone); silent when muted
     motion.js           ← calm mode (✨/🧘 top-bar button): isCalm/setCalm/useCalm, puts `calm` on <html> → App.css stops all animation
   engine/
     turns.js            ← useTurns, beginTurns, advanceTurn, advanceTurnWhile, readPlayerOrder, seatsAfter(order, me)
@@ -131,8 +130,8 @@ Our own game in the "bluff the answer" genre (the old dictionary game / Balderda
 - **🎲 Lie for me** = `fibIdeas()` (that question's fibs, a different order per player). Clock runs out → your phone hands in your draft (or an idea).
 - **Clock** (⏱️ Quick 15/45/25s pick/fib/pick-the-truth, 🐢 Chill 25/90/45, ♾️ none), counted per phone; the host's phone moves on `GRACE` (5s) after 0, or offers "⏭ Move on without X" when they're away (or after 45s with no clock). Picker away → random topic.
 - **Reveal** (each phone animates locally, `BEAT` timings in the board): only the options someone fell for, fewest pickers first, then the truth (`steps`), each with who picked it and a stamp (🤥 FIB! by X / 🤖 JOSHAGE'S FIB! / ✅ THE TRUTH!). Tap to skip. Then a results table + "fibs nobody fell for".
-- **🎙️ Voice** (lobby option, default on): the host's phone reads each question out with `lib/speak.js` (Web Speech API, en-GB voice if the phone has one).
-- **Questions:** `words/joshageQuestions.js` — ~165 lines of `Topic|Question with ____|Answer/alt/alt|fib;fib;fib;fib` (all checked true; the sim test checks no fib counts as the answer) + 45 "about us" prompts written with `{name}` and no he/she. Add more there!
+- **🎙️ Voice** (lobby option, default on): the host's phone (only — no echo) reads each question out, says "The truth is… X!", gloats when someone falls for a 🤖 fib, and does a welcome / "points doubled" / "THE BIG FIB" line. All PRE-RECORDED (the phones' own text-to-speech sounded awful — Jon: "my god that voice is awful"): ~380 MP3s in `public/sounds/joshage/`, named by a hash of the exact words (`rules/joshageVoice.js`: `forSpeech` fixes years → "nineteen sixty-six", "St" → "Saint" etc., `allLines()`, `clipUrl()`). Voice = **Kokoro-82M, `bm_fable`** (British male, Jon's pick; free, Apache 2.0). "All about us" questions are recorded with "they/their" in place of the name. **After adding/changing a question, run `node scripts/joshage-voice.mjs`** — it records missing clips and deletes unused ones (setup steps at the top of that file). A missing clip just stays silent. Like every game sound, the iPhone's silent switch mutes it.
+- **Questions:** `words/joshageQuestions.js` — ~165 lines of `Topic|Question with ____|Answer/alt/alt|fib;fib;fib;fib` (all checked true; the sim test checks no fib counts as the answer) + 45 "about us" prompts written with `{name}` and no he/she. Add more there — then run `node scripts/joshage-voice.mjs` so Joshage can read them!
 
 ## ➕ How to add a new game
 1. **Board:** `src/games/boards/MyGameBoard.jsx`, built from shared components (`Hand`, `CardFace`, `TopBar`, `TurnBanner`, `ActionMessage`, `Opponent`, `WinnerScreen`) and hooks (`useTurns` + `advanceTurn` if turn-based).

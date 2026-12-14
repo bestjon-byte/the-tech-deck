@@ -6,9 +6,9 @@ import { Confetti } from '../../components/FXLayer'
 import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
 import { useInCharge } from '../../engine/inCharge'
 import { hueOf } from '../../lib/looks'
-import { playSfx } from '../../lib/sfx'
+import { playSfx, playVoice, preloadVoice, stopVoice } from '../../lib/sfx'
 import { useCalm } from '../../lib/motion'
-import { speak } from '../../lib/speak'
+import { questionClips, truthClip, stockClip } from '../rules/joshageVoice'
 import { QUESTIONS, ABOUT_PROMPTS, aboutText } from '../words/joshageQuestions'
 import {
   TIMERS, POINTS, MAX_LIE, keysOf, liarsOf, votersOf, standings, checkLie, fibIdeas, showText,
@@ -46,8 +46,6 @@ function useOnce(when, fire) {
   }, [when]) // eslint-disable-line react-hooks/exhaustive-deps -- once, with things as they are now
 }
 
-const sayable = (text) => text.replace(/_{2,}/g, '… blank …')
-
 export default function JoshageBoard({ playerName: me, roomCode, onLeave }) {
   const s = useStorage((root) => root.joshage)
   const seats = useStorage((root) => root.playerOrder) ?? []
@@ -82,16 +80,25 @@ export default function JoshageBoard({ playerName: me, roomCode, onLeave }) {
   }
   const live = liveKey === phaseKey
 
-  // A new question → a ping, and the host's phone reads it out.
+  // A new question → a ping, and the host's phone reads it out (🎙️ recorded
+  // clips — see rules/joshageVoice.js). Clips are fetched a phase early.
   const voiceOn = s?.settings?.voice === 'on'
+  const speaker = iRun && voiceOn
   useEffect(() => {
     if (!live || phase !== 'lie') return
     playSfx('turn')
-    if (iRun && voiceOn) {
-      const t = setTimeout(() => speak(sayable(s.item.text)), 500)
+    if (speaker) {
+      const clips = questionClips(s.item, { q, total: s.total })
+      const t = setTimeout(() => playVoice(clips), 400)
       return () => clearTimeout(t)
     }
   }, [live, phase, phaseKey]) // eslint-disable-line react-hooks/exhaustive-deps -- once per question
+  useEffect(() => {
+    if (!speaker) return
+    if (phase === 'pick') preloadVoice((s.choices ?? []).map((i) => questionClips({ text: QUESTIONS[i].text }, { q, total: s.total })).flat())
+    if (phase === 'vote') preloadVoice([truthClip(s.item)])
+  }, [speaker, phaseKey]) // eslint-disable-line react-hooks/exhaustive-deps -- once per phase
+  useEffect(() => stopVoice, [])
 
   if (!phase) {
     return (
@@ -143,7 +150,7 @@ export default function JoshageBoard({ playerName: me, roomCode, onLeave }) {
         {phase === 'lie' && <LiePhase key={phaseKey} {...common} onLie={doLie} onTakeBack={doTakeBack} onVote={doVote} />}
         {phase === 'vote' && <VotePhase key={phaseKey} {...common} onPick={doPick} onLike={doLike} onReveal={doReveal} />}
         {phase === 'reveal' && (
-          <RevealPhase key={phaseKey} {...common} live={live} hostName={hostName} voiceOn={voiceOn} onNext={doNext} />
+          <RevealPhase key={phaseKey} {...common} live={live} hostName={hostName} speaker={speaker} onNext={doNext} />
         )}
       </div>
     </div>
@@ -498,7 +505,7 @@ function VotePhase({ s, me, hue, online, iRun, onPick, onLike, onReveal }) {
 }
 
 // ── 🥁 The reveal ───────────────────────────────────────────
-function RevealPhase({ s, me, hue, iRun, live, hostName, voiceOn, onNext }) {
+function RevealPhase({ s, me, hue, iRun, live, hostName, speaker, onNext }) {
   const calm = useCalm()
   const steps = s.steps ?? ['t']
   const [at, setAt] = useState(live && !calm ? 0 : steps.length)
@@ -513,10 +520,15 @@ function RevealPhase({ s, me, hue, iRun, live, hostName, voiceOn, onNext }) {
     const t1 = setTimeout(() => setBeat(1), BEAT.pickers)
     const t2 = setTimeout(() => {
       setBeat(2)
+      const opt = s.opts.find((o) => o.id === steps[at])
       if (isTruth) {
-        playSfx(pickersOf('t').length ? 'fanfare' : 'sad')
-        if (iRun && voiceOn) speak(`The truth is… ${truth.text}!`)
-      } else playSfx('slam')
+        const found = pickersOf('t').length > 0
+        playSfx(found ? 'fanfare' : 'sad')
+        if (speaker) playVoice([truthClip(s.item), found ? null : stockClip('nobody')])
+      } else {
+        playSfx('slam')
+        if (speaker && opt?.kind === 'house') playVoice([stockClip('houseFib')])
+      }
     }, BEAT.stamp)
     const t3 = setTimeout(() => { setBeat(0); setAt((n) => n + 1) }, isTruth ? BEAT.truth : BEAT.lie)
     if (at === 0) playSfx('drum')

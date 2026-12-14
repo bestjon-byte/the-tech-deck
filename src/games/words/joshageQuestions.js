@@ -13,6 +13,8 @@
 //             Double-check they really are wrong!
 //
 // Only add facts you've checked. A wrong "truth" ruins the round.
+// After changing anything here, run  node scripts/joshage-voice.mjs  so the
+// 🎙️ voice clips get recorded (see the top of that file).
 
 const LINES = [
   // ── 🐾 Animals ──
