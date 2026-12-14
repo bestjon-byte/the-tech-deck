@@ -1,4 +1,4 @@
-// Small pieces shared by the 🗣️ talking games (Imposter, Dial It In).
+// Small pieces shared by the 🗣️ talking games (Imposter, Dial It In, Scribble Whispers).
 
 // A player's coloured initial. `hue(name)` comes from the board (hueOf by seat).
 export function Avatar({ name, hue, size = 'md', online = true }) {

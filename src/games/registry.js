@@ -69,6 +69,8 @@ import { setupImposter, DEFAULT_SETTINGS as IMPOSTER_DEFAULTS, POINTS as IMPOSTE
 import { CATEGORIES as IMPOSTER_CATEGORIES, MIXED as IMPOSTER_MIXED } from './words/imposterWords'
 import DialBoard from './boards/DialBoard'
 import { setupDial, DEFAULT_DIAL, BANDS as DIAL_BANDS } from './rules/dialItIn'
+import ScribbleBoard from './boards/ScribbleBoard'
+import { setupScribble, DEFAULT_SCRIBBLE, stepsFor } from './rules/scribble'
 
 // The two shelves in the lobby.
 export const KINDS = [
@@ -420,6 +422,46 @@ export const GAMES = [
         'The clue-giver job goes round the table.',
       ],
       win: `Bullseye ${DIAL_BANDS[0].points} · close ${DIAL_BANDS[1].points} · near ${DIAL_BANDS[2].points} points. The clue-giver scores the AVERAGE of everyone's points — so a good clue pays! Most points at the end wins.`,
+    },
+  },
+  {
+    id: 'scribble',
+    kind: 'talk',
+    name: 'Scribble Whispers',
+    emoji: '🖍️',
+    Board: ScribbleBoard,
+    deal: { all: true }, // no cards
+    setup: setupScribble,
+    minPlayers: 3,
+    maxPlayers: 10,
+    lobbyHint: (n) => n < 3
+      ? 'Scribble Whispers needs at least 3 players'
+      : `${n} players · ${stepsFor(n)} pages per chain · you don't have to be good at drawing!`,
+    options: [
+      {
+        id: 'timer', label: 'Clock', default: DEFAULT_SCRIBBLE.timer,
+        choices: [
+          { value: 'quick', label: '⏱️ Quick', desc: '60 seconds to draw, 40 to guess' },
+          { value: 'chill', label: '🐢 Chill', desc: '100 seconds to draw, 60 to guess' },
+          { value: 'off', label: '♾️ No clock', desc: 'Take as long as you like (the host can hurry people up)' },
+        ],
+      },
+      {
+        id: 'rounds', label: 'Rounds', default: DEFAULT_SCRIBBLE.rounds,
+        choices: [1, 2, 3].map((n) => ({ value: n, label: String(n) })),
+      },
+    ],
+    rules: {
+      objective: 'Draw, guess, draw, guess… and watch your words turn into something ridiculous by the end of the chain!',
+      howTo: [
+        'Everyone writes something silly to start their own chain — like "A cat driving a bus". Stuck? Tap a 🎲 idea.',
+        'Your words go to the next phone, and that player DRAWS them. No letters or numbers allowed!',
+        'Their drawing goes to the next phone, and that player GUESSES what it is in words. Then the next player draws THAT guess… and so on round the table.',
+        'You only ever see the one page before yours — so things go wonderfully wrong.',
+        'Then it\'s the SHOW! Each chain is revealed page by page on everyone\'s phone while its owner reads it out.',
+        'Tap ❤️ on your favourite page of every chain (not your own).',
+      ],
+      win: 'Every ❤️ is a point for whoever drew or wrote that page. If a chain comes back with the SAME words it started with, it\'s a ⭐ perfect chain: +1 for everyone on it. Most points wins — but honestly, the laughing is the point.',
     },
   },
 ]

@@ -50,7 +50,9 @@
 - [ ] Imposter ideas: 2 Imposters for big groups (6+), make-your-own word list, a discussion timer
 - [x] 🎯 Dial It In — one player says a clue for a secret spot on a scale (Cold ↔ Hot…), everyone drags a needle on their own phone, bullseye = 4 points, the clue-giver scores the average
 - [ ] Dial It In: playtest! Are the bands too wide/narrow? Which scale cards are rubbish? (src/games/words/dialCards.js) Team mode?
-- [ ] More talking games? (Ideas: Spyfall-style locations, Charades / Heads Up with the phone on your forehead, 20 Questions)
+- [x] 🖍️ Scribble Whispers — draw-and-guess telephone: write → draw → guess → draw… round the table, then the 🎬 show reveals every chain page by page; ❤️ your favourite pages, ⭐ perfect chains (3–10 players, ⏱️ Quick / 🐢 Chill / ♾️ No clock)
+- [ ] Scribble Whispers: playtest! Is 60s to draw right? Ideas: fill bucket, save the funniest chain as a picture to share, more 🎲 starting ideas (src/games/words/scribblePrompts.js)
+- [ ] More talking games? (Ideas: Spyfall-style locations, Charades / Heads Up with the phone on your forehead, 20 Questions, a co-op "one-word clues, duplicates cancel" game, Herd Mentality-style "think like everyone else")
 
 ## 🔍 Big review (Oct 2026) — fixes
 - [x] Big hands: cards on the left were off-screen and couldn't be reached (Sevens, Big Two, Free Play 8+ cards)

@@ -1,6 +1,6 @@
 # The Tech Deck: Project Memory & Persona
 
-A multiplayer card-game app for phones ("cards that can't blow away in the wind") — now with **🗣️ talking games** too (Imposter, Dial It In).
+A multiplayer card-game app for phones ("cards that can't blow away in the wind") — now with **🗣️ talking games** too (Imposter, Dial It In, Scribble Whispers).
 Players sit together, each on their own iPhone/iPad, and share a room via
 Liveblocks. Live at **https://the-tech-deck.vercel.app**.
 
@@ -82,7 +82,7 @@ src/
 
 Every game has "How to play" text in its registry `rules` (ℹ️ in the lobby, **?** in the game's top bar).
 
-## 🗣️ Talking games (2)
+## 🗣️ Talking games (3)
 The lobby has a **🃏 Card games | 🗣️ Talking games** switch (registry `kind: 'talk'`; `KINDS` + `kindOf()` in registry.js). Talking games use no cards: the game is played **out loud round the table**, and each phone only does the secret bits (your word, your vote, your needle) plus scoring and the big reveals. They get a purple board (`.talk-board`), a purple WinnerScreen (`className="talk"`), no 👀 spectator mode (GameHost skips `Spectate`) and no 💰 chip pill (TopBar hides it). Shared pieces: `components/TalkBits.jsx` (`Avatar`, `WaitingFor`, `ScoreChips`).
 
 ### How every talking game is built (keep to this for new ones)
@@ -111,6 +111,15 @@ Our own game in the "guess the spot on a scale" genre (own name, cards and look 
 - Each round one **clue-giver** (round the table; `laps` 1–3 clues each) picks one of 2 scale cards (`words/dialCards.js`, 80 `Left|Right` opposites), holds the dial to see the secret target (6–94), says ONE clue out loud (can type it too) and taps "I've said my clue".
 - Everyone else drags a needle on their own phone (SVG half-circle `Dial`, 0 = left end, 100 = right) and locks it in (`g:Name`, changeable until the reveal). Phases: `clue` → `guess` → `reveal` → … → `over`.
 - **Reveal** (host phone, automatically once all are locked, or "Reveal now"): drumroll, then the bands open. Within 4 = **4**, 11 = **3**, 18 = **2** points (`BANDS`). The clue-giver scores the rounded **average** of the guessers' points, so a good clue pays. `skipGiver` if the clue-giver's phone has gone.
+
+### 🖍️ Scribble Whispers (3–10 players) — `rules/scribble.js`, `boards/ScribbleBoard.jsx`, storage `scribble`
+Our own game in the draw-and-guess "telephone" genre (Telestrations / Gartic Phone style — own name, prompts and look).
+- Everyone writes a starting line (3 🎲 ideas from `words/scribblePrompts.js`, ~140 of them), then each chain moves one seat along per step: **draw** the words → **guess** the drawing → draw → … You only see the page before yours. Odd players: `steps = n`; even: `n − 1`, so every chain ends on a guess (`stepsFor`). Chain order is reshuffled each round (`chain`); `workerOf(chain, book, step)` / `bookOf(chain, me, step)`.
+- **Pages** are `e:Book:Step` = a NESTED `LiveObject` `{ by, text }` or `{ by, ink }`, so a round full of drawings never hits Liveblocks' 128 kB-per-LiveObject limit. One go per page, no take-backs.
+- **Drawings:** SVG pad on a 300×300 grid (`DrawPad`, `touch-action: none`, one finger at a time), 10 colours incl. 🧽 rubber, 3 sizes, undo, clear. Stored as `"colour,width,x,y,x,y…;…"` (`encodeInk`/`decodeInk` in the rules), points closer than 3 units dropped, capped at `MAX_INK` (40k chars, ~5k points — "Out of ink!").
+- **Clock** (lobby: ⏱️ Quick 60s draw / 40s guess, 🐢 Chill 100/60, ♾️ No clock) is counted on each phone from when IT saw the step (no clock-sync needed). At 0 your phone hands in what you've got (empty guess → "???", empty start → your first 🎲 idea). `GRACE` (6s) later the host phone fills blanks for anyone still missing (`fillMissing`: a 🎲 idea marked `auto`, a `skipped` blank drawing, or "???"). With no clock the host gets "⏭ Move on without X" after 45s, or straight away if X's phone has gone.
+- **The show** (`show: { book, upto }`): the chain's owner taps through their chain page by page on everyone's phone while reading it out (the host can "Turn it for them"). `showNext` takes the position it expects, so double taps move one page. Tap ❤️ on one page per chain (not your own, not blanks/auto) → `like:Voter:Book`.
+- **Points** (`finishRound`, phase `scores`): each ❤️ = 1 point to that page's maker; a chain whose last guess matches its first line (`sameWords`: ignores case, punctuation, little words, -s/-ing/-es) is a ⭐ perfect chain: +1 to everyone who worked on it. 1–3 rounds, most points wins.
 
 ## ➕ How to add a new game
 1. **Board:** `src/games/boards/MyGameBoard.jsx`, built from shared components (`Hand`, `CardFace`, `TopBar`, `TurnBanner`, `ActionMessage`, `Opponent`, `WinnerScreen`) and hooks (`useTurns` + `advanceTurn` if turn-based).
@@ -165,7 +174,7 @@ Opponent seats have `data-seat={name}` so effects can find them. Snap draws its 
 - `@media (max-height: 720px)` squeezes things for iPhone SE/mini (smaller hand cards, piles, tableau…). It only hides card-back fans in seats (`.seat-extra .opponent-cards`) — never game info like Shithead face-up cards or poker seats.
 - Sort pills (`.sort-group .sort-btn`) never wrap or change width when lit; `.hand-hint` wraps balanced. Keep it that way — a wrapping Sort row made the hand ~80px taller and buried the table.
 - Shithead: each face-up card sits on its face-down card (`.shed-pair`), so your table cards take one row.
-- Registry `maxPlayers` (Big Two: 4) / `minPlayers` (Imposter: 3, Dial It In: 2) disable Start in the lobby when the room has too many / too few.
+- Registry `maxPlayers` (Big Two: 4) / `minPlayers` (Imposter: 3, Dial It In: 2, Scribble Whispers: 3–10) disable Start in the lobby when the room has too many / too few.
 - Talking games: content sits in `.talk-main` (max 480px); the Dial is an SVG with `touch-action: none` so dragging never scrolls the page.
 
 ## Liveblocks Shared State (storage)
@@ -178,7 +187,7 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
 - `lastAction` — `LiveObject { message, id, fx }`: the "what just happened" toast + its special effect (write it with `announce()`)
 - `bots` — `LiveObject`: bot name → `'easy' | 'medium' | 'hard'` (host adds/removes in the lobby; only games with `bots` in the registry use them; older rooms may lack it — guard)
 - `books` (Go Fish), `declaredSuit` (Crazy Eights), `snap` `{ 'claim:Name', result }`, `whist`, `shed`, `bigTwo`, `poker` (per-game `LiveObject`s; `setupPoker` replaces `poker` with a fresh one, so older rooms without it work)
-- `imposter`, `dial` — 🗣️ each talking game's whole state, replaced every round (see rules/imposter.js, rules/dialItIn.js)
+- `imposter`, `dial`, `scribble` — 🗣️ each talking game's whole state, replaced every round (see rules/imposter.js, rules/dialItIn.js, rules/scribble.js)
 - `gameOptions` — the host's lobby settings for the current game (talking games; Play Again reuses them)
 - `watch` — `LiveObject` of spectator requests/answers (see 👀 Spectator mode)
 - `stakes` — `LiveObject { unit, id, result, …tallies }`: playing for chips (`resetStakes` replaces it at every start / Play Again)
@@ -211,8 +220,8 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
   curl -s -H "Authorization: Bearer $LIVEBLOCKS_SECRET_KEY" \
     "https://api.liveblocks.io/v2/rooms/windy-ABCD/storage?format=json"
   ```
-- **Testing game logic without phones (no Liveblocks key in cloud sessions):** bundle a test script with rolldown (`node_modules/rolldown`), aliasing `src/liveblocks.config` to a tiny mock with `LiveObject`/`LiveList` classes (`get/set/delete/keys/toJSON`, `get/push/delete/insert/length`). Then call the real `setupX` / mutations on a fake `storage = { get, set }`. Imposter and Dial It In were checked this way too (400 random full games each: no stuck games, points add up, double taps / bad moves refused, fair Imposter + clue-giver rotation, no repeated words/cards). Poker: 300 random full games (chips conserved, no stuck turns, no refused legal moves), bot-vs-bot win rates, `equity()` vs known odds, and every `stakesRules` payout (sum to zero).
-- **Playing the WHOLE app in one browser, no Liveblocks** (how the talking games were tested): a Vite config **inside the project folder** (Vite can't be found from outside it — delete it before committing) with a plugin whose `resolveId` sends `/liveblocks\.config(\.js)?$/` to an in-memory mock: `RoomProvider` creates `window.__root = new LiveObject(initialStorage)`; `useStorage(sel)` = `useSyncExternalStore` over a cached `__root.toJSON()`; `useMutation(fn)` runs `fn({ storage: window.__root }, …args)` then bumps a version; `useOthers` reads `window.__others` (set fake players with `addInitScript`). Then Playwright clicks through name → lobby → game for real, and plays the OTHER players by `page.evaluate(async () => { const R = await import('/src/games/rules/imposter.js'); R.castVote(window.__root, 'Mum', 'Sam', round); window.__bump() })` — same module instance as the app.
+- **Testing game logic without phones (no Liveblocks key in cloud sessions):** bundle a test script with rolldown (`node_modules/rolldown`), aliasing `src/liveblocks.config` to a tiny mock with `LiveObject`/`LiveList` classes (`get/set/delete/keys/toJSON`, `get/push/delete/insert/length`). Then call the real `setupX` / mutations on a fake `storage = { get, set }`. Imposter, Dial It In and Scribble Whispers were checked this way too (400 random full games each: no stuck games, points add up, double taps / bad moves refused, fair Imposter + clue-giver rotation, no repeated words/cards). Poker: 300 random full games (chips conserved, no stuck turns, no refused legal moves), bot-vs-bot win rates, `equity()` vs known odds, and every `stakesRules` payout (sum to zero).
+- **Playing the WHOLE app in one browser, no Liveblocks** (how the talking games were tested): a Vite config **inside the project folder** (Vite can't be found from outside it — delete it before committing) with a plugin whose `resolveId` sends `/liveblocks\.config(\.js)?$/` to an in-memory mock: `RoomProvider` creates `window.__root = new LiveObject(initialStorage)`; `useStorage(sel)` = `useSyncExternalStore` over a cached `__root.toJSON()`; `useMutation(fn)` runs `fn({ storage: window.__root }, …args)` then bumps a version; `useOthers` reads `window.__others` (set fake players with `addInitScript`). Then Playwright clicks through name → lobby → game for real, and plays the OTHER players by `page.evaluate(async () => { const R = await import('/src/games/rules/imposter.js'); R.castVote(window.__root, 'Mum', 'Sam', round); window.__bump() })` — same module instance as the app. For clocks (Scribble Whispers), `page.clock.install()` before `goto`, then `page.clock.fastForward(ms)` skips the wait.
 - **Screenshotting a board without a room:** run Vite with a config whose `resolve.alias` maps `/liveblocks\.config(\.js)?$/` to a mock where `useStorage(sel) => sel(window.__root)`, `useMutation`/`useUpdateMyPresence` are no-ops, `useOthers` returns `[]`, `useStatus` is `'connected'`. Build `window.__root` with the real engine (as above), render the board from a temporary `harness.html`, and screenshot with Playwright at 390×844 and 390×667 (SE). Delete the harness files before committing. Opponents show as "📵 away" in this mode — that's the mock, not a bug.
 - **Big hands:** `.hand-inner { margin: 0 auto }` centres the hand. Don't put `justify-content: center` on the scrolling `.hand-scroll` — it pushes cards off the left edge where they can't be reached.
 
@@ -221,7 +230,7 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
 - **Poker bots:** Easy is clearly weakest (Medium beats it ~64%); Hard ≈ Medium (Hard just bets bigger + bluffs). Tuning knobs: `STYLE` in `ai/pokerBot.js`.
 - **Chips edge cases:** leaving a room before the game ends means that result never reaches your bank (rejoin while the winner screen is up to collect); banks clamp at 0, so a broke loser costs nothing while the winner is paid in full; bust = fresh 1,000 (free money). Phones on an old version don't pay out — everyone must refresh after a deploy.
 - **Hole cards / hands are only hidden on screen** — all cards are in shared storage (true for every game). Fine for family play, not for real money.
-- **Talking games not yet playtested at a real table** — Imposter points/hints and Dial It In band widths (`BANDS`) are best guesses. Imposter has 1 Imposter only (2 for big groups is on the todo list).
+- **Talking games not yet playtested at a real table** — Imposter points/hints and Dial It In band widths (`BANDS`) and Scribble Whispers clock lengths (`TIMERS`) are best guesses. Imposter has 1 Imposter only (2 for big groups is on the todo list).
 - Talking games' Next round / reveal buttons are on the host's phone (or the next online one) — a non-host who wants to move on has to ask.
 - Poker runout timings: `RUNOUT_MS` / `DRUMROLL_MS` at the top of `PokerBoard.jsx`; normal (non-all-in) showdowns resolve instantly by design.
 
