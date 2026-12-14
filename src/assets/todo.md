@@ -52,6 +52,9 @@
 - [ ] Dial It In: playtest! Are the bands too wide/narrow? Which scale cards are rubbish? (src/games/words/dialCards.js) Team mode?
 - [x] 🖍️ Scribble Whispers — draw-and-guess telephone: write → draw → guess → draw… round the table, then the 🎬 show reveals every chain page by page; ❤️ your favourite pages, ⭐ perfect chains (3–10 players, ⏱️ Quick / 🐢 Chill / ♾️ No clock)
 - [ ] Scribble Whispers: playtest! Is 60s to draw right? Ideas: fill bucket, save the funniest chain as a picture to share, more 🎲 starting ideas (src/games/words/scribblePrompts.js)
+- [x] 🤥 Joshage — our own fib-the-blank game (like the dictionary game), with BRITISH questions: everyone writes a fake answer, then tries to find the truth among the fibs. ~165 weird-but-true facts, 🤖 Joshage's own sneaky fibs, ❤️ likes, points double halfway, 🔥 THE BIG FIB ×3 at the end, 🎙️ the host's phone reads questions out
+- [x] Joshage 👨‍👩‍👧 "All about us" mode — answer questions about yourself, then everyone fibs about you
+- [ ] Joshage: playtest! Which questions are too easy/hard/boring? Is the voice annoying? Add more questions (src/games/words/joshageQuestions.js — one line each, and CHECK they're true!)
 - [ ] More talking games? (Ideas: Spyfall-style locations, Charades / Heads Up with the phone on your forehead, 20 Questions, a co-op "one-word clues, duplicates cancel" game, Herd Mentality-style "think like everyone else")
 
 ## 🔍 Big review (Oct 2026) — fixes

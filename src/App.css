@@ -4048,3 +4048,197 @@ html.calm .dial-needle.other { animation: none; }
   overflow-wrap: anywhere;
 }
 .scrib-verdict.perfect { color: #ffd60a; font-size: 1.1rem; animation: scribPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* ── 🤥 Joshage ─────────────────────────────────────────── */
+.jo-board { background: radial-gradient(ellipse 100% 60% at 50% 18%, #6a2c8f 0%, #2f1460 48%, #10062a 100%); }
+.jo-mult {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 0.8rem;
+  color: #2a1450;
+  background: #ffd60a;
+  white-space: nowrap;
+}
+.jo-mult.m3 { background: linear-gradient(135deg, #ff9f0a, #ff375f); color: white; animation: seatGlow 1.6s ease-in-out infinite; }
+
+.jo-question {
+  width: 100%;
+  max-width: 400px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #fff;
+  color: #2a1450;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 6px 0 #c9a7f5, 0 12px 28px rgba(0,0,0,0.35);
+}
+.jo-question.big { font-size: 1.22rem; padding: 18px 18px; }
+.jo-question.final { box-shadow: 0 6px 0 #ff9f0a, 0 0 0 3px #ff375f, 0 12px 28px rgba(255,55,95,0.35); }
+.jo-final-tag { font-size: 0.68rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #ff375f; margin-bottom: 6px; }
+.jo-blank {
+  display: inline-block;
+  min-width: 70px;
+  margin: 0 3px;
+  padding: 0 6px;
+  border-bottom: 3px dashed #BF5AF2;
+  color: #BF5AF2;
+  line-height: 1.15;
+}
+.jo-blank.filled {
+  border-bottom: none;
+  border-radius: 8px;
+  background: #4ade80;
+  color: #053b1c;
+  min-width: 0;
+  animation: scribPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jo-truth { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.jo-truth .clue-input { width: 100%; }
+.jo-peek { padding: 14px 18px; min-height: 50px; display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-touch-callout: none; font-weight: 700; }
+.jo-peek b { font-size: 1.2rem; }
+
+.jo-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 380px; }
+.jo-topic {
+  min-height: 78px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 2px solid hsl(var(--hue, 270) 70% 65% / 0.7);
+  background: linear-gradient(160deg, hsl(var(--hue, 270) 60% 45%), hsl(var(--hue, 270) 55% 28%));
+  color: white;
+  font: 900 1.02rem -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  line-height: 1.15;
+  text-wrap: balance;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.jo-topic:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.3); }
+.jo-topic:disabled { opacity: 0.6; cursor: default; filter: saturate(0.6); }
+
+.jo-lie-form { display: flex; }
+.jo-lie-form .clue-input { width: 100%; font-size: 1.15rem; text-align: center; }
+.jo-why {
+  max-width: 340px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255,214,10,0.14);
+  border: 1px solid rgba(255,214,10,0.5);
+  color: #ffe58a;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: center;
+  animation: scribPop 0.35s;
+}
+
+.jo-vote-sub { margin-top: -4px; }
+.jo-options { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 8px; }
+.jo-option { display: flex; gap: 6px; animation: scribPage 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i) * 70ms); }
+.jo-option-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.09);
+  color: white;
+  font: 900 1.02rem -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
+}
+.jo-option-main:active:not(:disabled) { transform: scale(0.97); }
+.jo-option-main:disabled { cursor: default; }
+.jo-option-text { overflow-wrap: anywhere; text-align: center; }
+.jo-option.own .jo-option-main { opacity: 0.5; border-style: dashed; }
+.jo-option.picked .jo-option-main { background: #ffd60a; border-color: #fff3b0; color: #2a1450; box-shadow: 0 0 0 3px rgba(255,214,10,0.3); }
+.jo-option-tag { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+.jo-like {
+  flex-shrink: 0;
+  width: 48px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.05);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.jo-like.on { background: rgba(255,55,95,0.25); border-color: rgba(255,55,95,0.6); animation: scribPop 0.35s; }
+
+.jo-reveal-count { font-size: 0.72rem; font-weight: 800; color: rgba(255,255,255,0.45); letter-spacing: 0.1em; margin-bottom: -8px; }
+.jo-reveal-card {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  min-height: 230px;
+  padding: 22px 16px 16px;
+  border-radius: 22px;
+  background: rgba(255,255,255,0.1);
+  border: 2px solid rgba(255,255,255,0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  animation: scribPage 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background 0.35s, border-color 0.35s;
+}
+.jo-reveal-card.stamped.lie { background: rgba(255,55,95,0.18); border-color: rgba(255,55,95,0.6); }
+.jo-reveal-card.stamped.house { background: rgba(10,132,255,0.2); border-color: rgba(100,180,255,0.6); }
+.jo-reveal-card.stamped.truth { background: rgba(74,222,128,0.2); border-color: #4ade80; }
+.jo-rc-text { font-size: 1.7rem; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; letter-spacing: 0.01em; }
+.jo-rc-pickers { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 30px; }
+.jo-pop { animation: scribPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--i) * 180ms); }
+.jo-nobody { font-size: 0.82rem; color: rgba(255,255,255,0.5); }
+.jo-stamp {
+  padding: 6px 16px;
+  border: 4px solid currentColor;
+  border-radius: 10px;
+  max-width: 100%;
+  font-size: clamp(1.15rem, 6.2vw, 1.6rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-wrap: balance;
+  transform: rotate(-6deg);
+  animation: joStamp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.jo-stamp.lie { color: #ff6b8b; }
+.jo-stamp.house { color: #7cc4ff; }
+.jo-stamp.truth { color: #4ade80; transform: rotate(-3deg) scale(1.05); }
+@keyframes joStamp { from { transform: rotate(-14deg) scale(2.4); opacity: 0; } }
+.jo-rc-line { font-size: 0.92rem; font-weight: 700; color: rgba(255,255,255,0.85); text-wrap: balance; }
+
+.jo-unpicked {
+  width: 100%;
+  max-width: 380px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.05);
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.75);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.jo-unpicked-title { font-size: 0.66rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.45); }
+
+html.calm .jo-mult.m3, html.calm .jo-option, html.calm .jo-pop, html.calm .jo-stamp, html.calm .jo-reveal-card, html.calm .jo-blank.filled, html.calm .jo-why, html.calm .jo-like.on { animation: none; }
+
+@media (max-height: 720px) {
+  .jo-question { font-size: 0.95rem; padding: 10px 12px; }
+  .jo-question.big { font-size: 1.05rem; padding: 12px 14px; }
+  .jo-option-main { min-height: 44px; font-size: 0.95rem; }
+  .jo-reveal-card { min-height: 190px; padding: 16px 12px 12px; }
+  .jo-rc-text { font-size: 1.4rem; }
+  .jo-topic { min-height: 64px; }
+}
