@@ -9,7 +9,7 @@ import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
 import { useCalm } from '../../lib/motion'
 import {
-  markSeen, startClues, finishClue, skipToVote, moreClues, castVote, countVotes,
+  markSeen, giveAnswer, startClues, finishClue, skipToVote, moreClues, castVote, countVotes,
   makeGuess, nextRound, speakerAt, keysOf, secretFor, standings, POINTS,
 } from '../rules/imposter'
 
@@ -34,12 +34,15 @@ export default function ImposterBoard({ playerName: me, roomCode, onLeave }) {
   const isPlayer = players.includes(me)
   const hue = (name) => hueOf(name, seats.indexOf(name))
 
-  const seen = keysOf(imp, 'seen:')
+  const questions = imp?.settings?.mode === 'questions'
+  const seen = keysOf(imp, 'seen:') // Questions mode: set when you've answered
+  const answers = keysOf(imp, 'ans:')
   const votes = keysOf(imp, 'vote:')
   const allSeen = players.length > 0 && players.every((p) => seen[p])
   const allVoted = players.length > 0 && players.every((p) => votes[p])
 
   const doSeen = useMutation(({ storage }) => markSeen(storage, me, round), [me, round])
+  const doAnswer = useMutation(({ storage }, text) => giveAnswer(storage, me, text, round), [me, round])
   const doStartClues = useMutation(({ storage }) => startClues(storage, round), [round])
   const doClue = useMutation(({ storage }, turn, text) => finishClue(storage, round, turn, text), [round])
   const doSkipToVote = useMutation(({ storage }) => skipToVote(storage, round), [round])
@@ -127,7 +130,13 @@ export default function ImposterBoard({ playerName: me, roomCode, onLeave }) {
       </div>
 
       <div className="talk-main">
-        {phase === 'reveal' && (
+        {phase === 'reveal' && questions && (
+          <AnswerPhase
+            imp={imp} me={me} isPlayer={isPlayer} answers={answers} players={players} hue={hue}
+            onAnswer={doAnswer} iRun={iRun} onStart={doStartClues} online={online}
+          />
+        )}
+        {phase === 'reveal' && !questions && (
           <RevealPhase
             imp={imp} me={me} isPlayer={isPlayer} seen={seen} players={players} hue={hue}
             onSeen={doSeen} iRun={iRun} onStart={doStartClues} online={online}
@@ -142,14 +151,14 @@ export default function ImposterBoard({ playerName: me, roomCode, onLeave }) {
         {phase === 'vote' && (
           <VotePhase
             imp={imp} me={me} isPlayer={isPlayer} votes={votes} players={players} hue={hue} online={online}
-            iRun={iRun} onVote={doVote} onCount={doCount} onMoreClues={doMoreClues}
+            iRun={iRun} onVote={doVote} onCount={doCount} onMoreClues={doMoreClues} answers={answers}
           />
         )}
         {phase === 'guess' && (
           <GuessPhase imp={imp} me={me} hue={hue} online={online} iRun={iRun} onGuess={doGuess} />
         )}
         {phase === 'result' && (
-          <ResultPhase imp={imp} me={me} hue={hue} iRun={iRun} hostName={hostName} onNext={doNext} />
+          <ResultPhase imp={imp} me={me} hue={hue} iRun={iRun} hostName={hostName} onNext={doNext} answers={answers} />
         )}
       </div>
 
@@ -172,6 +181,14 @@ function Avatar({ name, hue, size = 'md', online = true }) {
 // What's on YOUR secret card.
 function SecretContent({ secret, big }) {
   if (secret.watching) return <div className="secret-word small">👀 You're watching this one</div>
+  if (secret.question) {
+    return (
+      <>
+        <div className="secret-label">Your question</div>
+        <div className={`secret-question${big ? ' big' : ''}`}>{secret.question}</div>
+      </>
+    )
+  }
   if (secret.imposter) {
     return (
       <>
@@ -214,7 +231,7 @@ function HoldToSee({ children, cover, className = '', onShown }) {
 function PeekBar({ secret }) {
   if (secret.watching) return null
   return (
-    <HoldToSee className="peek-bar" cover={<span>👁️ Hold to peek at your word</span>}>
+    <HoldToSee className="peek-bar" cover={<span>👁️ Hold to peek at your {secret.question ? 'question' : 'word'}</span>}>
       <div className="peek-inside"><SecretContent secret={secret} /></div>
     </HoldToSee>
   )
@@ -276,6 +293,65 @@ function RevealPhase({ imp, me, isPlayer, seen, players, hue, onSeen, iRun, onSt
   )
 }
 
+// ── Questions mode, phase 1: read your question, type your answer ──
+function AnswerPhase({ imp, me, isPlayer, answers, players, hue, onAnswer, iRun, onStart, online }) {
+  const [draft, setDraft] = useState('')
+  const secret = secretFor(imp, me)
+  const mine = answers[me]
+  const waiting = players.filter((p) => !answers[p])
+  const lockIn = () => { if (draft.trim()) { onAnswer(draft); playSfx('pop') } }
+  return (
+    <div className="talk-phase">
+      <h2 className="talk-title">❓ Your question</h2>
+      <p className="talk-sub">Answer it honestly! One player has a different question… and doesn't know it. Could be you!</p>
+
+      {isPlayer ? (
+        <HoldToSee
+          className="secret-card question"
+          cover={
+            <div className="hold-cover">
+              <div className="hold-emoji">👆</div>
+              <div className="hold-text">Press &amp; hold<br />to see your question</div>
+              <div className="hold-small">Don't let anyone see it!</div>
+            </div>
+          }
+        >
+          <SecretContent secret={secret} big />
+        </HoldToSee>
+      ) : (
+        <div className="secret-card question"><div className="hold-inside"><SecretContent secret={secret} /></div></div>
+      )}
+
+      {isPlayer && (mine ? (
+        <div className="answer-locked">
+          <span>✓ Your answer: <b>{mine}</b></span>
+          <button className="talk-link" onClick={() => { setDraft(mine); onAnswer('') }}>Change</button>
+        </div>
+      ) : (
+        <form className="clue-form talk-wide" onSubmit={(e) => { e.preventDefault(); lockIn() }}>
+          <input className="clue-input" value={draft} maxLength={40} placeholder="Your answer…" onChange={(e) => setDraft(e.target.value)} />
+          <button className="big-btn create-btn" disabled={!draft.trim()}>Lock in</button>
+        </form>
+      ))}
+      {isPlayer && !mine && <p className="talk-sub small">Keep it short — a number, a name or a few words. Nobody sees it until everyone's answered.</p>}
+
+      <div className="talk-waiting">
+        {waiting.length === 0 ? 'Everyone has answered — here come the answers!' : (
+          <>
+            <span>{players.length - waiting.length}/{players.length} answered · waiting for</span>
+            {waiting.map((p) => (
+              <span key={p} className="talk-chip"><Avatar name={p} hue={hue} size="sm" online={online.has(p)} />{p}</span>
+            ))}
+          </>
+        )}
+      </div>
+      {iRun && waiting.length > 0 && waiting.length < players.length && (
+        <button className="talk-link" onClick={onStart}>Show the answers without them ▶</button>
+      )}
+    </div>
+  )
+}
+
 // ── Phase 2: clues, one at a time round the table ──────────
 function CluesPhase({ imp, me, isPlayer, speaker, hue, online, iRun, onClue, onVoteNow }) {
   const [draft, setDraft] = useState('')
@@ -325,7 +401,7 @@ function CluesPhase({ imp, me, isPlayer, speaker, hue, online, iRun, onClue, onV
 }
 
 // Who's said a clue so far (and, in typed mode, what they said).
-function ClueTable({ imp, me, hue, online, speaker, onPick, canPick, picked, votes }) {
+function ClueTable({ imp, me, hue, online, speaker, onPick, canPick, picked, votes, answers }) {
   const n = imp.speakOrder.length
   const turn = imp.turn ?? 0
   const clues = keysOf(imp, 'clue:')
@@ -347,7 +423,9 @@ function ClueTable({ imp, me, hue, online, speaker, onPick, canPick, picked, vot
             <Avatar name={p} hue={hue} online={online.has(p)} />
             <span className="clue-name">{p}{p === me ? ' (you)' : ''}</span>
             <span className="clue-words">
-              {typed && words.length > 0
+              {answers
+                ? <span className="answer-chip" style={{ '--i': i }}>{answers[p] ?? '—'}</span>
+                : typed && words.length > 0
                 ? words.map((w, k) => <span key={k} className="clue-word">“{w}”</span>)
                 : votes ? null
                   : now ? <span className="clue-now">🎤 speaking…</span>
@@ -364,7 +442,8 @@ function ClueTable({ imp, me, hue, online, speaker, onPick, canPick, picked, vot
 }
 
 // ── Phase 3: secret vote ───────────────────────────────────
-function VotePhase({ imp, me, isPlayer, votes, players, hue, online, iRun, onVote, onCount, onMoreClues }) {
+function VotePhase({ imp, me, isPlayer, votes, players, hue, online, iRun, onVote, onCount, onMoreClues, answers }) {
+  const questions = imp.settings.mode === 'questions'
   const secret = secretFor(imp, me)
   const mine = votes[me]
   const waiting = players.filter((p) => !votes[p])
@@ -372,15 +451,21 @@ function VotePhase({ imp, me, isPlayer, votes, players, hue, online, iRun, onVot
   const pick = (p) => { if (canPick(p)) { onVote(p); playSfx('pop') } }
   return (
     <div className="talk-phase">
-      {isPlayer && <PeekBar secret={secret} />}
+      {questions ? (
+        <div className="real-question">
+          <div className="secret-label">The question was</div>
+          <div className="real-question-text">{imp.word}</div>
+          {me === imp.imposter && <div className="real-question-you">😬 That's not YOUR question… you're the Imposter! Defend your answer!</div>}
+        </div>
+      ) : isPlayer && <PeekBar secret={secret} />}
       <h2 className="talk-title">🗳️ Who's the Imposter?</h2>
       <p className="talk-sub">
-        {isPlayer
-          ? (secret.imposter ? 'Vote for someone else to throw them off the scent… 😈' : 'Talk it over, then tap your suspect. You can change your mind until everyone has voted.')
-          : 'The players are voting…'}
+        {!isPlayer ? 'The players are voting…'
+          : questions ? (me === imp.imposter ? 'Vote for someone else to throw them off the scent… 😈' : "Whose answer doesn't fit? Make them explain it! Then tap your suspect.")
+            : secret.imposter ? 'Vote for someone else to throw them off the scent… 😈' : 'Talk it over, then tap your suspect. You can change your mind until everyone has voted.'}
       </p>
 
-      <ClueTable imp={imp} me={me} hue={hue} online={online} onPick={pick} canPick={canPick} picked={mine} votes={votes} />
+      <ClueTable imp={imp} me={me} hue={hue} online={online} onPick={pick} canPick={canPick} picked={mine} votes={votes} answers={questions ? answers : null} />
 
       <div className="talk-waiting">
         {waiting.length === 0 ? 'All votes are in… 🥁' : (
@@ -395,7 +480,7 @@ function VotePhase({ imp, me, isPlayer, votes, players, hue, online, iRun, onVot
 
       {iRun && (
         <div className="talk-host-row">
-          <button className="talk-link" onClick={onMoreClues}>🔁 Another lap of clues</button>
+          {!questions && <button className="talk-link" onClick={onMoreClues}>🔁 Another lap of clues</button>}
           {waiting.length > 0 && Object.keys(votes).length > 0 && (
             <button className="talk-link" onClick={onCount}>Count votes now ▶</button>
           )}
@@ -450,13 +535,14 @@ function GuessPhase({ imp, me, hue, online, iRun, onGuess }) {
 }
 
 // ── Phase 5: what happened ─────────────────────────────────
-function ResultPhase({ imp, me, hue, iRun, hostName, onNext }) {
+function ResultPhase({ imp, me, hue, iRun, hostName, onNext, answers }) {
   const escaped = !imp.caught || imp.guessed
   const undercover = imp.settings.mode === 'undercover'
+  const questions = imp.settings.mode === 'questions'
   const last = imp.round >= imp.settings.rounds
   const iWasIt = imp.imposter === me
   const headline = iWasIt
-    ? (!imp.caught ? '😎 You got away with it!' : imp.guessed ? '😎 Caught… but you guessed it!' : '😩 You got caught!')
+    ? (!imp.caught ? (questions ? '😎 You had a different question — and got away with it!' : '😎 You got away with it!') : imp.guessed ? '😎 Caught… but you guessed it!' : '😩 You got caught!')
     : !imp.caught
       ? (imp.tie ? '🤝 A tie — the Imposter slipped away!' : '🕵️ The Imposter got away!')
       : imp.guessed ? '🕵️ Caught… but they guessed the word!' : '🎯 Imposter caught!'
@@ -466,6 +552,19 @@ function ResultPhase({ imp, me, hue, iRun, hostName, onNext }) {
       {happy && <Confetti count={40} />}
       <h2 className={`talk-title result ${happy ? 'good' : 'bad'}`}>{headline}</h2>
 
+      {questions ? (
+        <div className="reveal-questions">
+          <div className="reveal-box">
+            <div className="reveal-label">Everyone's question</div>
+            <div className="reveal-q">{imp.word}</div>
+          </div>
+          <div className="reveal-box imp" style={{ '--hue': hue(imp.imposter) }}>
+            <div className="reveal-label">The Imposter's question</div>
+            <div className="reveal-imp"><Avatar name={imp.imposter} hue={hue} size="sm" />{imp.imposter === me ? 'You!' : imp.imposter} <span className="reveal-small">answered <b>{answers[imp.imposter] ?? '—'}</b></span></div>
+            <div className="reveal-q">{imp.twin}</div>
+          </div>
+        </div>
+      ) : (
       <div className="reveal-pair">
         <div className="reveal-box">
           <div className="reveal-label">The word was</div>
@@ -477,6 +576,7 @@ function ResultPhase({ imp, me, hue, iRun, hostName, onNext }) {
           <div className="reveal-small">{undercover ? <>had <b>{imp.twin}</b></> : 'had no word'}{imp.caught ? <> · guessed <b>{imp.guess || 'nothing'}</b></> : null}</div>
         </div>
       </div>
+      )}
 
       <div className="vote-results">
         {[...imp.speakOrder].sort((a, b) => (imp.tally?.[b] ?? 0) - (imp.tally?.[a] ?? 0)).map((p) => {
@@ -486,6 +586,7 @@ function ResultPhase({ imp, me, hue, iRun, hostName, onNext }) {
             <div key={p} className={`vote-result${p === imp.imposter ? ' was-imp' : ''}${p === imp.accused ? ' accused' : ''}`} style={{ '--hue': hue(p) }}>
               <Avatar name={p} hue={hue} size="sm" />
               <span className="vr-name">{p}{p === imp.imposter && ' 🕵️'}</span>
+              {questions && <span className="vr-answer">{answers[p] ?? '—'}</span>}
               <span className="vr-voted">{imp.votes?.[p] ? `→ ${imp.votes[p]}` : 'no vote'}</span>
               <span className="vr-got">{'🗳️'.repeat(Math.min(got, 6))}</span>
               <span className={`vr-pts${pts ? ' plus' : ''}`}>{pts ? `+${pts}` : '0'}</span>
@@ -590,9 +691,10 @@ function voteSteps(imp, me) {
   }
   steps.push({ at: 2400, title: imp.accused === me ? 'YOU' : imp.accused, sub: `voted out with ${n} vote${n === 1 ? '' : 's'}`, who: imp.accused, sound: 'slam' })
   if (imp.caught) {
+    const q = imp.settings.mode === 'questions'
     steps.push(imp.accused === me
-      ? { at: 4300, title: '😱 …IS THE IMPOSTER!', sub: 'Busted! Quick — guess the word to steal the round…', who: me, tone: 'bad', sound: 'buzz' }
-      : { at: 4300, title: '🎯 …IS THE IMPOSTER!', sub: `Now ${imp.accused} gets one guess at the word…`, who: imp.accused, tone: 'good', sound: 'fanfare', confetti: true })
+      ? { at: 4300, title: '😱 …IS THE IMPOSTER!', sub: q ? `Busted! Your question was “${imp.twin}”` : 'Busted! Quick — guess the word to steal the round…', who: me, tone: 'bad', sound: 'buzz' }
+      : { at: 4300, title: '🎯 …IS THE IMPOSTER!', sub: q ? `Their question was “${imp.twin}”` : `Now ${imp.accused} gets one guess at the word…`, who: imp.accused, tone: 'good', sound: 'fanfare', confetti: true })
   } else {
     const iWasIt = imp.imposter === me
     steps.push({ at: 4300, title: '😬 …was INNOCENT!', sub: 'Wrong person!', who: imp.accused, tone: iWasIt ? 'good' : 'bad', sound: 'buzz' })

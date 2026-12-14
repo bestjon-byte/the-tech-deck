@@ -3761,3 +3761,71 @@ html.calm .hold-emoji, html.calm .speaker-card.mine, html.calm .drama-inner { an
 .clue-voted { font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.4); white-space: nowrap; }
 .clue-voted.in { color: #4ade80; }
 .winner-screen.talk { background: radial-gradient(ellipse 100% 60% at 50% 22%, #5b2d91 0%, #321660 45%, #12072a 100%); }
+
+/* ❓ Imposter Questions mode */
+.secret-question { font-size: 1.15rem; font-weight: 800; line-height: 1.3; text-wrap: balance; }
+.secret-question.big { font-size: 1.45rem; }
+.secret-card.question { min-height: 190px; }
+.peek-bar .secret-question { font-size: 0.95rem; }
+.talk-sub.small { font-size: 0.74rem; margin-top: -8px; color: rgba(255,255,255,0.5); }
+.answer-locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: rgba(74,222,128,0.14);
+  border: 1px solid rgba(74,222,128,0.45);
+  color: #bbf7d0;
+  font-size: 0.95rem;
+  max-width: 340px;
+}
+.answer-locked b { color: white; overflow-wrap: anywhere; }
+.real-question {
+  width: 100%;
+  max-width: 380px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #fff;
+  color: #2a1450;
+  text-align: center;
+  animation: turnPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.real-question-text { font-size: 1.1rem; font-weight: 900; line-height: 1.25; text-wrap: balance; margin-top: 2px; }
+.real-question-you {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #ffe4ec;
+  color: #b0103f;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.answer-chip {
+  max-width: 100%;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: #fff;
+  color: #2a1450;
+  font-size: 1rem;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+  animation: turnPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.35s);
+}
+.reveal-questions { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 380px; }
+.reveal-q { font-size: 1rem; font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.reveal-questions .reveal-imp { font-size: 0.95rem; flex-wrap: wrap; justify-content: center; }
+.vr-answer {
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.9);
+  color: #2a1450;
+  font-weight: 800;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 28%;
+}
+html.calm .answer-chip, html.calm .real-question { animation: none; }

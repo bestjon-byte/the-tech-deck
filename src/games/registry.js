@@ -342,6 +342,7 @@ export const GAMES = [
         choices: [
           { value: 'clueless', label: '🤷 No word', desc: "Classic. The Imposter KNOWS they're the Imposter, but only sees the category. Can they bluff?" },
           { value: 'undercover', label: '🥸 A similar word', desc: "Sneaky! The Imposter gets a close word (Penguin → Puffin) and has NO IDEA they're the Imposter. Everyone suspects everyone!" },
+          { value: 'questions', label: '❓ A different question', desc: "Everyone answers a question on their phone — but the Imposter secretly got a different one! All the answers pop up at once next to the real question… whose doesn't fit?" },
         ],
       },
       {
@@ -354,10 +355,12 @@ export const GAMES = [
       },
       {
         id: 'category', label: 'Words', default: IMPOSTER_DEFAULTS.category,
+        showIf: (o) => o.mode !== 'questions',
         choices: [IMPOSTER_MIXED, ...IMPOSTER_CATEGORIES].map((c) => ({ value: c.id, label: `${c.emoji} ${c.name}` })),
       },
       {
         id: 'clueRounds', label: 'Clues each per round', default: IMPOSTER_DEFAULTS.clueRounds,
+        showIf: (o) => o.mode !== 'questions',
         choices: [1, 2, 3].map((n) => ({ value: n, label: String(n) })),
       },
       {
@@ -366,6 +369,7 @@ export const GAMES = [
       },
       {
         id: 'clueStyle', label: 'Clues are…', default: IMPOSTER_DEFAULTS.clueStyle,
+        showIf: (o) => o.mode !== 'questions',
         choices: [
           { value: 'say', label: '🗣️ Said out loud' },
           { value: 'type', label: '⌨️ Typed in', desc: 'Everyone types their clue — they all show up on the vote screen.' },
@@ -381,6 +385,7 @@ export const GAMES = [
         'Then talk it over and secretly vote on your phone for who you think the Imposter is. Most votes is voted out — a tie means nobody is!',
         'Caught? The Imposter gets ONE last guess at the word, from 12 choices. Guess right and they still get away with it!',
         '🥸 Similar-word mode: the Imposter gets a close word (Penguin → Puffin) and doesn\'t even know they\'re the Imposter. Listen out for clues that are slightly off…',
+        '❓ Questions mode: everyone secretly answers a question on their phone — the Imposter got a different one! Then every answer pops up next to the REAL question. Argue about whose answer doesn\'t fit, then vote. (If that\'s you… defend your answer!)',
       ],
       win: `+${IMPOSTER_POINTS.caughtVote} point for voting for the Imposter. +${IMPOSTER_POINTS.escape} points for the Imposter if they get away with it (or guess the word). Most points after the last round wins!`,
     },

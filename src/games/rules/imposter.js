@@ -11,6 +11,11 @@
 //   • Undercover — the Imposter gets a SIMILAR word (Penguin → Puffin) and
 //                  has NO IDEA they're the Imposter. Everyone's suspicious of
 //                  everyone, including themselves.
+//   • Questions  — everyone gets a QUESTION; the Imposter secretly gets a
+//                  different one ("hours of sleep you need?" vs "hours of TV
+//                  you could watch?"). Everyone types an answer on their phone,
+//                  then all the answers + the REAL question appear at once.
+//                  Whose answer doesn't fit? (No clue round, no last guess.)
 //
 // Everything lives in storage `imposter` (a LiveObject). Each round REPLACES it
 // with a fresh one (like poker), so last round's per-player keys vanish:
@@ -27,6 +32,7 @@
 //   'seen:Name'  — they've looked at their word (per-player key)
 //   'vote:Name'  — who they're voting for (per-player key, can change)
 //   'clue:N'     — { who, text } typed clue for turn N (typed-clue mode)
+//   'ans:Name'   — their answer (Questions mode; per-player key)
 //   votes, tally, accused, tie, caught, guessOptions, guess, guessed, points
 //
 // Every move re-checks the round + phase it was made for, so a double tap or
@@ -36,6 +42,7 @@ import { LiveObject } from '../../liveblocks.config'
 import { readPlayerOrder, beginTurns } from '../../engine/turns'
 import { clearAnnouncements } from '../../engine/announce'
 import { CATEGORIES, getCategory } from '../words/imposterWords'
+import { QUESTIONS, QUESTION_CATEGORY } from '../words/imposterQuestions'
 
 export const GUESS_CHOICES = 12
 
@@ -79,9 +86,12 @@ export function pickImposter(order, counts = {}, last = '', rnd = Math.random) {
 
 // Choose this round's word: from the picked category (or any, for Mixed),
 // avoiding words already used this game (starts again once they've all gone).
+// In Questions mode it picks a question pair instead.
 export function pickWord(categoryId, used = [], rnd = Math.random) {
   const cats = categoryId === 'mixed' ? CATEGORIES : [getCategory(categoryId) ?? CATEGORIES[0]]
-  const all = cats.flatMap((c) => c.entries.map((e) => ({ ...e, cat: c })))
+  const all = categoryId === 'questions'
+    ? QUESTIONS.map((q) => ({ ...q, cat: QUESTION_CATEGORY }))
+    : cats.flatMap((c) => c.entries.map((e) => ({ ...e, cat: c })))
   const fresh = all.filter((e) => !used.includes(e.word))
   const pool = fresh.length > 0 ? fresh : all
   return pool[Math.floor(rnd() * pool.length)]
@@ -148,6 +158,7 @@ export function keysOf(imp, prefix) {
 export function secretFor(imp, me) {
   if (!imp?.speakOrder?.includes(me)) return { watching: true, catName: imp?.catName, catEmoji: imp?.catEmoji }
   const base = { catName: imp.catName, catEmoji: imp.catEmoji }
+  if (imp.settings?.mode === 'questions') return { ...base, question: me === imp.imposter ? imp.twin : imp.word }
   if (me !== imp.imposter) return { ...base, word: imp.word }
   if (imp.settings?.mode === 'undercover') return { ...base, word: imp.twin } // they don't know!
   return { ...base, imposter: true, hint: imp.settings?.hint === 'on' ? imp.hint : null }
@@ -177,7 +188,8 @@ export function setupImposter({ storage, playerIds, options = {}, host }) {
 function startRound(storage, keep, round) {
   const order = readPlayerOrder(storage)
   const s = keep.settings
-  const pick = pickWord(s.category, keep.used)
+  const questions = s.mode === 'questions'
+  const pick = pickWord(questions ? 'questions' : s.category, keep.used)
   const imposter = pickImposter(order, keep.counts, keep.lastImposter)
   storage.set('imposter', new LiveObject({
     ...keep,
@@ -196,7 +208,7 @@ function startRound(storage, keep, round) {
     catEmoji: pick.cat.emoji,
     speakOrder: makeSpeakOrder(order, imposter, s.mode),
     turn: 0,
-    clueTurns: order.length * s.clueRounds,
+    clueTurns: questions ? 0 : order.length * s.clueRounds,
   }))
 }
 
@@ -210,11 +222,26 @@ export function markSeen(storage, me, round) {
   o.set(`seen:${me}`, true)
 }
 
+// Questions mode: lock in (or change) my answer. '' takes it back.
+export function giveAnswer(storage, me, text, round) {
+  const o = imp(storage)
+  if (!at(o, round, 'reveal') || !o.get('speakOrder').includes(me)) return
+  const clean = String(text).trim().slice(0, 40)
+  if (clean) {
+    o.set(`ans:${me}`, clean)
+    o.set(`seen:${me}`, true)
+  } else {
+    o.delete(`ans:${me}`)
+    o.delete(`seen:${me}`)
+  }
+}
+
 // Everyone's seen their word (or the host says go) → start the clues.
+// Questions mode: everyone's answered → straight to the answers + vote.
 export function startClues(storage, round) {
   const o = imp(storage)
   if (!at(o, round, 'reveal')) return
-  o.set('phase', 'clues')
+  o.set('phase', o.get('settings').mode === 'questions' ? 'vote' : 'clues')
   o.set('turn', 0)
 }
 
@@ -241,7 +268,7 @@ export function skipToVote(storage, round) {
 // Not sure yet? Another lap of clues (the votes so far are cleared).
 export function moreClues(storage, round) {
   const o = imp(storage)
-  if (!at(o, round, 'vote')) return
+  if (!at(o, round, 'vote') || o.get('settings').mode === 'questions') return
   for (const k of o.keys()) if (k.startsWith('vote:')) o.delete(k)
   const n = o.get('speakOrder').length
   const turn = o.get('turn')
@@ -272,7 +299,7 @@ export function countVotes(storage, round) {
   o.set('accused', accused)
   o.set('tie', tie)
   o.set('caught', caught)
-  if (caught) {
+  if (caught && snap.settings.mode !== 'questions') { // no last guess in Questions mode — the question's been shown
     o.set('guessOptions', makeGuessOptions(snap.catId, snap.word, snap.settings.mode === 'undercover' ? snap.twin : ''))
     o.set('phase', 'guess')
   } else {

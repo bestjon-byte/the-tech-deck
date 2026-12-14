@@ -45,7 +45,8 @@
 - [x] Lobby switch: 🃏 Card games / 🗣️ Talking games, with each game's own settings
 - [x] 🕵️ Imposter — secret words, hold-to-see card, clues round the table, secret phone voting, 🥁 dramatic reveal, the caught Imposter's last-chance guess, points over 3–12 rounds
 - [x] Imposter: "No word" mode (classic) AND "Similar word" mode (the Imposter doesn't even know!), 💡 hints, 13 categories incl. 🎄 Christmas, typed or spoken clues
-- [ ] Imposter: playtest! Are the points fair? Hints too easy/hard? Which words are rubbish? (edit src/games/words/imposterWords.js)
+- [x] Imposter ❓ Questions mode — everyone answers a secret question, the Imposter got a different one; all answers pop up next to the real question… whose doesn't fit? (120 question pairs incl. "Who in this room…")
+- [ ] Imposter: playtest! Are the points fair? Hints too easy/hard? Which words are rubbish? (edit src/games/words/imposterWords.js / imposterQuestions.js)
 - [ ] Imposter ideas: 2 Imposters for big groups (6+), make-your-own word list, a discussion timer
 - [ ] More talking games? (Ideas: Spyfall-style locations, Wavelength-style "how hot is it?", Charades / Heads Up with the phone on your forehead, 20 Questions)
 
