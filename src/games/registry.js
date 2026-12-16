@@ -72,6 +72,9 @@ import { setupDial, DEFAULT_DIAL, BANDS as DIAL_BANDS } from './rules/dialItIn'
 import ScribbleBoard from './boards/ScribbleBoard'
 import { setupScribble, DEFAULT_SCRIBBLE, stepsFor } from './rules/scribble'
 import JoshageBoard from './boards/JoshageBoard'
+import GobbleBoard from './boards/GobbleBoard'
+import { setupGobble, DEFAULT_GOBBLE, POINTS as GOBBLE_POINTS, PER_TURN as GOBBLE_PER_TURN } from './rules/gobbledygook'
+import { CATEGORIES as GOBBLE_CATS, MIXED as GOBBLE_MIXED, phrasesIn as gobblePhrasesIn } from './words/gobblePhrases'
 import { setupJoshage, DEFAULT_JOSHAGE, POINTS as JOSHAGE_POINTS } from './rules/joshage'
 
 // The two shelves in the lobby.
@@ -526,6 +529,52 @@ export const GAMES = [
         '👨‍👩‍👧 All about us: first answer questions about YOURSELF truthfully. Then everyone fibs about you — and you score for everyone who picks a fib instead of your truth!',
       ],
       win: `Find the truth +${JOSHAGE_POINTS.truth} · each player fooled by your fib +${JOSHAGE_POINTS.fool} · each ❤️ +${JOSHAGE_POINTS.like}. Points DOUBLE halfway through, and the last question — THE BIG FIB — is worth triple! Most points wins.`,
+    },
+  },
+  {
+    id: 'gobble',
+    kind: 'talk',
+    name: 'Gobbledygook',
+    emoji: '🤪',
+    Board: GobbleBoard,
+    deal: { all: true }, // no cards
+    setup: setupGobble,
+    minPlayers: 3,
+    lobbyHint: (n) => n < 3
+      ? 'Gobbledygook needs at least 3 players'
+      : `${n} players · say the nonsense out loud, shout the real phrase first! 🗣️`,
+    options: [
+      {
+        id: 'category', label: 'Phrases', default: DEFAULT_GOBBLE.category,
+        choices: [GOBBLE_MIXED, ...GOBBLE_CATS].map((c) => ({
+          value: c.id, label: `${c.emoji} ${c.name}`, desc: `${gobblePhrasesIn(c.id).length} phrases`,
+        })),
+      },
+      {
+        id: 'laps', label: 'Turns as judge each', default: DEFAULT_GOBBLE.laps,
+        choices: [1, 2, 3].map((n) => ({ value: n, label: String(n), desc: `${n * GOBBLE_PER_TURN} phrases each time round` })),
+      },
+      {
+        id: 'timer', label: 'Clock', default: DEFAULT_GOBBLE.timer,
+        choices: [
+          { value: 45, label: '⏱️ 45s' },
+          { value: 60, label: '⏱️ 60s' },
+          { value: 90, label: '🐢 90s' },
+          { value: 0, label: '♾️ No clock', desc: 'The judge says when to give up' },
+        ],
+      },
+    ],
+    rules: {
+      objective: 'Crack the gobbledygook! Say the nonsense words out loud until you HEAR the real phrase hiding in them — and shout it first.',
+      howTo: [
+        'Everyone\'s phone shows some nonsense words, like "Pole Lab Air".',
+        'Say them OUT LOUD. Again. Faster! Suddenly you hear it… "POLAR BEAR!" Shout it!',
+        'One player is the JUDGE. Only their phone has the real answer (press and hold to see it — keep it hidden!).',
+        'The judge taps the name of whoever shouted the right answer first. The judge\'s word is final! (Tapped the wrong name? There\'s an "Oops" button.)',
+        'Stuck? The judge can give a 💡 hint: the first word, and a box for every letter of the rest.',
+        `Each judge does ${GOBBLE_PER_TURN} phrases, then the judge job moves round the table.`,
+      ],
+      win: `Shout it first: +${GOBBLE_POINTS.clean} points (+${GOBBLE_POINTS.hinted} after a hint). Most points at the end wins!`,
     },
   },
 ]

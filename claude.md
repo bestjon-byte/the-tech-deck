@@ -1,6 +1,6 @@
 # The Tech Deck: Project Memory & Persona
 
-A multiplayer card-game app for phones ("cards that can't blow away in the wind") — now with **🗣️ talking games** too (Imposter, Dial It In, Scribble Whispers, Joshage).
+A multiplayer card-game app for phones ("cards that can't blow away in the wind") — now with **🗣️ talking games** too (Imposter, Dial It In, Scribble Whispers, Joshage, Gobbledygook).
 Players sit together, each on their own iPhone/iPad, and share a room via
 Liveblocks. Live at **https://the-tech-deck.vercel.app**.
 
@@ -59,7 +59,7 @@ src/
     rules/              ← per-game setup + pure rule helpers (poker.js = the whole Hold'em engine)
     spectateRules.js    ← 👀 who counts as "out" per game (isOut) + isOver
     stakesRules.js      ← 💰 each game's play-for-chips payout rules (STAKES.<gameId>)
-    words/              ← talking-game content: imposterWords.js, imposterQuestions.js, dialCards.js, scribblePrompts.js, joshageQuestions.js (easy to edit — one line each)
+    words/              ← talking-game content: imposterWords.js, imposterQuestions.js, dialCards.js, scribblePrompts.js, joshageQuestions.js, gobblePhrases.js (easy to edit — one line each)
     ai/                 ← bot brains (bigTwoBot.js, pokerBot.js, blackJackBot.js), e.g. bigTwoBot.js chooseBigTwoMove({ hand, trickType, level… }) → cards or null (pass)
   assets/todo.md        ← Joshua's todo list
 ```
@@ -82,7 +82,7 @@ src/
 
 Every game has "How to play" text in its registry `rules` (ℹ️ in the lobby, **?** in the game's top bar).
 
-## 🗣️ Talking games (4)
+## 🗣️ Talking games (5)
 The lobby has a **🃏 Card games | 🗣️ Talking games** switch (registry `kind: 'talk'`; `KINDS` + `kindOf()` in registry.js). Talking games use no cards: the game is played **out loud round the table**, and each phone only does the secret bits (your word, your vote, your needle) plus scoring and the big reveals. They get a purple board (`.talk-board`), a purple WinnerScreen (`className="talk"`), no 👀 spectator mode (GameHost skips `Spectate`) and no 💰 chip pill (TopBar hides it). Shared pieces: `components/TalkBits.jsx` (`Avatar`, `WaitingFor`, `ScoreChips`).
 
 ### How every talking game is built (keep to this for new ones)
@@ -132,6 +132,14 @@ Our own game in the "bluff the answer" genre (the old dictionary game / Balderda
 - **Reveal** (each phone animates locally, `BEAT` timings in the board): only the options someone fell for, fewest pickers first, then the truth (`steps`), each with who picked it and a stamp (🤥 FIB! by X / 🤖 JOSHAGE'S FIB! / ✅ THE TRUTH!). Tap to skip. Then a results table + "fibs nobody fell for".
 - **🎙️ Voice** (lobby option, default on): the host's phone (only — no echo) reads each question out, says "The truth is… X!", gloats when someone falls for a 🤖 fib, and does a welcome / "points doubled" / "THE BIG FIB" line. All PRE-RECORDED (the phones' own text-to-speech sounded awful — Jon: "my god that voice is awful"): ~380 MP3s in `public/sounds/joshage/`, named by a hash of the exact words (`rules/joshageVoice.js`: `forSpeech` fixes years → "nineteen sixty-six", "St" → "Saint" etc., `allLines()`, `clipUrl()`). Voice = **Kokoro-82M, `bm_fable`** (British male, Jon's pick; free, Apache 2.0). "All about us" questions are recorded with "they/their" in place of the name. **After adding/changing a question, run `node scripts/joshage-voice.mjs`** — it records missing clips and deletes unused ones (setup steps at the top of that file). A missing clip just stays silent. Like every game sound, the iPhone's silent switch mutes it.
 - **Questions:** `words/joshageQuestions.js` — ~165 lines of `Topic|Question with ____|Answer/alt/alt|fib;fib;fib;fib` (all checked true; the sim test checks no fib counts as the answer) + 45 "about us" prompts written with `{name}` and no he/she. Add more there — then run `node scripts/joshage-voice.mjs` so Joshage can read them!
+
+### 🤪 Gobbledygook (3+ players) — `rules/gobbledygook.js`, `boards/GobbleBoard.jsx`, storage `gobble`
+Our own game in the "sounds-like phrase" genre (Mad Gab / Incohearent / the 2020 "Guess the Gibberish" filter — own name, phrases and look). Jon saw ads for it; his twist: one player knows the answer and judges.
+- Everyone's phone shows nonsense words ("Pole Lab Air") that SOUND like a phrase said out loud fast (polar bear). Players read it out loud and shout the answer. The **judge** (round the table, `PER_TURN` = 3 phrases in a row, `laps` 1–3) holds to see the real phrase and taps whoever shouted it first (`award`). **No buzzer on purpose** — the shouting is the fun; the judge's word is final.
+- **💡 Hint** (judge only, `giveHint`): `hintFor` = first word + a ▢ per letter of the rest (one-word answers: first letter only). **Points** (`POINTS`): 2, or 1 after the hint. The judge never scores (they'd be biased).
+- **Phases:** `play` → `result` → … → `over`. Result shows the answer to everyone; the judge can fix a mis-tap (`changeWinner`, "↩️ Oops — wrong person?"). The NEXT phrase's judge starts it (so they're ready), or the in-charge phone.
+- **Clock** (45/60/90s or none, counted per phone): at 0 the judge can still award; `GRACE` (10s) later the in-charge phone ends it as "nobody" (`award(…, { force: true })`). Away judge → in-charge phone gets "📵 show the answer".
+- **Phrases:** `words/gobblePhrases.js` — 155 `Real phrase|Gobble Dee Gook` lines in 6 categories (Sayings, Films/TV/games, Songs, Very British, Christmas, Animals) + Mixed. Written for a BRITISH accent (non-rhotic: "Pole Lab Air"). Sim test checks the gobbledygook isn't the same letters as the answer ("Toys Tory" was) and no hint gives the answer away. **Not yet tested out loud at a table** — some will be too easy/hard; swap them.
 
 ## ➕ How to add a new game
 1. **Board:** `src/games/boards/MyGameBoard.jsx`, built from shared components (`Hand`, `CardFace`, `TopBar`, `TurnBanner`, `ActionMessage`, `Opponent`, `WinnerScreen`) and hooks (`useTurns` + `advanceTurn` if turn-based).
@@ -199,7 +207,7 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
 - `lastAction` — `LiveObject { message, id, fx }`: the "what just happened" toast + its special effect (write it with `announce()`)
 - `bots` — `LiveObject`: bot name → `'easy' | 'medium' | 'hard'` (host adds/removes in the lobby; only games with `bots` in the registry use them; older rooms may lack it — guard)
 - `books` (Go Fish), `declaredSuit` (Crazy Eights), `snap` `{ 'claim:Name', result }`, `whist`, `shed`, `bigTwo`, `poker` (per-game `LiveObject`s; `setupPoker` replaces `poker` with a fresh one, so older rooms without it work)
-- `imposter`, `dial`, `scribble`, `joshage` — 🗣️ each talking game's whole state, replaced every round/question (see rules/imposter.js, rules/dialItIn.js, rules/scribble.js, rules/joshage.js)
+- `imposter`, `dial`, `scribble`, `joshage`, `gobble` — 🗣️ each talking game's whole state, replaced every round/question/phrase (see rules/imposter.js, rules/dialItIn.js, rules/scribble.js, rules/joshage.js, rules/gobbledygook.js)
 - `gameOptions` — the host's lobby settings for the current game (talking games; Play Again reuses them)
 - `watch` — `LiveObject` of spectator requests/answers (see 👀 Spectator mode)
 - `stakes` — `LiveObject { unit, id, result, …tallies }`: playing for chips (`resetStakes` replaces it at every start / Play Again)
@@ -232,7 +240,7 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
   curl -s -H "Authorization: Bearer $LIVEBLOCKS_SECRET_KEY" \
     "https://api.liveblocks.io/v2/rooms/windy-ABCD/storage?format=json"
   ```
-- **Testing game logic without phones (no Liveblocks key in cloud sessions):** bundle a test script with rolldown (`node_modules/rolldown`), aliasing `src/liveblocks.config` to a tiny mock with `LiveObject`/`LiveList` classes (`get/set/delete/keys/toJSON`, `get/push/delete/insert/length`). Then call the real `setupX` / mutations on a fake `storage = { get, set }`. Imposter, Dial It In, Scribble Whispers and Joshage were checked this way too (400–600 random full games each: no stuck games, points add up, double taps / bad moves refused, fair Imposter + clue-giver rotation, no repeated words/cards). Poker: 300 random full games (chips conserved, no stuck turns, no refused legal moves), bot-vs-bot win rates, `equity()` vs known odds, and every `stakesRules` payout (sum to zero).
+- **Testing game logic without phones (no Liveblocks key in cloud sessions):** bundle a test script with rolldown (`node_modules/rolldown`), aliasing `src/liveblocks.config` to a tiny mock with `LiveObject`/`LiveList` classes (`get/set/delete/keys/toJSON`, `get/push/delete/insert/length`). Then call the real `setupX` / mutations on a fake `storage = { get, set }`. Imposter, Dial It In, Scribble Whispers, Joshage and Gobbledygook were checked this way too (400–600 random full games each: no stuck games, points add up, double taps / bad moves refused, fair Imposter + clue-giver rotation, no repeated words/cards). Poker: 300 random full games (chips conserved, no stuck turns, no refused legal moves), bot-vs-bot win rates, `equity()` vs known odds, and every `stakesRules` payout (sum to zero).
 - **Playing the WHOLE app in one browser, no Liveblocks** (how the talking games were tested): a Vite config **inside the project folder** (Vite can't be found from outside it — delete it before committing) with a plugin whose `resolveId` sends `/liveblocks\.config(\.js)?$/` to an in-memory mock: `RoomProvider` creates `window.__root = new LiveObject(initialStorage)`; `useStorage(sel)` = `useSyncExternalStore` over a cached `__root.toJSON()`; `useMutation(fn)` runs `fn({ storage: window.__root }, …args)` then bumps a version; `useOthers` reads `window.__others` (set fake players with `addInitScript`). Then Playwright clicks through name → lobby → game for real, and plays the OTHER players by `page.evaluate(async () => { const R = await import('/src/games/rules/imposter.js'); R.castVote(window.__root, 'Mum', 'Sam', round); window.__bump() })` — same module instance as the app. For clocks (Scribble Whispers), `page.clock.install()` before `goto`, then `page.clock.fastForward(ms)` skips the wait.
 - **Screenshotting a board without a room:** run Vite with a config whose `resolve.alias` maps `/liveblocks\.config(\.js)?$/` to a mock where `useStorage(sel) => sel(window.__root)`, `useMutation`/`useUpdateMyPresence` are no-ops, `useOthers` returns `[]`, `useStatus` is `'connected'`. Build `window.__root` with the real engine (as above), render the board from a temporary `harness.html`, and screenshot with Playwright at 390×844 and 390×667 (SE). Delete the harness files before committing. Opponents show as "📵 away" in this mode — that's the mock, not a bug.
 - **Big hands:** `.hand-inner { margin: 0 auto }` centres the hand. Don't put `justify-content: center` on the scrolling `.hand-scroll` — it pushes cards off the left edge where they can't be reached.

@@ -55,6 +55,8 @@
 - [x] 🤥 Joshage — our own fib-the-blank game (like the dictionary game), with BRITISH questions: everyone writes a fake answer, then tries to find the truth among the fibs. ~165 weird-but-true facts, 🤖 Joshage's own sneaky fibs, ❤️ likes, points double halfway, 🔥 THE BIG FIB ×3 at the end, 🎙️ the host's phone reads questions out
 - [x] Joshage 👨‍👩‍👧 "All about us" mode — answer questions about yourself, then everyone fibs about you
 - [ ] Joshage: playtest! Which questions are too easy/hard/boring? Is the voice annoying? Add more questions (src/games/words/joshageQuestions.js — one line each, and CHECK they're true!)
+- [x] 🤪 Gobbledygook — everyone says the nonsense words out loud ("Pole Lab Air") until they hear the real phrase (polar bear!) and shouts it. The judge holds to see the answer and taps who got it first. 155 British phrases in 6 categories, 💡 hints, "oops wrong person" fix
+- [ ] Gobbledygook: playtest the phrases OUT LOUD — swap any that are too easy or don't work
 - [ ] More talking games? (Ideas: Spyfall-style locations, Charades / Heads Up with the phone on your forehead, 20 Questions, a co-op "one-word clues, duplicates cancel" game, Herd Mentality-style "think like everyone else")
 
 ## 🔍 Big review (Oct 2026) — fixes
