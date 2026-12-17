@@ -5,199 +5,205 @@
 //   Gobbledygook — what everyone else sees: nonsense words that SOUND like
 //                  the real phrase when you say them out loud, fast.
 //
-// Writing good ones:
-//   • Say it out loud in a BRITISH accent. "Car" is "cah", "her" is "huh",
-//     so "Pole Lab Air" really does sound like "polar bear" over here.
-//   • Use real words where you can ("Bay Cough" = Bake Off) — it makes
-//     people read them as words and miss the real phrase. That's the fun.
-//   • Split the sounds in the WRONG places ("Mint Spies" = mince pies).
-//   • Don't just copy the real words ("Fro Zen" is too easy).
+// Writing good ones (the first batch was FAR too easy — everyone got them
+// instantly, because half the words were the answer's own words):
+//   • ONLY real words — no sound-bits like "Ah", "Ee", "Tah", "Kris Muss".
+//     Real words make people read them as words and miss the phrase.
+//   • NONE of the answer's words, and nothing that LOOKS like them
+//     ("Yeast Tenders" is just EastEnders with a Y on).
+//   • Split the sounds in the WRONG places: "Kip Carmen Kerry Yon" =
+//     keep calm and carry on. "Budge Your Ego" = budgerigar.
+//   • Say it out loud in a BRITISH accent ("car" = "cah"): "Pole Lab Air".
+//   • Check them:  python3 scripts/gobble-check.py   (see the top of it)
 // Family-friendly only. Add more lines any time!
 
 const RAW = {
   sayings: {
     name: 'Sayings', emoji: '🗣️',
     lines: `
-      A nice cup of tea|Ann Ice Cup Pov Tea
-      Piece of cake|Pea Sov Cake
-      Better late than never|Bettal Eight Than Nev Ah
-      It's raining cats and dogs|It Strain Ing Cat Sand Dogs
-      Once upon a time|Won Sup Honour Thyme
-      Every cloud has a silver lining|Ever Eek Loud Azza Silva Lie Ning
-      The early bird catches the worm|Thee Earl Lee Bird Cat Chez Thur Worm
-      Don't count your chickens|Dough Count Yaw Chick Ins
-      Look before you leap|Luke Bee Four Ewe Leap
-      Actions speak louder than words|Ack Shuns Peak Loud Ah Then Wards
-      Two heads are better than one|Tue Head Czar Bet Ah Then Won
-      Practice makes perfect|Prac Tis Make Spur Fect
-      Bob's your uncle|Bob Sure Run Kull
-      Hold your horses|Hole Jaw Hoar Says
+      Raining cats and dogs|Reign Inc Kat Sand Doug's
+      Bob's your uncle|Bop Sure Ankle
+      Hold your horses|Hole Jaw Hoar Sis
       Break a leg|Bray Kale Egg
-      Cool as a cucumber|Cool Azzer Queue Come Bah
-      Over the moon|Oh Ver Thumb Oon
-      Let the cat out of the bag|Letter Cat Tout Ov Thub Ag
-      Easy peasy lemon squeezy|Ease Ee Pea Sea Lem Mon Squeeze Ee
-      A fish out of water|Ah Fish Shout Of War Tuh
-      Fit as a fiddle|Fit Azza Fid Dull
-      Mind the gap|Mine Thug Ap
-      Keep calm and carry on|Key Pea Car Mand Ca Ree On
-      Out of the blue|Ow Tov Thub Loo
-      Spill the beans|Spill Thub Eans
-      Rain on my parade|Rain Nom Eye Par Raid
-      Hit the nail on the head|Hit Then Ail On Thur Head
-      When in Rome|Wen Nin Roam
-      Not my cup of tea|Knot Mike Up Pov Tea
-      Speak of the devil|Spee Cove The Dev Ill
+      Keep calm and carry on|Kip Carmen Kerry Yon
+      Under the weather|Hun Dither Whether
+      A fish out of water|Effie Shout Of Warder
+      Cool as a cucumber|Ghoul Has A Queue Come Bar
+      Barking up the wrong tree|Bar Kin Gupta Ron Three
+      Cat got your tongue|Cad Gotcha Tung
+      Home sweet home|Holmes Wheat Ohm
+      Mind the gap|Mine Thug App
+      The best thing since sliced bread|Thebes Fink Sins Lies Dread
+      Not my cup of tea|Knot Mike Uppity
+      Hit the nail on the head|Hither Nylons Ahead
+      Every dog has its day|Avery Doug Hazard Stay
+      It's not rocket science|Hit Snot Raw Kit Sigh Ants
+      Pull your socks up|Pool Yaws Ox Up
+      On cloud nine|Honk Loud Nein
+      In the nick of time|Inner Knickers Thyme
+      Ants in your pants|Ant Sinew Punts
     `,
   },
   screen: {
     name: 'Films, TV & games', emoji: '🎬',
     lines: `
-      Harry Potter|Hairy Pot Tah
-      Toy Story|Toil Store Re
-      The Lion King|Thur Lie Un King
-      Finding Nemo|Fine Ding Knee Mo
-      Doctor Who|Dock Tah Hoo
-      Wallace and Gromit|Wall Iss Sand Grow Mitt
-      The Wizard of Oz|Thur Whizzer Dove Oz
-      Jurassic Park|Jaw Rah Sick Pahk
-      Shrek|Shh Wreck
-      The Simpsons|Thus Imp Sons
-      Mary Poppins|Mare Rip Opp Inns
-      Peppa Pig|Pep Purr Pig
-      Strictly Come Dancing|Strict Lee Come Darn Sing
-      The Great British Bake Off|Thug Rate Brit Ish Bay Cough
-      Despicable Me|Dess Pick A Bull Me
-      Spider-Man|Spy Dum Ann
-      Ghostbusters|Goes Bust Ahs
+      Harry Potter|Hair Rip Otter
+      The Lion King|Thor Lie Inking
+      Finding Nemo|Fine Dinghy Mow
+      Wallace and Gromit|Wool Listen Grow Mitt
+      The Wizard of Oz|Thor Whizzer Dove Oz
+      Mary Poppins|Mare Rip Opens
+      Strictly Come Dancing|Stick Leak Hum Darn Sing
+      The Great British Bake Off|Thug Rate Bridge Itch Bay Cough
+      Despicable Me|Diss Pick A Bull Me
+      Spider-Man|Spy Dam Ann
+      Ghostbusters|Goes Bust Us
       Home Alone|Hoe Mall Own
-      Back to the Future|Bag Tooth Uh Few Chur
-      Beauty and the Beast|Bew Tee Ann Thub East
-      Match of the Day|Mat Chov Thur Day
-      The Jungle Book|Thur Jun Gull Book
+      Back to the Future|Bag Tooth A Fuchsia
       Inside Out|Inn Sigh Doubt
       Minecraft|My Ink Raft
-      Fortnite|Fort Knight
-      Mario Kart|Mah Ree Oak Art
-      Paddington|Pad Ding Tun
-      Blue Peter|Blew Pea Tah
+      Fortnite|Four Tonight
+      Mario Kart|Marry Oak Art
+      Paddington|Patting Tonne
+      Blue Peter|Blew Pita
+      EastEnders|Eased Hen Doors
+      Pokémon|Poke Aim On
+      Sonic the Hedgehog|Saw Nicked A Head Jog
+      The Lord of the Rings|Thor Lauder Fur Wrings
+      Monsters, Inc.|Man Stirs Ink
+      Ant and Dec|Anton Deck
+      The Gruffalo|Thug Rough A Low
+      Thomas the Tank Engine|Tom Muster Tang Ken Gin
+      Fireman Sam|Fryer Man's Ham
+      Postman Pat|Pose Mump Hat
+      Roblox|Robe Locks
+      Kung Fu Panda|Kong Phew Ponder
+      The Incredibles|Thin Credit Bulls
+      Ice Age|Eye Sage
+      Animal Crossing|Annie Milk Raw Sing
     `,
   },
   songs: {
     name: 'Songs', emoji: '🎵',
     lines: `
-      Happy birthday to you|Hap Pee Birth Date Two Ewe
-      Twinkle twinkle little star|Twin Kill Twin Kill Lit Tull Stah
-      Baa baa black sheep|Bar Bab Lack Sheep
-      Old MacDonald had a farm|Ole Mack Don Old Hadder Farm
-      The wheels on the bus|Thur Wheel Zon Thub Bus
-      Row row row your boat|Roe Roe Roe Yaw Boat
-      Let it go|Lett Tea Go
-      Rule Britannia|Rool Brit Tan Ear
-      God save the King|Gods Ave Thur King
-      The hokey cokey|Thur Ho Kee Co Kee
-      Head, shoulders, knees and toes|Hed Shoal Duhs Knee Sand Toes
-      If you're happy and you know it|If Your Hap Pee And Ewe No Wit
-      Yellow submarine|Yell Oh Sub Ma Reen
-      We will rock you|Weave Ill Rock Ewe
-      Bohemian Rhapsody|Bow He Me Hen Rap So Dee
-      Dancing Queen|Darn Sink Ween
-      Baby Shark|Bay Beash Ark
+      Twinkle twinkle little star|Tween Kill Tween Kill Lid Tools Tar
+      Baa baa black sheep|Bar Barb Lax Heap
+      Old MacDonald had a farm|Hole Mack Don Hold Hat Off Arm
+      The wheels on the bus|Thor Weal Zone Thor Buzz
+      Row row row your boat|Roe Roe Rory Bought
+      Rule Britannia|Roo Libre Tanya
+      God save the King|Gods Aver Thick Kin
+      Head, shoulders, knees and toes|Hedge Older's Neeson Tows
+      If you're happy and you know it|Effie Yore Hap Ian Dew No Wit
+      Yellow Submarine|Yale Owes Up Murrain
+      We will rock you|Weave Ill Raw Queue
+      Bohemian Rhapsody|Bow He Mean Rap Sod He
+      Dancing Queen|Darn Sink Wean
+      Baby Shark|Bay Beach Ark
       Hey Jude|Hay Chewed
-      Shake it off|Shay Kit Off
-      Mr Blue Sky|Miss Tub Lew Sky
-      Sweet Caroline|Swee Carrow Line
-      Don't stop me now|Doan Stop Mean Ow
-      Ten green bottles|Tang Reen Bot Ulls
-      Wonderwall|Won Dah Wall
+      Shake it off|Shay Kit Hoff
+      Mr Blue Sky|Miss Tub Lou Skye
+      Sweet Caroline|Swede Carry Lion
+      Don't stop me now|Dome Stub Mean Ow
+      Hakuna Matata|Ha Coon Ammo Tar Tar
+      Who let the dogs out|Hula Thud Ox Owt
+      Livin' on a Prayer|Liv Inn Honour Pear
+      Incy Wincy Spider|Inns He Wins He Spied Her
+      The Grand Old Duke of York|Thug Rand Hold Juke Of Yolk
+      Mary had a little lamb|Marry Hatter Lit Tool Am
     `,
   },
   british: {
     name: 'Very British', emoji: '🇬🇧',
     lines: `
-      Fish and chips|Fish Shin Chips
-      Buckingham Palace|Buck King Ham Pallets
-      Sunday roast|Sun Dare Oast
-      Yorkshire pudding|York Shah Put Inn
-      Beans on toast|Bean Zon Toast
-      Bacon sandwich|Bay Kins Sand Witch
-      Loch Ness Monster|Lock Nesmon Stah
-      Double-decker bus|Dub Bell Deck Ab Us
-      London Underground|Lun Don Nun Duh Ground
-      Red telephone box|Red Tell If Own Box
+      Fish and chips|Fission Ships
+      Buckingham Palace|Book King Hum Pallets
+      Sunday roast|Some Dare Oast
+      Yorkshire pudding|Yolk Sure Put Inn
+      Beans on toast|Bee Zone Tossed
+      Bacon sandwich|Bake Inns Hand Witch
+      Loch Ness Monster|Lock Nest Man Stir
+      Double-decker bus|Dub Bull Dekker Buzz
+      London Underground|Land On Hun Dug Round
+      Red telephone box|Rhett Tell Ivan Bucks
       Wimbledon|Whim Bull Done
-      Scotch egg|Scot Cheg
-      Cheese and pickle|Chee Zan Pick Ull
-      Bangers and mash|Bang Us Sand Mash
-      Full English breakfast|Fool Ing Lish Breck Fast
-      Bank holiday|Bang Colly Day
-      Queue jumping|Cue Jump Ping
-      Fish fingers|Fish Fing Gahs
-      Tower of London|Tao Ah Rov Lun Done
-      Sticky toffee pudding|Stick Eat Off Fee Put Ding
-      Hot cross buns|Hock Ross Buns
-      Edinburgh Castle|Ed Ann Bra Car Sull
+      Bangers and mash|Pang Us Sand Marsh
+      Bank holiday|Bang Collar Day
+      Queue jumping|Cue Chump Ping
+      Hot cross buns|Hock Ross Bonds
+      Edinburgh Castle|Eden Borough Car Sell
       Isle of Wight|Eye Love White
-      Cup of tea and a biscuit|Cup Ov Tea Ann Dabbis Kit
+      Cup of tea and a biscuit|Copper Tee Hand Abyss Kit
+      Cornish pasty|Core Niche Pass Tea
+      Toad in the hole|Tow Dinner Whole
+      Afternoon tea|Haft A Noon Tee
+      Tea and crumpets|Tee Ink Rum Pits
     `,
   },
   christmas: {
     name: 'Christmas', emoji: '🎄',
     lines: `
-      Jingle Bells|Gin Gull Bells
-      Merry Christmas|Mare Ree Kris Muss
-      Rudolph the Red-Nosed Reindeer|Rude Olf The Red No Zed Rain Dear
-      Frosty the Snowman|Frost Teeth Us No Man
-      Christmas pudding|Kris Muss Put Ding
+      Jingle Bells|Gin Gulp Ells
+      Merry Christmas|Mare Rick Risk Muss
+      Rudolph the Red-Nosed Reindeer|Rude Alf Thread Knows Drain Dear
+      Frosty the Snowman|Froth Teeth Us No Man
+      Christmas pudding|Crisp Muss Putting
       Mince pies|Mint Spies
-      Deck the halls|Deck Thur Hauls
+      Deck the halls|Dekker Hauls
       Silent Night|Sigh Lunt Knight
       Santa Claus|San Tack Laws
-      Christmas cracker|Kris Muss Crack Ah
-      Brussels sprouts|Brush Ulls Prouts
-      All I want for Christmas is you|Or Lie Want Fork Riss Mass Is Ewe
-      Last Christmas|Lars Kris Muss
-      Stocking filler|Stock King Fill Ah
-      The Twelve Days of Christmas|Thut Welve Day Zov Kris Muss
-      We wish you a merry Christmas|Wee Wish Shoe Ah Mare Ree Kris Muss
-      Elf on the shelf|Elf Hon Thush Elf
-      Boxing Day|Bock Sing Day
-      Mistletoe|Miss Ull Toe
-      Turkey and stuffing|Turk Keen Stuff Ing
-      Pigs in blankets|Pig Sin Blank Kits
-      Christmas jumper|Kris Muss Jump Ah
-      Away in a manger|A Way Inner Main Jah
-      Father Christmas|Far Thor Kris Muss
+      Christmas cracker|Cress Mask Rack Up
+      Brussels sprouts|Bruce Hull Spouts
+      All I want for Christmas is you|Or Lie Wan Fork Risk Mass Is Ewe
+      Last Christmas|Lass Crisp Muss
+      Elf on the shelf|Elfin Dash Alf
+      Boxing Day|Bach Sinned Hay
+      Mistletoe|Missal Toe
+      Pigs in blankets|Picks Inn Bling Kits
+      Christmas jumper|Crisp Mass Chomper
+      Away in a manger|Aweigh Inner Main Jaw
+      Father Christmas|Far Thor Crisp Muss
+      Let it snow|Lettuce Know
+      Christmas tree|Kris Mystery
+      Sleigh bells ring|Slave Ell String
+      Nativity play|Gnat Ivy Tee Plea
     `,
   },
   animals: {
     name: 'Animals', emoji: '🐾',
     lines: `
-      Hippopotamus|Hip Hop Pot Tam Us
-      Crocodile|Crock Odd Isle
-      Kangaroo|Can Gar Rue
+      Hippopotamus|Hip Hop Potter Muss
+      Crocodile|Croak Odd Aisle
+      Kangaroo|Can Guru
       Polar bear|Pole Lab Air
-      Guinea pig|Gin Nip Ig
-      Golden retriever|Gold Ann Rit Reave Ah
+      Guinea pig|Ginny Pick
       Hedgehog|Head Jog
       Orangutan|Or Rang Goo Tan
-      Rhinoceros|Rye Nos Sir Ross
-      Octopus|Hock Top Us
-      Butterfly|But Tah Fly
-      Ladybird|Lay Deeb Urd
-      Jellyfish|Gel Leaf Ish
-      Tyrannosaurus rex|Tie Ran Oh Saw Rust Wrecks
-      Penguin|Pen Gwyn
+      Rhinoceros|Rye Gnaws Sir Ross
+      Octopus|Hawk Top Us
+      Ladybird|Laid He Bard
+      Jellyfish|Gel Lee Fiche
+      Tyrannosaurus rex|Tie Ran Owes Sore Us Wrecks
+      Penguin|Ping Win
       Flamingo|Flu Ming Go
-      Chimpanzee|Chim Pansy
-      Sea lion|Seal Eye Un
-      Killer whale|Kill Ah Wail
-      Bumblebee|Bum Bulb Ee
+      Chimpanzee|Jim Pansy
+      Sea lion|Seal Eye Hun
+      Killer whale|Kilo Wail
+      Bumblebee|Bum Bulb He
       Dalmatian|Dull May Shun
-      Stick insect|Stick Kin Sect
-      Woodpecker|Would Peck Ah
-      Caterpillar|Cat Tap Pillar
-      Alligator|Ally Gate Ah
+      Stick insect|Stitch Kin Sacked
+      Woodpecker|Would Packer
+      Caterpillar|Gather Pillow
+      Alligator|Ally Gaiter
+      Elephant|Ella Font
+      Hamster|Hum Stir
+      Budgerigar|Budge Your Ego
+      Tortoise|Taught Us
+      Armadillo|Army Dill Owe
+      Porcupine|Pork You Pine
+      Grasshopper|Grace Hopper
+      Labrador|Lob Radar
+      Meerkat|Mere Cad
     `,
   },
 }

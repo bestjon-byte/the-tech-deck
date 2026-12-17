@@ -56,7 +56,8 @@
 - [x] Joshage 👨‍👩‍👧 "All about us" mode — answer questions about yourself, then everyone fibs about you
 - [ ] Joshage: playtest! Which questions are too easy/hard/boring? Is the voice annoying? Add more questions (src/games/words/joshageQuestions.js — one line each, and CHECK they're true!)
 - [x] 🤪 Gobbledygook — everyone says the nonsense words out loud ("Pole Lab Air") until they hear the real phrase (polar bear!) and shouts it. The judge holds to see the answer and taps who got it first. 155 British phrases in 6 categories, 💡 hints, "oops wrong person" fix
-- [ ] Gobbledygook: playtest the phrases OUT LOUD — swap any that are too easy or don't work
+- [x] Gobbledygook: first playtest — phrases FAR too easy. Rewrote all of them (only real words, none of the answer's words) + a checker script
+- [ ] Gobbledygook: playtest the NEW phrases — too hard now? Note any duds
 - [ ] More talking games? (Ideas: Spyfall-style locations, Charades / Heads Up with the phone on your forehead, 20 Questions, a co-op "one-word clues, duplicates cancel" game, Herd Mentality-style "think like everyone else")
 
 ## 🔍 Big review (Oct 2026) — fixes
