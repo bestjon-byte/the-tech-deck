@@ -64,7 +64,7 @@ function GameHost({ playerName, roomCode, isCreator, onLeave, onExitToLobby }) {
       <Board playerName={playerName} roomCode={roomCode} onLeave={onLeave} />
       <FXLayer myId={playerName} />
       <StakesKeeper myId={playerName} game={game} />
-      {game.kind !== 'talk' && <Spectate myId={playerName} gameId={game.id} />}
+      {game.kind !== 'talk' && game.spectate !== false && <Spectate myId={playerName} gameId={game.id} />}
       <HowToPlay game={game} open={helpOpen} onClose={() => setHelpOpen(false)} />
     </GameContext.Provider>
   )
@@ -141,6 +141,7 @@ function App() {
           bigTwo: new LiveObject({}),
           poker: new LiveObject({}),
           blackJack: new LiveObject({}),
+          statAttack: new LiveObject({}), // ⚡ Stat Attack (games/rules/statAttack.js) — piles + the round
           imposter: new LiveObject({}), // 🕵️ Imposter (games/rules/imposter.js) — replaced every round
           dial: new LiveObject({}), // 🎯 Dial It In (games/rules/dialItIn.js) — replaced every round
           scribble: new LiveObject({}), // 🖍️ Scribble Whispers (games/rules/scribble.js) — replaced every round

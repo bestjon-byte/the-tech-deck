@@ -161,6 +161,16 @@ export const STAKES = {
     },
   },
 
+  // ⚡ Stat Attack: everyone pays the winner.
+  statattack: {
+    summary: ['Everyone pays the winner 3 points'],
+    settle(root) {
+      const sa = root.statAttack ?? {}
+      if (sa.phase !== 'over' || !sa.winner) return null
+      return { points: payTo(sa.winner, order(root), () => 3), lines: [`⚡ Everyone pays ${sa.winner} 3`] }
+    },
+  },
+
   // 🙅 Whoever's left holding the Old Maid pays everyone.
   oldmaid: {
     summary: ['Whoever ends up with the Old Maid pays every other player 3 points'],

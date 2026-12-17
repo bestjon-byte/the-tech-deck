@@ -39,6 +39,9 @@
 - [x] Black Jack 🖤 (Uno with normal cards): 2 = pick up 2, Black Jack = pick up 7, Red Jack cancels, 3 invisible, 7 reverses, 8 misses a go, Ace changes suit — with 🙂😎😈 bots and chips
 - [x] 🎙️ "We have a winner!" in a British game-show voice when anyone wins (Joshua's idea!)
 - [ ] Black Jack: playtest! House rules to decide — can you finish on a magic card? Should an 8 be answerable with another 8? Penalty for not saying "last card"?
+- [x] ⚡ Stat Attack (our Top Trumps!) — 🏎️ Cars and ✈️ Planes packs, 32 real ones each with real stats + a fun fact, pick your best stat, flip-over reveal, draws go in the middle, 🙂😎😈 bots, play to win every card or 15/30 rounds
+- [ ] Stat Attack: playtest! Is the reveal too slow/fast? Check the numbers on the cards (src/games/packs/) — spot a wrong one? Fix the line!
+- [ ] Stat Attack: more packs? (Trains, Dinosaurs, Footballers, Animals, Boats…) — copy src/games/packs/cars.js
 - [ ] More ideas: War, Old Maid variants, Spoons, Crazy Eights "draw until you can play"
 
 ## 🗣️ Talking games (Dec 2026)

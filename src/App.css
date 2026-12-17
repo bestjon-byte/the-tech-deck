@@ -4326,3 +4326,314 @@ html.calm .jo-mult.m3, html.calm .jo-option, html.calm .jo-pop, html.calm .jo-st
   .gob-card { padding: 18px 14px; }
   .gob-answer-real { font-size: 1.5rem; }
 }
+
+/* ─── ⚡ Stat Attack ──────────────────────────────────────── */
+.sa-board.pack-cars {
+  --sa-frame: #d62839;
+  --sa-frame-dark: #8f1424;
+  background: radial-gradient(ellipse 90% 55% at 50% 25%, #3b3f47 0%, #23262c 45%, #0e0f12 100%);
+}
+.sa-board.pack-planes {
+  --sa-frame: #1f6fe0;
+  --sa-frame-dark: #123f86;
+  background: radial-gradient(ellipse 90% 55% at 50% 25%, #2f6fb5 0%, #1a4479 45%, #0a1a33 100%);
+}
+.sa-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.7);
+}
+.sa-status b { color: white; }
+.sa-pot {
+  color: #ffd60a;
+  font-weight: 700;
+  animation: saPop 0.4s both;
+}
+.sa-main {
+  flex: 1;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.sa-hint {
+  margin: 0;
+  text-align: center;
+  color: rgba(255,255,255,0.8);
+  font-size: 0.88rem;
+  text-wrap: balance;
+}
+.sa-hint b { color: #ffd60a; }
+
+/* The card itself — a coloured frame with white stat rows, like the real thing */
+.sa-card {
+  width: 100%;
+  max-width: 360px;
+  border-radius: 18px;
+  padding: 8px;
+  background: linear-gradient(160deg, var(--sa-frame), var(--sa-frame-dark));
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(255,255,255,0.25);
+  color: white;
+  animation: saDeal 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.sa-card.pickable { box-shadow: 0 10px 30px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(255,255,255,0.25), 0 0 0 3px #ffd60a; }
+.sa-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 7px;
+}
+.sa-code {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(0,0,0,0.3);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.sa-name {
+  flex: 1;
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.sa-flag { font-size: 1.25rem; flex-shrink: 0; }
+.sa-pic {
+  position: relative;
+  height: 112px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.pack-cars .sa-pic {
+  background:
+    repeating-linear-gradient(90deg, #f5f5f5 0 22px, transparent 22px 44px) 0 86px / 100% 4px no-repeat,
+    linear-gradient(to bottom, hsl(var(--card-hue) 75% 62%) 0 62%, #3b3b3b 62% 100%);
+}
+.pack-planes .sa-pic {
+  background:
+    radial-gradient(ellipse 34px 14px at 22% 30%, rgba(255,255,255,0.85) 98%, transparent),
+    radial-gradient(ellipse 46px 16px at 78% 72%, rgba(255,255,255,0.75) 98%, transparent),
+    linear-gradient(to bottom, hsl(calc(190 + var(--card-hue) / 8) 80% 55%), hsl(calc(200 + var(--card-hue) / 8) 75% 80%));
+}
+.sa-pic-emoji {
+  font-size: 74px;
+  line-height: 1;
+  filter: drop-shadow(0 6px 6px rgba(0,0,0,0.35));
+}
+.pack-cars .sa-pic-emoji { margin-top: 4px; }
+.sa-year {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(0,0,0,0.55);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.sa-fact {
+  margin: 7px 4px 8px;
+  font-size: 0.76rem;
+  line-height: 1.3;
+  color: rgba(255,255,255,0.92);
+  text-wrap: pretty;
+}
+.sa-stats {
+  background: #fffdf6;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.sa-stat {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid #ece6d6;
+  background: transparent;
+  color: #16181d;
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+}
+.sa-stat:last-child { border-bottom: none; }
+button.sa-stat { cursor: pointer; }
+button.sa-stat:active { background: #ffe680; transform: scale(0.98); }
+.sa-stat-label { display: flex; flex-direction: column; font-weight: 600; line-height: 1.15; }
+.sa-stat-label small { font-size: 0.66rem; font-weight: 700; color: #c2410c; text-transform: uppercase; letter-spacing: 0.02em; }
+.sa-stat-value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sa-stat-value small, .sa-row-value small {
+  font-size: 0.7em;
+  font-weight: 600;
+  opacity: 0.65;
+  margin-left: 3px;
+}
+.sa-card.pickable .sa-stat-value::after {
+  content: '›';
+  margin-left: 8px;
+  color: var(--sa-frame);
+  font-weight: 900;
+}
+.sa-stat.chosen { background: #ffd60a; }
+
+.sa-out {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 30px;
+  color: rgba(255,255,255,0.8);
+}
+.sa-out-emoji { font-size: 54px; }
+.sa-out b { color: white; font-size: 1.15rem; }
+
+/* Opponents' little face-down piles */
+.sa-stack {
+  position: relative;
+  width: calc(26px + var(--n) * 3px);
+  height: calc(34px + var(--n) * 2px);
+}
+.sa-stack-card {
+  position: absolute;
+  left: calc(var(--i) * 3px);
+  top: calc(var(--i) * -2px + var(--n) * 2px);
+  width: 26px;
+  height: 34px;
+  border-radius: 5px;
+  background: linear-gradient(150deg, var(--sa-frame), var(--sa-frame-dark));
+  border: 1.5px solid rgba(255,255,255,0.7);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+}
+
+/* The reveal */
+.sa-reveal {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sa-picked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+.sa-picked-who { font-size: 0.8rem; color: rgba(255,255,255,0.65); }
+.sa-picked-stat {
+  font-size: 1.7rem;
+  font-weight: 900;
+  color: #ffd60a;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  animation: saPop 0.45s both;
+}
+.sa-picked-note { font-size: 0.75rem; font-weight: 800; color: #fb923c; text-transform: uppercase; }
+.sa-rows { display: flex; flex-direction: column; gap: 6px; }
+.sa-row {
+  display: grid;
+  grid-template-columns: minmax(52px, 72px) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.1);
+  color: white;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sa-row.me { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.45); }
+.sa-row-who { font-weight: 800; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sa-row-card { font-size: 0.85rem; line-height: 1.2; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sa-row-pic { font-size: 1.4rem; flex-shrink: 0; }
+.sa-row-value { font-weight: 900; font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sa-crown { margin-left: 4px; }
+.sa-row.win { background: linear-gradient(135deg, #ffe066, #f59f00); color: #1b1300; transform: scale(1.02); }
+.sa-row.tie { background: rgba(251,146,60,0.45); }
+.sa-row.lose { opacity: 0.6; }
+.sa-verdict {
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: white;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(0,0,0,0.25);
+  text-wrap: balance;
+}
+.sa-verdict.me { background: rgba(52,199,89,0.35); }
+.sa-verdict.draw { background: rgba(251,146,60,0.35); }
+.sa-next { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sa-next-wait { height: 48px; color: rgba(255,255,255,0.4); }
+.sa-timer { width: 160px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.15); overflow: hidden; }
+.sa-timer span { display: block; height: 100%; background: rgba(255,255,255,0.6); animation: saTimer linear both; }
+.sa-tap-tip { margin: 0; font-size: 0.7rem; color: rgba(255,255,255,0.45); }
+.sa-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0,0,0,0.65);
+}
+
+/* Live reveal: the cards turn over one by one, THEN the winner lights up */
+.sa-reveal.live .sa-row {
+  animation: saFlip 0.45s both;
+  animation-delay: calc(var(--i) * var(--gap));
+}
+.sa-reveal.live .sa-row.win {
+  animation: saFlip 0.45s both, saWin 0.5s both;
+  animation-delay: calc(var(--i) * var(--gap)), calc(var(--n) * var(--gap));
+}
+.sa-reveal.live .sa-row.tie {
+  animation: saFlip 0.45s both, saTie 0.5s both;
+  animation-delay: calc(var(--i) * var(--gap)), calc(var(--n) * var(--gap));
+}
+.sa-reveal.live .sa-row.lose {
+  animation: saFlip 0.45s both, saLose 0.5s both;
+  animation-delay: calc(var(--i) * var(--gap)), calc(var(--n) * var(--gap));
+}
+.sa-reveal.live .sa-verdict {
+  animation: saPop 0.45s both;
+  animation-delay: calc(var(--n) * var(--gap) + 0.1s);
+}
+@keyframes saDeal { from { transform: translateY(24px) scale(0.94); opacity: 0; } }
+@keyframes saPop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes saFlip { from { transform: rotateX(90deg); opacity: 0; } }
+@keyframes saWin {
+  from { background: rgba(255,255,255,0.1); color: white; transform: none; }
+  60% { transform: scale(1.07); }
+}
+@keyframes saTie { from { background: rgba(255,255,255,0.1); } }
+@keyframes saLose { from { opacity: 1; } }
+@keyframes saTimer { from { width: 100%; } to { width: 0; } }
+
+@media (max-height: 720px) {
+  .sa-pic { height: 78px; }
+  .sa-pic-emoji { font-size: 52px; }
+  .pack-cars .sa-pic { background-position: 0 58px, 0 0; }
+  .sa-fact { font-size: 0.7rem; margin: 5px 4px 6px; }
+  .sa-stat { padding: 6px 12px; font-size: 0.88rem; }
+  .sa-picked-stat { font-size: 1.4rem; }
+}

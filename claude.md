@@ -59,13 +59,14 @@ src/
     rules/              ← per-game setup + pure rule helpers (poker.js = the whole Hold'em engine)
     spectateRules.js    ← 👀 who counts as "out" per game (isOut) + isOver
     stakesRules.js      ← 💰 each game's play-for-chips payout rules (STAKES.<gameId>)
+    packs/              ← ⚡ Stat Attack card packs: cars.js, planes.js (one line per card) + index.js (parse, showValue, percentile)
     words/              ← talking-game content: imposterWords.js, imposterQuestions.js, dialCards.js, scribblePrompts.js, joshageQuestions.js, gobblePhrases.js (easy to edit — one line each)
-    ai/                 ← bot brains (bigTwoBot.js, pokerBot.js, blackJackBot.js), e.g. bigTwoBot.js chooseBigTwoMove({ hand, trickType, level… }) → cards or null (pass)
+    ai/                 ← bot brains (bigTwoBot.js, pokerBot.js, blackJackBot.js, statAttackBot.js), e.g. bigTwoBot.js chooseBigTwoMove({ hand, trickType, level… }) → cards or null (pass)
   assets/todo.md        ← Joshua's todo list
 ```
 `src/assets/hero.png`, `react.svg`, `vite.svg` are unused Vite leftovers.
 
-## 🎮 Card games (11)
+## 🎮 Card games (12)
 | Game | Players' cards | Notes |
 |---|---|---|
 | 🃏 Free Play | host picks 1–13 each | No rules: draw, play, Undo, Shuffle. Uses `useCardTable` + `OpponentBacks` |
@@ -79,6 +80,7 @@ src/
 | 2️⃣ Big Two | 13 (4p) / 17 (2–3p) | State in `bigTwo`; 3♦ opens (set aside for 3 players); `legalPlays()` lists every legal move → smart highlights; `leftAtWin` records everyone's cards when the first player goes out (for chips) |
 | 🖤 Black Jack | 7 (≤6p) / 5 (7–8p) | Uno with a normal deck. State in `blackJack` `{ dir, pickup, suit }`; pile = `discardPile` (top at index 0). 2 = pick up 2, Black Jack = pick up 7 (2s and Black Jacks stack onto each other), Red Jack cancels a pick-up, 3 invisible (`effectiveTop` sees through it), 7 reverses (2 players: go again), 8 skips, Ace wild + choose suit. Several cards of the same number in one go. Moves (`doPlay`/`doTake`) live in `rules/blackJack.js` so bots + tests share them. Bots: `ai/blackJackBot.js` (Hard beats Medium ~58%, Easy ~76%) |
 | 🤠 Texas Hold'em | 2 hole cards per hand | State in `poker` (chips, bets, committed, board, dealer/sb/bb, result — see top of `rules/poker.js`). Betting + side pots + hand evaluator (`bestHand`) all in `rules/poker.js`; `doAction` for every bet; one phone (`useInCharge` on the dealer) deals the next hand, guarded by `handNo`. All-in with nobody left to bet → phase `runout`: cards face up, live win % (`equity()`, seeded so every phone agrees), and the same phone deals each street on a timer via `runoutStep(handNo, boardLen)` (RUNOUT_MS in the board; drumroll before the river; RIVER MIRACLE! if a 70%+ favourite loses). Players sit down with their whole 💰 bank (`lib/bank.js`, saved per PHONE): each phone shares it in presence (`bank`, via `BankPresence` in App.jsx), the lobby/Play Again pass `banks` to `setup`, and each phone saves its own stack back after every hand. Broke or new → fresh 1000 (bots always 1000). Blinds 10/20 doubling every 8 hands. Bots: `ai/pokerBot.js`. **Leave mid-hand = fold** (`leaveHand`): your bet stays in the pot and your bank keeps only what's in front of you. Your 2 cards + chips + buttons are a sticky bottom dock (`.poker-dock`), not a `Hand` |
+| ⚡ Stat Attack | whole pack, dealt out | Our own game in the Top Trumps genre (own name — the real name's a brand). NOT playing cards: packs of real cars / planes in `games/packs/` (`cars.js`, `planes.js` — one line per card `Name|Flag|Year|Pic|stats…|Fact`, parsed by `packs/index.js`; 32 each, keep it even). State in `statAttack` (rules/statAttack.js): `pile:Name` arrays of card numbers (top first), `pot`, `chooser` (= `currentTurn`), `phase` pick → reveal → … → over, `result`. You only see your own top card; chooser taps a stat (`pickStat` works out the result straight away), every phone animates the reveal, then the winner's phone (`useInCharge`) calls `finishRound` after `REVEAL_MS` (anyone can tap Next). Draw → cards to the middle, same chooser again. Some stats are lower-wins (`better: 'low'`: 0–60, car weight, plane's first flight; `never` = null always loses). Lobby options: pack, length (`all` or 15/30 rounds, tie at the end = sudden death). Bots: `ai/statAttackBot.js` (percentile of each stat in the pack). `spectate: false` in the registry (cards aren't in `hands`). Checked with 2,000 simulated games (cards conserved, no stuck games, double taps refused) |
 
 Every game has "How to play" text in its registry `rules` (ℹ️ in the lobby, **?** in the game's top bar).
 
@@ -207,6 +209,7 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
 - `lastAction` — `LiveObject { message, id, fx }`: the "what just happened" toast + its special effect (write it with `announce()`)
 - `bots` — `LiveObject`: bot name → `'easy' | 'medium' | 'hard'` (host adds/removes in the lobby; only games with `bots` in the registry use them; older rooms may lack it — guard)
 - `books` (Go Fish), `declaredSuit` (Crazy Eights), `snap` `{ 'claim:Name', result }`, `whist`, `shed`, `bigTwo`, `poker` (per-game `LiveObject`s; `setupPoker` replaces `poker` with a fresh one, so older rooms without it work)
+- `statAttack` — ⚡ Stat Attack: piles, pot, round, result (rules/statAttack.js)
 - `imposter`, `dial`, `scribble`, `joshage`, `gobble` — 🗣️ each talking game's whole state, replaced every round/question/phrase (see rules/imposter.js, rules/dialItIn.js, rules/scribble.js, rules/joshage.js, rules/gobbledygook.js)
 - `gameOptions` — the host's lobby settings for the current game (talking games; Play Again reuses them)
 - `watch` — `LiveObject` of spectator requests/answers (see 👀 Spectator mode)
