@@ -114,7 +114,7 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
   }
 
   return (
-    <div className="lobby">
+    <div className={`lobby${kind === 'talk' ? ' talk' : ''}`}>
       <div className="lobby-code-label">Room Code</div>
       <div className="room-code">{roomCode}</div>
       <p className="lobby-sub">Share this with your friends</p>

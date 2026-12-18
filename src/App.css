@@ -3760,6 +3760,7 @@ html.calm .hold-emoji, html.calm .speaker-card.mine, html.calm .drama-inner { an
 .hold-emoji { margin-bottom: 8px; }
 .clue-voted { font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.4); white-space: nowrap; }
 .clue-voted.in { color: #4ade80; }
+.lobby.talk, /* lobby goes purple on the 🗣️ Talking games tab */
 .winner-screen.talk { background: radial-gradient(ellipse 100% 60% at 50% 22%, #5b2d91 0%, #321660 45%, #12072a 100%); }
 
 /* ❓ Imposter Questions mode */
