@@ -76,21 +76,24 @@
  },
  "Ferrero Rocher": {
   "file": "/packs/sweets/ferrero-rocher.jpg",
-  "author": "Ferrero SpA",
-  "license": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Ferrerorocher_brand_logo.png"
+  "author": "Famartin",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2019-05-23_17_38_04_Ferrero_Rocher_individual_chocolate_still_wrapped_in_foil_in_Chantilly,_Fairfax_County,_Virginia.jpg",
+  "from": "File:2019-05-23 17 38 04 Ferrero Rocher individual chocolate still wrapped in foil in Chantilly, Fairfax County, Virginia.jpg"
  },
  "Kinder Bueno": {
   "file": "/packs/sweets/kinder-bueno.jpg",
-  "author": "Unknown authorUnknown author",
-  "license": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Kinderbueno_brand_logo.png"
+  "author": "Infrogmation",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Kinder_Bueno_-_4_halfed.jpg",
+  "from": "File:Kinder Bueno - 4 halfed.jpg"
  },
  "Reese's Peanut Butter Cups": {
   "file": "/packs/sweets/reese-s-peanut-butter-cups.jpg",
-  "author": "The Hershey Company",
-  "license": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Reese%27s_logo.svg"
+  "author": "Famartin",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2019-04-06_14_13_21_Two_Reese%27s_Milk_Chocolate_Peanut_Butter_Cups_with_both_the_outer_wrapper_and_inner_wrappers_removed_in_the_Dulles_section_of_Sterling,_Loudoun_County,_Virginia.jpg",
+  "from": "File:2019-04-06 14 13 21 Two Reese's Milk Chocolate Peanut Butter Cups with both the outer wrapper and inner wrappers removed in the Dulles section of Sterling, Loudoun County, Virginia.jpg"
  },
  "Terry's Chocolate Orange": {
   "file": "/packs/sweets/terry-s-chocolate-orange.jpg",
