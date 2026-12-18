@@ -95,6 +95,10 @@
   "file": "/packs/planes/lockheed-c-130-hercules.jpg",
   "manual": true
  },
+ "North American X-15": {
+  "file": "/packs/planes/north-american-x-15.jpg",
+  "manual": true
+ },
  "Lockheed U-2": {
   "file": "/packs/planes/lockheed-u-2.jpg",
   "manual": true
