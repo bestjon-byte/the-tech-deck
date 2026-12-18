@@ -59,6 +59,10 @@
   "file": "/packs/planes/fokker-dr-i.jpg",
   "manual": true
  },
+ "de Havilland Tiger Moth": {
+  "file": "/packs/planes/de-havilland-tiger-moth.jpg",
+  "manual": true
+ },
  "Cessna 172": {
   "file": "/packs/planes/cessna-172.jpg",
   "manual": true

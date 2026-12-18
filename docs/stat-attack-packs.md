@@ -82,8 +82,10 @@ python3 scripts/pack-photos.py <id> --add "Card name=/path/photo.jpg" "Other car
 ```
 
 - **Photos the family sends** (e.g. pasted into the chat) go in with `--add`.
-  Match each one to its card by LOOKING at it — and check it really is that
-  thing (a high-wing monoplane is not a biplane Tiger Moth!). They're stored
+  Match each one to its card by LOOKING at it properly — zoom in before you
+  say it's wrong. (Claude once called a top-down Tiger Moth photo "a
+  high-wing Auster"; Samuel spotted the lower wing peeking out, the cabane
+  strut and the open cockpit. Samuel was right.) They're stored
   with `manual: true`, never replaced by a later run (unless `--redo`), and show
   no credit line. They're usually off the web, not free-licensed: fine for our
   family game, but say so if anyone wants the app public. Don't crop out
