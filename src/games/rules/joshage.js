@@ -101,14 +101,24 @@ const closeWords = (a, b) => {
   return typos(a, b) <= (short >= 8 ? 2 : short >= 4 ? 1 : 0)
 }
 
+// Do two answers say the SAME thing? "The Unicorns" = "unicorn", and a typo
+// or two is fine ("Unicron"), but "ears" ≠ "paws".
+function sameWords(a, b) {
+  if (!a || !b) return false
+  if (a === b || a.replaceAll(' ', '') === b.replaceAll(' ', '')) return true
+  const aw = a.split(' '), bw = b.split(' ')
+  return aw.length === bw.length && aw.every((w, i) => closeWords(w, bw[i]))
+}
+
+// Two fibs that would show up as the same option (used for "already written").
+export const sameFib = (x, y) => sameWords(norm(x), norm(y))
+
 // Is `guess` the same answer as `real` (or near enough to give it away)?
 export function sameAnswer(guess, real) {
   const a = norm(guess), b = norm(real)
   if (!a || !b) return false
-  if (a === b || a.replaceAll(' ', '') === b.replaceAll(' ', '')) return true
-  // Same words with a typo or two: "Unicron" = "unicorn", but "ears" ≠ "paws".
+  if (sameWords(a, b)) return true
   const aw = a.split(' '), bw = b.split(' ')
-  if (aw.length === bw.length && aw.every((w, i) => closeWords(w, bw[i]))) return true
   // Every word of the answer is in there: "a bell tower" gives away "bell",
   // "8 mph" gives away "8" (but "18" doesn't, and "8 and a half miles" is fine).
   const have = new Set(aw)
@@ -125,7 +135,9 @@ export function checkLie(item, text, othersLies = []) {
   const t = String(text ?? '').trim()
   if (!norm(t)) return 'empty'
   if (isTruth(item, t)) return 'truth'
-  if (othersLies.some((o) => sameAnswer(t, o) || sameAnswer(o, t))) return 'taken'
+  // Only a real duplicate counts — "a field" isn't taken just because someone
+  // else wrote "a farmer's field" (that word-inside check is for the truth).
+  if (othersLies.some((o) => sameFib(t, o))) return 'taken'
   return null
 }
 
@@ -141,7 +153,7 @@ export function showText(s) {
 // "🎲 Lie for me" ideas for this player: Joshage's fibs that nobody else has
 // used, in a different order for each player.
 export function fibIdeas(item, me, qid, taken = []) {
-  const ok = (item?.fibs ?? []).filter((f) => !isTruth(item, f) && !taken.some((t) => sameAnswer(f, t)))
+  const ok = (item?.fibs ?? []).filter((f) => !isTruth(item, f) && !taken.some((t) => sameFib(f, t)))
   if (!ok.length) return []
   let h = 0
   for (const ch of `${me}:${qid}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0
