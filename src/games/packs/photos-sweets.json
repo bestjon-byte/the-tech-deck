@@ -54,6 +54,10 @@
   "source": "https://commons.wikimedia.org/wiki/File:Cadbury-Crunchie-Split.jpg",
   "from": "File:Cadbury-Crunchie-Split.jpg"
  },
+ "Double Decker": {
+  "file": "/packs/sweets/double-decker.jpg",
+  "manual": true
+ },
  "Milky Way": {
   "file": "/packs/sweets/milky-way.jpg",
   "author": "Evan-Amos",
@@ -107,6 +111,21 @@
   "license": "CC0",
   "source": "https://commons.wikimedia.org/wiki/File:Two_Freddo_Frogs_made_up_with_Different_Parts.jpg"
  },
+ "Fry's Chocolate Cream": {
+  "file": "/packs/sweets/fry-s-chocolate-cream.jpg",
+  "manual": true
+ },
+ "Cadbury Creme Egg": {
+  "file": "/packs/sweets/cadbury-creme-egg.jpg",
+  "author": "Evan-Amos",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cadbury-Creme-Egg-Whole-%26-Split.jpg",
+  "from": "File:Cadbury-Creme-Egg-Whole-&-Split.jpg"
+ },
+ "Aero": {
+  "file": "/packs/sweets/aero.jpg",
+  "manual": true
+ },
  "Haribo Goldbears": {
   "file": "/packs/sweets/haribo-goldbears.jpg",
   "author": "Jebulon",
@@ -150,9 +169,10 @@
  },
  "Chupa Chups": {
   "file": "/packs/sweets/chupa-chups.jpg",
-  "author": "Chupa Chups",
-  "license": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Chupa_Chups_logo.svg"
+  "author": "J Aaron Farr",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Chupa_Chups_expositor.jpg",
+  "from": "File:Chupa Chups expositor.jpg"
  },
  "M&M's": {
   "file": "/packs/sweets/m-m-s.jpg",
