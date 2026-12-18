@@ -43,7 +43,7 @@ function identifyFiveCardHand(cards) {
   const ranks = sorted.map(cardRank)
   const suits = sorted.map(cardSuit)
   const isFlush = suits.every((s) => s === suits[0])
-  const isStraight = new Set(ranks).size === 5 && ranks[4] - ranks[0] === 4 && ranks[4] !== 12 // no straight may reach the 2
+  const isStraight = new Set(ranks).size === 5 && ranks[4] - ranks[0] === 4 // J-Q-K-A-2 is the top straight
   const counts = rankCounts(cards)
   const groups = Object.values(counts).sort((a, b) => b - a)
   const rankWithCount = (n) => RANK_ORDER[Object.keys(counts).find((k) => counts[k] === n)]
