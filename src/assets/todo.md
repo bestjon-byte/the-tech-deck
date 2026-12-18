@@ -41,7 +41,10 @@
 - [ ] Black Jack: playtest! House rules to decide — can you finish on a magic card? Should an 8 be answerable with another 8? Penalty for not saying "last card"?
 - [x] ⚡ Stat Attack (our Top Trumps!) — 🏎️ Cars and ✈️ Planes packs, 32 real ones each with real stats + a fun fact, pick your best stat, flip-over reveal, draws go in the middle, 🙂😎😈 bots, play to win every card or 15/30 rounds
 - [ ] Stat Attack: playtest! Is the reveal too slow/fast? Check the numbers on the cards (src/games/packs/) — spot a wrong one? Fix the line!
-- [ ] Stat Attack: more packs? (Trains, Dinosaurs, Footballers, Animals, Boats…) — copy src/games/packs/cars.js
+- [x] Stat Attack: 🐟 Fish and 🍫 Chocolate & Sweets packs — 32 each, with REAL photos (Wikimedia Commons, credited on the card)
+- [ ] Stat Attack: check the Fish/Sweets numbers + photos at the table (fish speeds are famous estimates; sweets are per 100g from the packets)
+- [ ] Stat Attack: real photos for Cars + Planes too? (`python3 scripts/pack-photos.py cars`, then check the contact sheet)
+- [ ] Stat Attack: more packs? (Trains, Dinosaurs, Footballers, Animals, Boats…) — how-to: docs/stat-attack-packs.md
 - [ ] More ideas: War, Old Maid variants, Spoons, Crazy Eights "draw until you can play"
 
 ## 🗣️ Talking games (Dec 2026)

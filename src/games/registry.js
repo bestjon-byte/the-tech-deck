@@ -378,12 +378,12 @@ export const GAMES = [
       },
     ],
     rules: {
-      objective: 'Win every card in the pack! Each card is a real car or plane with real numbers on it.',
+      objective: 'Win every card in the pack! Each card is a real car, plane, fish or sweet with real numbers on it.',
       howTo: [
         'The whole pack is dealt out. You can only see YOUR top card.',
         "When it's your pick, choose the stat on your card you think will beat everyone else's — like Top speed or Power.",
         'Everyone\'s top card is turned over and compared on that stat. The best one wins ALL of them, and they go to the bottom of the winner\'s pile.',
-        'Careful: for some stats LOWER wins — the quickest 0–60, the lightest car, the oldest plane. The card tells you.',
+        'Careful: for some stats LOWER wins — the quickest 0–60, the lightest car, the oldest plane or sweet. The card tells you.',
         'The winner picks next.',
         'A draw? All the cards go in the middle and the same player picks again. Whoever wins the next round takes the middle too!',
         "Run out of cards and you're out.",

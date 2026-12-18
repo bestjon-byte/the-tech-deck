@@ -1,0 +1,172 @@
+{
+ "Mars": {
+  "file": "/packs/sweets/mars.jpg",
+  "author": "Original uploader was Sannse at en.wikipedia",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:MBar_700.jpg",
+  "from": "Mars (chocolate bar)"
+ },
+ "Snickers": {
+  "file": "/packs/sweets/snickers.jpg",
+  "author": "Evan-Amos",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Snickers-broken.png"
+ },
+ "Twix": {
+  "file": "/packs/sweets/twix.jpg",
+  "author": "Famartin",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2021-05-15_14_58_32_Twix_bars_broken_in_two_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg",
+  "from": "File:2021-05-15 14 58 32 Twix bars broken in two in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg"
+ },
+ "KitKat": {
+  "file": "/packs/sweets/kitkat.jpg",
+  "author": "Anonykitten",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_of_the_KitKat.svg",
+  "from": "Kit Kat"
+ },
+ "Cadbury Dairy Milk": {
+  "file": "/packs/sweets/cadbury-dairy-milk.jpg",
+  "author": "NINXIVI",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cadbury_Dairy_Milk_-Mini_Bar-_(3951105262).jpg",
+  "from": "File:Cadbury Dairy Milk -Mini Bar- (3951105262).jpg"
+ },
+ "Galaxy": {
+  "file": "/packs/sweets/galaxy.jpg",
+  "author": "Arjun G. Menon",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Galaxy_Bubbles_Topview.jpg",
+  "from": "Galaxy (chocolate)"
+ },
+ "Maltesers": {
+  "file": "/packs/sweets/maltesers.jpg",
+  "author": "Fumikas Sagisavas",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Malteser_balls.jpg",
+  "from": "File:Malteser balls.jpg"
+ },
+ "Crunchie": {
+  "file": "/packs/sweets/crunchie.jpg",
+  "author": "Evan-Amos",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Cadbury-Crunchie-Split.jpg",
+  "from": "File:Cadbury-Crunchie-Split.jpg"
+ },
+ "Milky Way": {
+  "file": "/packs/sweets/milky-way.jpg",
+  "author": "Evan-Amos",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Milky-Way-Bars-USUK-Whole.jpg",
+  "from": "Milky Way (chocolate bar)"
+ },
+ "Bounty": {
+  "file": "/packs/sweets/bounty.jpg",
+  "author": "Evan-Amos",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Bounty-Split.jpg",
+  "from": "Bounty (chocolate bar)"
+ },
+ "Toblerone": {
+  "file": "/packs/sweets/toblerone.jpg",
+  "author": "Ashley Pomeroy",
+  "license": "CC BY 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Toblerone_3362.jpg"
+ },
+ "Ferrero Rocher": {
+  "file": "/packs/sweets/ferrero-rocher.jpg",
+  "author": "Ferrero SpA",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Ferrerorocher_brand_logo.png"
+ },
+ "Kinder Bueno": {
+  "file": "/packs/sweets/kinder-bueno.jpg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Kinderbueno_brand_logo.png"
+ },
+ "Reese's Peanut Butter Cups": {
+  "file": "/packs/sweets/reese-s-peanut-butter-cups.jpg",
+  "author": "The Hershey Company",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Reese%27s_logo.svg"
+ },
+ "Terry's Chocolate Orange": {
+  "file": "/packs/sweets/terry-s-chocolate-orange.jpg",
+  "author": "Evan-Amos",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Terrys-Chocolate-Orange.jpg"
+ },
+ "Freddo": {
+  "file": "/packs/sweets/freddo.jpg",
+  "author": "Brassluff",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Two_Freddo_Frogs_made_up_with_Different_Parts.jpg"
+ },
+ "Haribo Goldbears": {
+  "file": "/packs/sweets/haribo-goldbears.jpg",
+  "author": "Jebulon",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Oursons_g%C3%A9latine_march%C3%A9_Rouffignac.jpg",
+  "from": "Gummy bear"
+ },
+ "Skittles": {
+  "file": "/packs/sweets/skittles.jpg",
+  "author": "User PiccoloNamek on en.wikipedia",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Skittles-Louisiana-2003.jpg",
+  "from": "Skittles (confectionery)"
+ },
+ "Starburst": {
+  "file": "/packs/sweets/starburst.jpg",
+  "author": "Evan-Amos",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Starburst-Candies.jpg",
+  "from": "Starburst (confectionery)"
+ },
+ "Rowntree's Fruit Pastilles": {
+  "file": "/packs/sweets/rowntree-s-fruit-pastilles.jpg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Fruitpastilles_brand_logo.png",
+  "from": "Fruit Pastilles"
+ },
+ "Jelly Babies": {
+  "file": "/packs/sweets/jelly-babies.jpg",
+  "author": "Sam Greenhalgh",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Group_of_Jelly_Babies.jpg"
+ },
+ "Polo": {
+  "file": "/packs/sweets/polo.jpg",
+  "author": "Conall from Downpatrick, Northern Ireland",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Polo,_%E2%80%9Cthe_mint_with_the_hole%E2%80%9D.jpg",
+  "from": "Polo (confectionery)"
+ },
+ "Chupa Chups": {
+  "file": "/packs/sweets/chupa-chups.jpg",
+  "author": "Chupa Chups",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Chupa_Chups_logo.svg"
+ },
+ "M&M's": {
+  "file": "/packs/sweets/m-m-s.jpg",
+  "author": "Evan-Amos",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Plain-M%26Ms-Pile.jpg"
+ },
+ "Smarties": {
+  "file": "/packs/sweets/smarties.jpg",
+  "author": "Evan-Amos",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Smarties-UK-Candies_(cropped).jpg"
+ },
+ "Rolo": {
+  "file": "/packs/sweets/rolo.jpg",
+  "author": "Evan-Amos",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Rolo-Candies-US.jpg"
+ }
+}

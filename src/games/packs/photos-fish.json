@@ -1,0 +1,206 @@
+{
+ "Whale shark": {
+  "file": "/packs/fish/whale-shark.jpg",
+  "author": "Abe Khao Lak",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Similan_Dive_Center_-_great_whale_shark.jpg"
+ },
+ "Great white shark": {
+  "file": "/packs/fish/great-white-shark.jpg",
+  "author": "Pterantula (Terry Goss) at en.wikipedia",
+  "license": "CC BY 2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:White_shark.jpg",
+  "from": "Great white shark"
+ },
+ "Basking shark": {
+  "file": "/packs/fish/basking-shark.jpg",
+  "author": "Greg Skomal / NOAA Fisheries Service",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Cetorhinus_maximus_by_greg_skomal.JPG"
+ },
+ "Greenland shark": {
+  "file": "/packs/fish/greenland-shark.jpg",
+  "author": "NOAA Okeanos Explorer Program",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Somniosus_microcephalus_okeanos.jpg"
+ },
+ "Great hammerhead": {
+  "file": "/packs/fish/great-hammerhead.jpg",
+  "author": "Albert kok",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Great_hammerhead2.jpg"
+ },
+ "Shortfin mako": {
+  "file": "/packs/fish/shortfin-mako.jpg",
+  "author": "Fábio Olmos",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Shortfin_mako_(Isurus_oxyrinchus).jpg"
+ },
+ "Sailfish": {
+  "file": "/packs/fish/sailfish.jpg",
+  "author": "This illustration was made by Citron You must credit this : Citron / CC-BY-SA-3.",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Istiophorus_platypterus.jpg",
+  "from": "File:Istiophorus platypterus.jpg"
+ },
+ "Swordfish": {
+  "file": "/packs/fish/swordfish.jpg",
+  "author": "MathKnight and Dr. Zachi Evenor",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Swordfish_-_Biblical_Museum_of_Natural_History_2023-08-28_IZE-152.jpg",
+  "from": "File:Swordfish - Biblical Museum of Natural History 2023-08-28 IZE-152.jpg"
+ },
+ "Atlantic bluefin tuna": {
+  "file": "/packs/fish/atlantic-bluefin-tuna.jpg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Thunnus_thynnus_2.jpg",
+  "from": "File:Thunnus thynnus 2.jpg"
+ },
+ "Ocean sunfish": {
+  "file": "/packs/fish/ocean-sunfish.jpg",
+  "author": "U.S. National Oceanic and Atmospheric Administration",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Mola_mola.jpg"
+ },
+ "Giant oarfish": {
+  "file": "/packs/fish/giant-oarfish.jpg",
+  "author": "Sandstein",
+  "license": "CC BY 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Regalecus_glesne,_Naturhistorisches_Museum_Wien.jpg"
+ },
+ "Giant manta ray": {
+  "file": "/packs/fish/giant-manta-ray.jpg",
+  "author": "jon hanson from london, UK",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Manta_birostris-Thailand4.jpg"
+ },
+ "Coelacanth": {
+  "file": "/packs/fish/coelacanth.jpg",
+  "author": "Bruce A.S. Henderson",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Coelacanth_off_Pumula_on_the_KwaZulu-Natal_South_Coast,_South_Africa,_on_22_November_2019.png"
+ },
+ "Anglerfish (monkfish)": {
+  "file": "/packs/fish/anglerfish-monkfish.jpg",
+  "author": "Libby Keatley",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lophius_piscatorius_in_situ_off_of_northern_Ireland.jpg",
+  "from": "Lophius piscatorius"
+ },
+ "Deep-sea snailfish": {
+  "file": "/packs/fish/deep-sea-snailfish.jpg",
+  "author": "Gerringer M. E., Linley T. D., Jamieson A. J., Goetze E., Drazen J. C.",
+  "license": "CC BY 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Pseudoliparis_swirei.png",
+  "from": "Pseudoliparis swirei"
+ },
+ "Atlantic salmon": {
+  "file": "/packs/fish/atlantic-salmon.jpg",
+  "author": "User:Wolfgang Striewski",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Wst_atlantischer_lachs_stoer_001.jpg"
+ },
+ "Atlantic cod": {
+  "file": "/packs/fish/atlantic-cod.jpg",
+  "author": "Wilhelm Thomas Fiege",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Atlantic_Cod,_Atlantischer_Kabeljau_(Gadus_morhua).jpg"
+ },
+ "Atlantic mackerel": {
+  "file": "/packs/fish/atlantic-mackerel.jpg",
+  "author": "Mikael Nyman",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Scomber_scombrus_217326414.jpg"
+ },
+ "Northern pike": {
+  "file": "/packs/fish/northern-pike.jpg",
+  "author": "Jik jik",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Esox_lucius_ZOO_1.jpg"
+ },
+ "Common carp": {
+  "file": "/packs/fish/common-carp.jpg",
+  "author": "George Chernilevsky",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cyprinus_carpio_2008_G1_(cropped).jpg"
+ },
+ "Goldfish": {
+  "file": "/packs/fish/goldfish.jpg",
+  "author": "לינה אבוגוש",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Gold_fish1.jpg"
+ },
+ "Clownfish": {
+  "file": "/packs/fish/clownfish.jpg",
+  "author": "Nick Hobgood",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Amphiprion_ocellaris_(Clown_anemonefish)_by_Nick_Hobgood.jpg"
+ },
+ "Blue tang": {
+  "file": "/packs/fish/blue-tang.jpg",
+  "author": "DerHans04",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Paletten-Doktorfisch_M%C3%BCnster.JPG",
+  "from": "Paracanthurus"
+ },
+ "Pufferfish (fugu)": {
+  "file": "/packs/fish/pufferfish-fugu.jpg",
+  "author": "Unknown",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Fugu_in_Tank.jpg",
+  "from": "Takifugu rubripes"
+ },
+ "Seahorse": {
+  "file": "/packs/fish/seahorse.jpg",
+  "author": "Hans Hillewaert",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Hippocampus_hippocampus_(on_Ascophyllum_nodosum).jpg"
+ },
+ "Electric eel": {
+  "file": "/packs/fish/electric-eel.jpg",
+  "author": "Steven G. Johnson",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Electric-eel.jpg",
+  "from": "Electrophorus electricus"
+ },
+ "Flying fish": {
+  "file": "/packs/fish/flying-fish.jpg",
+  "author": "Dieno",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:C.pinnatibarbatus.jpg",
+  "from": "Cheilopogon pinnatibarbatus"
+ },
+ "Beluga sturgeon": {
+  "file": "/packs/fish/beluga-sturgeon.jpg",
+  "author": "Максим Яковлєв",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%91%D1%96%D0%BB%D1%83%D0%B3%D0%B0_(Huso_huso).jpg"
+ },
+ "Wels catfish": {
+  "file": "/packs/fish/wels-catfish.jpg",
+  "author": "Dieter Florian (To contact the author, ask the uploader or take a look at tauchs",
+  "license": "CC BY-SA 3.0 de",
+  "source": "https://commons.wikimedia.org/wiki/File:Silurus_glanis_02.jpg"
+ },
+ "Stonefish": {
+  "file": "/packs/fish/stonefish.jpg",
+  "author": "Karelj",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Synanceia_verrucosa_Prague_2011_2.jpg",
+  "from": "Synanceia verrucosa"
+ },
+ "Red-bellied piranha": {
+  "file": "/packs/fish/red-bellied-piranha.jpg",
+  "author": "H. Zell",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Pygocentrus_nattereri_-_Karlsruhe_Zoo_01.jpg"
+ },
+ "Giant moray eel": {
+  "file": "/packs/fish/giant-moray-eel.jpg",
+  "author": "Nhobgood Nick Hobgood",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Moray_eel_komodo.jpg",
+  "from": "Giant moray"
+ }
+}

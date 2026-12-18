@@ -1,0 +1,102 @@
+{
+ "Concorde": {
+  "file": "/packs/planes/concorde.jpg",
+  "manual": true
+ },
+ "SR-71 Blackbird": {
+  "file": "/packs/planes/sr-71-blackbird.jpg",
+  "manual": true
+ },
+ "Supermarine Spitfire": {
+  "file": "/packs/planes/supermarine-spitfire.jpg",
+  "manual": true
+ },
+ "Avro Lancaster": {
+  "file": "/packs/planes/avro-lancaster.jpg",
+  "manual": true
+ },
+ "Avro Vulcan": {
+  "file": "/packs/planes/avro-vulcan.jpg",
+  "manual": true
+ },
+ "Airbus A380": {
+  "file": "/packs/planes/airbus-a380.jpg",
+  "manual": true
+ },
+ "Airbus A320": {
+  "file": "/packs/planes/airbus-a320.jpg",
+  "manual": true
+ },
+ "Antonov An-225 Mriya": {
+  "file": "/packs/planes/antonov-an-225-mriya.jpg",
+  "manual": true
+ },
+ "Stratolaunch Roc": {
+  "file": "/packs/planes/stratolaunch-roc.jpg",
+  "manual": true
+ },
+ "Hughes H-4 Hercules": {
+  "file": "/packs/planes/hughes-h-4-hercules.jpg",
+  "manual": true
+ },
+ "Wright Flyer": {
+  "file": "/packs/planes/wright-flyer.jpg",
+  "manual": true
+ },
+ "Sopwith Camel": {
+  "file": "/packs/planes/sopwith-camel.jpg",
+  "manual": true
+ },
+ "Cessna 172": {
+  "file": "/packs/planes/cessna-172.jpg",
+  "manual": true
+ },
+ "Eurofighter Typhoon": {
+  "file": "/packs/planes/eurofighter-typhoon.jpg",
+  "manual": true
+ },
+ "F-35B Lightning II": {
+  "file": "/packs/planes/f-35b-lightning-ii.jpg",
+  "manual": true
+ },
+ "F-22 Raptor": {
+  "file": "/packs/planes/f-22-raptor.jpg",
+  "manual": true
+ },
+ "BAE Hawk (Red Arrows)": {
+  "file": "/packs/planes/bae-hawk-red-arrows.jpg",
+  "manual": true
+ },
+ "Boeing B-52 Stratofortress": {
+  "file": "/packs/planes/boeing-b-52-stratofortress.jpg",
+  "manual": true
+ },
+ "Lockheed C-130 Hercules": {
+  "file": "/packs/planes/lockheed-c-130-hercules.jpg",
+  "manual": true
+ },
+ "Lockheed U-2": {
+  "file": "/packs/planes/lockheed-u-2.jpg",
+  "manual": true
+ },
+ "MiG-25 Foxbat": {
+  "file": "/packs/planes/mig-25-foxbat.jpg",
+  "manual": true
+ },
+ "Solar Impulse 2": {
+  "file": "/packs/planes/solar-impulse-2.jpg",
+  "manual": true
+ },
+ "Airbus Beluga XL": {
+  "file": "/packs/planes/airbus-beluga-xl.jpg",
+  "manual": true
+ },
+ "Gulfstream G650": {
+  "file": "/packs/planes/gulfstream-g650.jpg",
+  "manual": true
+ },
+ "de Havilland Mosquito": {
+  "file": "/packs/planes/de-havilland-mosquito.jpg",
+  "manual": true
+ }
+}

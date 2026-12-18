@@ -1,9 +1,21 @@
 import { CARS } from './cars'
 import { PLANES } from './planes'
+import { FISH } from './fish'
+import { SWEETS } from './sweets'
+
+// Real photos (from Wikimedia Commons, fetched by scripts/pack-photos.py):
+// photos-<pack id>.json → { "Card name": { file, author, license, source } }.
+// A card with no photo just shows its emoji.
+const PHOTOS = Object.fromEntries(
+  Object.entries(import.meta.glob('./photos-*.json', { eager: true, import: 'default' }))
+    .map(([path, map]) => [path.match(/photos-(.+)\.json$/)[1], map]),
+)
 
 // ── The Stat Attack packs ──────────────────────────────────
 // Turns each pack's one-line-per-card text into card objects:
-//   { n, code, name, flag, year, pic, fact, stats: { speed: 261, zero60: 2.4, … } }
+//   { n, code, name, flag, year, pic, photo, fact, stats: { speed: 261, zero60: 2.4, … } }
+// `photo` is { file, author, license, source } or undefined. A year of "-"
+// (the fish don't have one) is NaN and isn't shown.
 // A stat of "never" is stored as null and always loses (the Peel P50 can't
 // reach 60 mph!). Cards are referred to by their number `n` (0, 1, 2…) in
 // shared storage, so piles stay tiny.
@@ -21,13 +33,15 @@ function parse(pack) {
     if (pack.yearIsStat) stats.year = Number(year)
     // A1…A8, B1…B8 — like the numbers in the corner of a real pack
     const code = `${String.fromCharCode(65 + Math.floor(n / 8))}${(n % 8) + 1}`
-    return { n, code, name, flag, year: Number(year), pic, fact, stats }
+    const photo = PHOTOS[pack.id]?.[name]
+    return { n, code, name, flag, year: Number(year), pic, photo, fact, stats }
   })
   return { ...pack, cards }
 }
 
-export const PACKS = { cars: parse(CARS), planes: parse(PLANES) }
-export const PACK_LIST = [PACKS.cars, PACKS.planes]
+// Add a new pack here (and nowhere else in the game code) — see docs/stat-attack-packs.md
+export const PACK_LIST = [CARS, PLANES, FISH, SWEETS].map(parse)
+export const PACKS = Object.fromEntries(PACK_LIST.map((p) => [p.id, p]))
 export const getPack = (id) => PACKS[id] ?? PACKS.cars
 export const statOf = (pack, id) => pack.stats.find((s) => s.id === id)
 

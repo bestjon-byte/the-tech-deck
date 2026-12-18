@@ -12,7 +12,7 @@ import { getPack, statOf, strength } from '../packs'
 // picks again; whoever wins the next one takes the middle too.
 //
 // State in `statAttack` (one LiveObject for the whole game — piles carry on):
-//   pack        'cars' | 'planes'
+//   pack        'cars' | 'planes' | 'fish' | 'sweets' (any id in games/packs)
 //   limit       'all' (play till one player has every card) or a number of rounds
 //   round       1, 2, 3…  (every pick is a round)
 //   phase       'pick' → 'reveal' → 'pick' … → 'over'

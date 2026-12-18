@@ -204,9 +204,16 @@ export function StatCard({ pack, card, onPick, chosen }) {
         <span className="sa-name">{card.name}</span>
         <span className="sa-flag">{card.flag}</span>
       </div>
-      <div className="sa-pic">
+      <div className={`sa-pic${card.photo ? ' has-photo' : ''}`}>
         <span className="sa-pic-emoji">{card.pic}</span>
-        {!pack.yearIsStat && <span className="sa-year">{card.year}</span>}
+        {card.photo && <Photo card={card} className="sa-photo" />}
+        {!pack.yearIsStat && card.year > 0 && <span className="sa-year">{card.year}</span>}
+        {card.photo?.source && (
+          <a className="sa-credit" href={card.photo.source} target="_blank" rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}>
+            📷 {card.photo.author} · {card.photo.license}
+          </a>
+        )}
       </div>
       {card.fact && <p className="sa-fact">{card.fact}</p>}
       <div className="sa-stats">
@@ -221,15 +228,28 @@ export function StatCard({ pack, card, onPick, chosen }) {
             >
               <span className="sa-stat-label">
                 {st.label}
-                {st.better === 'low' && <small>{st.id === 'year' ? 'oldest wins' : st.id === 'weight' ? 'lightest wins' : 'lowest wins'}</small>}
+                {st.better === 'low' && <small>{lowWins(st)}</small>}
               </span>
               <span className="sa-stat-value">{showValue(st, v)}<small>{unitOf(st, v)}</small></span>
             </Row>
           )
         })}
       </div>
+      {pack.statNote && <p className="sa-stat-note">{pack.statNote}</p>}
     </div>
   )
+}
+
+// What a lower-wins stat says on the card ("oldest wins") — a stat can set its own `lowNote`
+function lowWins(st) {
+  return st.lowNote ?? (st.id === 'year' ? 'oldest wins' : st.id === 'weight' ? 'lightest wins' : 'lowest wins')
+}
+
+// A real photo (public/packs/<pack>/…). If it won't load, it hides and the emoji shows instead.
+function Photo({ card, className }) {
+  const [broken, setBroken] = useState(false)
+  if (broken) return <span className="sa-row-pic">{card.pic}</span>
+  return <img className={className} src={card.photo.file} alt={card.name} loading="lazy" draggable={false} onError={() => setBroken(true)} />
 }
 
 // ── The reveal: everyone's top card turns over, best one wins ──
@@ -252,7 +272,7 @@ function Reveal({ res, pack, me, live, onNext }) {
       <div className="sa-picked">
         <span className="sa-picked-who">{res.chooser === me ? 'You' : res.chooser} picked</span>
         <span className="sa-picked-stat">{st.label}</span>
-        {st.better === 'low' && <span className="sa-picked-note">{st.id === 'year' ? 'oldest wins!' : st.id === 'weight' ? 'lightest wins!' : 'lowest wins!'}</span>}
+        {st.better === 'low' && <span className="sa-picked-note">{lowWins(st)}!</span>}
       </div>
 
       <div className="sa-rows">
@@ -263,7 +283,10 @@ function Reveal({ res, pack, me, live, onNext }) {
             <button key={x.p} className={`sa-row${cls}${x.p === me ? ' me' : ''}`} style={{ '--i': i }}
               onClick={() => setShowAll(showAll === x.p ? null : x.p)}>
               <span className="sa-row-who">{x.p === me ? 'You' : x.p}</span>
-              <span className="sa-row-card"><span className="sa-row-pic">{card.pic}</span>{card.name}</span>
+              <span className="sa-row-card">
+                {card.photo ? <Photo card={card} className="sa-row-photo" /> : <span className="sa-row-pic">{card.pic}</span>}
+                {card.name}
+              </span>
               <span className="sa-row-value">
                 {showValue(st, x.value)}<small>{unitOf(st, x.value)}</small>
                 {res.winner === x.p && <span className="sa-crown">👑</span>}
