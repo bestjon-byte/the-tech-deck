@@ -23,6 +23,14 @@
   "file": "/packs/planes/airbus-a380.jpg",
   "manual": true
  },
+ "Boeing 747": {
+  "file": "/packs/planes/boeing-747.jpg",
+  "manual": true
+ },
+ "Boeing 787 Dreamliner": {
+  "file": "/packs/planes/boeing-787-dreamliner.jpg",
+  "manual": true
+ },
  "Airbus A320": {
   "file": "/packs/planes/airbus-a320.jpg",
   "manual": true
@@ -47,8 +55,16 @@
   "file": "/packs/planes/sopwith-camel.jpg",
   "manual": true
  },
+ "Fokker Dr.I": {
+  "file": "/packs/planes/fokker-dr-i.jpg",
+  "manual": true
+ },
  "Cessna 172": {
   "file": "/packs/planes/cessna-172.jpg",
+  "manual": true
+ },
+ "Harrier Jump Jet": {
+  "file": "/packs/planes/harrier-jump-jet.jpg",
   "manual": true
  },
  "Eurofighter Typhoon": {
@@ -85,6 +101,10 @@
  },
  "Solar Impulse 2": {
   "file": "/packs/planes/solar-impulse-2.jpg",
+  "manual": true
+ },
+ "P-51 Mustang": {
+  "file": "/packs/planes/p-51-mustang.jpg",
   "manual": true
  },
  "Airbus Beluga XL": {
