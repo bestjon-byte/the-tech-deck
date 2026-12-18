@@ -57,6 +57,7 @@ import BlackJackBoard from './boards/BlackJackBoard'
 import StatAttackBoard from './boards/StatAttackBoard'
 
 import { setupCrazyEights } from './rules/crazyEights'
+import { extractBooks } from './rules/goFish'
 import { setupSnap } from './rules/snap'
 import { setupOldMaid } from './rules/oldMaid'
 import { setupSevens } from './rules/sevens'
@@ -118,11 +119,18 @@ export const GAMES = [
     setup({ storage, playerIds, count }) {
       dealToPlayers(storage, playerIds, count)
       beginTurns(storage, playerIds)
+      // Dealt all four of a number? Lay that book down straight away, so the
+      // book counts are right from the very first turn.
+      const handsObj = storage.get('hands')
       const booksObj = storage.get('books')
-      for (const pid of playerIds) booksObj.set(pid, [])
+      for (const pid of playerIds) {
+        const { newHand, bookRanks } = extractBooks(handsObj.get(pid) ?? [])
+        handsObj.set(pid, newHand)
+        booksObj.set(pid, bookRanks)
+      }
       clearAnnouncements(storage)
     },
-    lobbyHint: (n) => `${n <= 2 ? 7 : 5} cards each · ask for matching ranks · first to collect all their sets wins`,
+    lobbyHint: (n) => `${n <= 2 ? 7 : 5} cards each · ask for matching ranks · most books when all 13 are down wins`,
     rules: {
       objective: "Collect 'books' — all four cards of the same number (four Kings, four 7s…).",
       howTo: [
