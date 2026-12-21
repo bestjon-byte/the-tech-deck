@@ -3,6 +3,7 @@ import './App.css'
 import { RoomProvider, useStorage, useMutation, useOthers, useUpdateMyPresence, LiveList, LiveObject } from './liveblocks.config'
 import { useBank, bankToBring, banksInRoom } from './lib/bank'
 import { getSavedName, saveName, saveLastRoom, makeRoomCode } from './lib/identity'
+import { pinNewRoom } from './lib/noticeboard'
 import { getGame } from './games/registry'
 import { resetTable } from './engine/table'
 import { readPlayerOrder } from './engine/turns'
@@ -90,6 +91,7 @@ function App() {
   function handleCreate() {
     const code = makeRoomCode()
     saveLastRoom(code)
+    pinNewRoom(code, playerName) // 📌 so the Join screen can offer it to everyone
     setRoomCode(code)
     setIsCreator(true)
     setScreen('lobby')

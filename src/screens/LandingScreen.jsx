@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useBank, bankToBring, isBroke, FRESH_BANK } from '../lib/bank'
 import { getLastRoom } from '../lib/identity'
+import { useLatestRoom } from '../lib/noticeboard'
 
 // The home screen: Create a game, Join a game by code, or Rejoin the last one.
 export default function LandingScreen({ playerName, onChangeName, onCreate, onJoin }) {
@@ -9,6 +10,7 @@ export default function LandingScreen({ playerName, onChangeName, onCreate, onJo
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState(playerName)
   const lastRoom = getLastRoom()
+  const latest = useLatestRoom() // 📌 newest game anyone made (loads while you're on this screen)
 
   function saveName() {
     const trimmed = nameDraft.trim()
@@ -57,7 +59,16 @@ export default function LandingScreen({ playerName, onChangeName, onCreate, onJo
         </div>
       ) : (
         <div className="join-form">
-          <p>Enter the 4-letter room code</p>
+          {latest && (
+            <button className="latest-room" onClick={() => onJoin(latest.code)}>
+              <span className="latest-room-label">📌 Newest game</span>
+              <span className="latest-room-code">{latest.code}</span>
+              <span className="latest-room-by">
+                made by {latest.by === playerName ? 'you' : latest.by} · {latest.ago}
+              </span>
+            </button>
+          )}
+          <p>{latest ? 'Or enter' : 'Enter'} the 4-letter room code</p>
           <input
             className="code-input"
             maxLength={4}

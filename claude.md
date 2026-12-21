@@ -32,6 +32,7 @@ src/
   lib/
     cards.js            ← SUITS/VALUES, buildShuffledDeck, sortCards, rankOf/suitOf
     identity.js         ← localStorage name + last room, makeRoomCode
+    noticeboard.js      ← 📌 shared Liveblocks room `windy-noticeboard`: pinNewRoom(code, by) on Create; useLatestRoom() → { code, by, ago } for the Join screen (hidden after 12h)
     keepAwake.js        ← useKeepAwake(): screen wake lock in lobby + games
     sfx.js              ← playSfx('snap') — synthesised sounds (Web Audio) + mute (top bar 🔊). One recorded clip: playSfx('winner') = 🎙️ British "We have a winner!" (public/sounds, made with Piper TTS) + fanfare, on every WinnerScreen. playVoice([urls]) / preloadVoice / stopVoice play spoken clips one after another (Joshage's voice)
     looks.js            ← rand(i) (stable "random"), hueOf(name, seat) seat colours
@@ -218,7 +219,7 @@ Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
 
 ## Screens / Flow
 1. **Name screen** — first launch; name saved as `windy-player-name` (editable later on landing + lobby ✏️)
-2. **Landing** — Create / Join / Rejoin last game (`windy-last-room`); 💰 bank pill ("Your chips: 3,450" / bust notice); small version tag, e.g. **"Updated 18 Oct, 13:51 · v5c6b488"** at the bottom
+2. **Landing** — Create / Join / Rejoin last game (`windy-last-room`); the Join form shows a one-tap **📌 Newest game ABCD · made by Dad · 3 min ago** from the noticeboard room (Create pins it); 💰 bank pill ("Your chips: 3,450" / bust notice); small version tag, e.g. **"Updated 18 Oct, 13:51 · v5c6b488"** at the bottom
 3. **Lobby** — room code, players, 🃏/🗣️ switch + swipeable game picker + the game's own settings + Start (host only; it reopens on the last game played); joiners wait. "Room not found" shows if a joiner sees nobody after 4s. Host also gets bot buttons (games with `bots`) and **💰 Play for chips? Off/1/5/10/25 per point** (games with `stakes`; resets to Off each time the lobby opens); players' banks show beside names when chips are in play
 4. **Game board** — from the registry; WinnerScreen gives the host Play Again / Choose Game
 - `isCreator` is local App state (`true` from Create). Rejoining via the Rejoin button makes you a non-host, even if you created the room.
