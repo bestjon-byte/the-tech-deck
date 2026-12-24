@@ -1,8 +1,8 @@
 // ── ✂️ Dodgy Note: a talking game of word magnets ───────────
 //
 // Our own game in the "make a sentence out of magnets" genre. Everyone gets
-// the same prompt ("Explain why you're late") and their own fridge door of 60
-// word magnets, and builds the best answer they can. The notes go up one at a
+// the same message to get across ("Tell someone you've blocked the toilet") and their own fridge door of 60
+// word magnets, and says it as best they can. The notes go up one at a
 // time with no names on, someone reads each one out, then everyone secretly
 // votes for their favourite (not their own). 1 vote = 1 point.
 //

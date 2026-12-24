@@ -681,14 +681,14 @@ export const GAMES = [
       },
     ],
     rules: {
-      objective: 'Answer the question using ONLY the word magnets on your fridge. It won\'t come out right. That\'s the point.',
+      objective: 'Get the message across using ONLY the word magnets on your fridge. It won\'t come out right. That\'s the point.',
       howTo: [
-        'Everyone sees the same prompt, like "Explain why you\'re late".',
+        'Everyone has the same message to get across, like "Tell someone you\'ve blocked the toilet".',
         `You get ${NOTE_TRAY} word magnets of your own. Tap one to put it in your note (up to ${NOTE_MAX}). Tap it again to take it back, or drag to change the order.`,
         'Endings like "ing" snap onto the word before: lick + ing = licking.',
         'Rubbish words? Once a game you can swap all your juicy ones for new ones.',
         'The notes go up one at a time with no names on. Whoever\'s asked reads it OUT LOUD. The more serious the voice, the better!',
-        'Everyone secretly votes for their favourite (not their own). Then find out who wrote what.',
+        'Everyone secretly votes for the best one: funniest, cleverest or just so wrong it\'s right (not their own). Then find out who wrote what.',
       ],
       win: 'Every vote for your note = 1 point. Most points at the end wins!',
     },
