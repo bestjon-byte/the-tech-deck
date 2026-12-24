@@ -349,3 +349,42 @@ export function standings(imp) {
   const scores = imp?.scores ?? {}
   return Object.keys(scores).sort((a, b) => scores[b] - scores[a])
 }
+
+// ── 🥁 The beats of the big reveal (phones and the 📺 TV play the same ones) ──
+// `me` = whose phone it is ("YOU were the Imposter!"); leave it out for the TV.
+export function voteSteps(imp, me) {
+  const n = imp.tally?.[imp.accused] ?? 0
+  const steps = [{ at: 0, title: '🗳️ The votes are in…', sound: 'drum' }]
+  if (imp.tie) {
+    steps.push({ at: 2400, title: "🤝 It's a TIE!", sub: 'Nobody is voted out…', sound: 'slam' })
+    steps.push(imp.imposter === me
+      ? { at: 4200, title: '😎 You were the Imposter!', sub: '…and you slipped away', who: me, tone: 'good', sound: 'fanfare', confetti: true }
+      : { at: 4200, title: `🕵️ ${imp.imposter} was the Imposter!`, sub: '…and slipped away', who: imp.imposter, tone: 'bad', sound: 'sad' })
+    return steps
+  }
+  steps.push({ at: 2400, title: imp.accused === me ? 'YOU' : imp.accused, sub: `voted out with ${n} vote${n === 1 ? '' : 's'}`, who: imp.accused, sound: 'slam' })
+  if (imp.caught) {
+    const q = imp.settings.mode === 'questions'
+    steps.push(imp.accused === me
+      ? { at: 4300, title: '😱 …IS THE IMPOSTER!', sub: q ? `Busted! Your question was “${imp.twin}”` : 'Busted! Quick — guess the word to steal the round…', who: me, tone: 'bad', sound: 'buzz' }
+      : { at: 4300, title: '🎯 …IS THE IMPOSTER!', sub: q ? `Their question was “${imp.twin}”` : `Now ${imp.accused} gets one guess at the word…`, who: imp.accused, tone: 'good', sound: 'fanfare', confetti: true })
+  } else {
+    const iWasIt = imp.imposter === me
+    steps.push({ at: 4300, title: '😬 …was INNOCENT!', sub: 'Wrong person!', who: imp.accused, tone: iWasIt ? 'good' : 'bad', sound: 'buzz' })
+    steps.push(iWasIt
+      ? { at: 6200, title: '😎 The Imposter was YOU!', sub: 'You got away with it!', who: me, tone: 'good', sound: 'fanfare', confetti: true }
+      : { at: 6200, title: `🕵️ The Imposter was ${imp.imposter}!`, sub: 'They got away with it!', who: imp.imposter, tone: 'bad', sound: 'sad' })
+  }
+  return steps
+}
+
+export function guessSteps(imp, me) {
+  const mine = imp.imposter === me
+  if (!imp.guess) return [{ at: 0, title: '⏱️ No guess!', sub: 'The detectives win this round!', tone: mine ? 'bad' : 'good', sound: mine ? 'sad' : 'fanfare', confetti: !mine }]
+  return [
+    { at: 0, title: mine ? 'You guess…' : `${imp.imposter} guesses…`, sub: `“${imp.guess}”?`, who: imp.imposter, sound: 'snapdrum' },
+    imp.guessed
+      ? { at: 2000, title: '✅ CORRECT!', sub: mine ? `It was ${imp.word} — you steal the round! 😎` : `It was ${imp.word} — the Imposter steals the round!`, who: imp.imposter, tone: mine ? 'good' : 'bad', sound: mine ? 'fanfare' : 'slam', confetti: mine }
+      : { at: 2000, title: '❌ WRONG!', sub: `It was ${imp.word} — the detectives win!`, tone: mine ? 'bad' : 'good', sound: mine ? 'sad' : 'fanfare', confetti: !mine },
+  ]
+}

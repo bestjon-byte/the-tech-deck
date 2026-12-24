@@ -267,7 +267,7 @@ function Strokes({ strokes }) {
   ))
 }
 
-function Ink({ ink, small }) {
+export function Ink({ ink, small }) {
   const strokes = useMemo(() => decodeInk(ink), [ink])
   return (
     <svg className={`scrib-canvas${small ? ' small' : ''}`} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label="A drawing">

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import './App.css'
-import { RoomProvider, useStorage, useMutation, useOthers, useUpdateMyPresence, LiveList, LiveObject } from './liveblocks.config'
+import { RoomProvider, useStorage, useMutation, useOthers, useUpdateMyPresence } from './liveblocks.config'
 import { useBank, bankToBring, banksInRoom } from './lib/bank'
+import { newRoomStorage } from './lib/roomStorage'
 import { getSavedName, saveName, saveLastRoom, makeRoomCode } from './lib/identity'
 import { pinNewRoom } from './lib/noticeboard'
 import { getGame } from './games/registry'
@@ -20,6 +21,8 @@ import { resetStakes, currentUnit } from './engine/stakes'
 import NameScreen from './screens/NameScreen'
 import LandingScreen from './screens/LandingScreen'
 import Lobby from './screens/Lobby'
+import TvApp from './tv/TvApp'
+import { isTvPage } from './tv/isTvPage'
 
 // Picks which game board to show, based on the game mode stored in the room,
 // and gives every board a "How to play" pop-up (opened by the ? in the TopBar).
@@ -126,36 +129,7 @@ function App() {
       <RoomProvider
         id={`windy-${roomCode}`}
         initialPresence={{ playerId: playerName, bank: bankToBring() }}
-        initialStorage={{
-          deck: new LiveList([]),
-          discardPile: new LiveList([]),
-          hands: new LiveObject({}),
-          gameStarted: false,
-          gameMode: 'freeplay',
-          currentTurn: '',
-          playerOrder: new LiveList([]),
-          books: new LiveObject({}),
-          lastAction: new LiveObject({ message: '', id: 0, fx: null }), // fx = the special effect everyone plays (FXLayer)
-          declaredSuit: '',
-          snap: new LiveObject({}),
-          whist: new LiveObject({}),
-          shed: new LiveObject({}),
-          bigTwo: new LiveObject({}),
-          poker: new LiveObject({}),
-          blackJack: new LiveObject({}),
-          statAttack: new LiveObject({}), // ⚡ Stat Attack (games/rules/statAttack.js) — piles + the round
-          imposter: new LiveObject({}), // 🕵️ Imposter (games/rules/imposter.js) — replaced every round
-          dial: new LiveObject({}), // 🎯 Dial It In (games/rules/dialItIn.js) — replaced every round
-          scribble: new LiveObject({}), // 🖍️ Scribble Whispers (games/rules/scribble.js) — replaced every round
-          joshage: new LiveObject({}), // 🤥 Joshage (games/rules/joshage.js) — replaced every question
-          gobble: new LiveObject({}), // 🤪 Gobbledygook (games/rules/gobbledygook.js) — replaced every phrase
-          note: new LiveObject({}), // ✂️ Dodgy Note (games/rules/dodgyNote.js) — replaced every round
-          gameOptions: null, // the host's lobby settings for this game (talking games), reused by Play Again
-          watch: new LiveObject({}), // 👀 spectator requests (engine/spectate.js)
-          stakes: new LiveObject({ unit: 0, id: '', result: null }), // 💰 playing for chips (engine/stakes.js)
-          bots: new LiveObject({}), // computer players: name → 'easy' | 'medium' | 'hard'
-          lastDealCount: 5,
-        }}
+        initialStorage={newRoomStorage}
       >
         <ConnectionBanner />
         <BankPresence />
@@ -168,4 +142,7 @@ function App() {
   )
 }
 
-export default App
+// The same website is also the 📺 TV screen, at /tv (or /?tv).
+export default function Root() {
+  return isTvPage() ? <TvApp /> : <App />
+}

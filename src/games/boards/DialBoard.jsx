@@ -160,7 +160,7 @@ function wedge(from, to) {
   return `M${CX},${CY} L${x1.toFixed(2)},${y1.toFixed(2)} A${R},${R} 0 0 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z`
 }
 
-function Dial({ card, value, onChange, target, needles = [], showBands = target != null, bandsIn, children }) {
+export function Dial({ card, value, onChange, target, needles = [], showBands = target != null, bandsIn, children }) {
   const svg = useRef(null)
   const dragging = useRef(false)
   function valueAt(e) {

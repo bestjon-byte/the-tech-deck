@@ -151,7 +151,7 @@ function useFit(ref, deps, most) {
 }
 
 // A finished note, in letters cut out of newspapers. Same look on every phone.
-function CutOutNote({ words, seed = 0, big }) {
+export function CutOutNote({ words, seed = 0, big }) {
   return (
     <div className={`dn-paper${big ? ' big' : ''}`} role="img" aria-label={noteText(words)}>
       {words.map((w, i) => {

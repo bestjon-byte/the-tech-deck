@@ -27,7 +27,7 @@ Liveblocks. Live at **https://the-tech-deck.vercel.app**.
 ## 🧱 Project Structure
 ```
 src/
-  App.jsx               ← routes name → landing → lobby → game; RoomProvider + initialStorage live here
+  App.jsx               ← routes name → landing → lobby → game; RoomProvider; a new room's starting storage is in lib/roomStorage.js
   liveblocks.config.js  ← Liveblocks client + hooks (useStorage, useMutation, useOthers, useStatus, useSyncStatus…)
   lib/
     cards.js            ← SUITS/VALUES, buildShuffledDeck, sortCards, rankOf/suitOf
@@ -170,10 +170,21 @@ Our own game in the "sentence out of word magnets" genre (Ransom Notes family �
    **Talking game?** Add `kind: 'talk'`, `minPlayers`, and `options: [{ id, label, default, choices: [{ value, label, desc }], showIf(opts) }]` — the lobby draws the pickers, and `setup` gets `options` + `host` (also on Play Again, via storage `gameOptions`). Build the board on `.talk-board` + `TalkBits`, finish with `<WinnerScreen className="talk" …>`, and follow "How every talking game is built" above (copy `DialBoard`/`dialItIn.js` — it's the simplest one).
 4. Want computer players? Add `bots: { max: 4 }` to the registry entry, write a brain in `games/ai/`, and in the board call `useBotTurn({ myId, currentTurn, playerOrder, act, active, watch })` with `act` = a `useMutation` that re-checks the turn and plays for the bot (see `BigTwoBoard`). Lobby "Add a computer player" buttons + Play Again pick it up.
 5. Moves should call `announce(storage, 'Sam played 8♥', fx)` (never set `lastAction` by hand). For bling, pass an `fx` (see below). If a player can be stuck with no legal move, add `useAutoPass` + `<AutoPassNotice>` (see Sevens).
-6. Needs its own shared state? Add a `LiveObject` slot to `initialStorage` in `App.jsx` (like `whist`, `shed`, `bigTwo`).
+6. Needs its own shared state? Add a `LiveObject` slot in `src/lib/roomStorage.js` (like `whist`, `shed`, `bigTwo`).
 7. Playable for chips? Add an entry to `games/stakesRules.js` (`summary` + `settle(root)`, points summing to zero) and `stakes: STAKES.mygame` in the registry. Count things during play with `tallyStake(storage, 'key:Name')`.
 
 The lobby button, deal picker, game screen, help pop-up and Play Again all pick it up automatically.
+
+8. **📺 TV:** add the game to `VIEWS` in `src/tv/publicView.js` (public bits only!) and to `SECRETS` (+ `PLAY`) in `scripts/tv-spoiler-check.mjs`, then run the check.
+
+## 📺 The TV (`/tv`)
+A screen everyone can see. It shows the table, whose turn, scores and reveals, but **never a secret**.
+- **Open** `the-tech-deck.vercel.app/tv` (= `/?tv=ABCD`; `public/tv/index.html` redirects). No typing needed: it jumps into the next game anyone creates (noticeboard), and follows to the newest room if everyone's left for 8s.
+- It joins the room with presence `{ tv: true }` and **no `playerId`**, so it isn't a player. It never writes to storage and must never use `useInCharge`. Anything on phones that counts `useOthers()` must skip people without a `playerId`.
+- **`src/tv/publicView.js` is the spoiler wall.** It copies the public bits out of storage; `TvApp.jsx` / `TvStage.jsx` draw ONLY that. Never read game storage in those two.
+- **Scores change in storage the moment a reveal STARTS**, while phones are still drumrolling. So a view with a build-up gives `hold` (ms) + `before` (the old scores). If you change reveal timings on the phones, change them there too.
+- **`node scripts/tv-spoiler-check.mjs`** (~12s) plays every game, scrambles every secret and fails if the TV's view changes at all. Run it after touching `publicView.js` or adding a secret to a game.
+- Sizes: `html.tv-mode` sets the font size from the screen, cards scale from `--c`, and `FitBox` shrinks the middle until it fits.
 
 ## 💰 Playing for chips (stakes)
 Host picks Off / 1 / 5 / 10 / 25 chips per point in the lobby (games with `stakes` in the registry; not Free Play or poker). Each game's payout rules are in `games/stakesRules.js` — `settle(root)` returns null until the game is over, then `{ points, lines }` (points must sum to zero). `StakesKeeper` (in GameHost): one phone saves `stakes.result`, then every phone adds its own share to its bank once (game id remembered in localStorage `tech-deck-settled`). `WinnerScreen` shows the payout. Losses are capped at each loser's bank (`capToBanks` in `engine/stakes.js`) and the winners share only what was really paid, so chips are never made from nothing (bots pay in full). **Where chips show:** home screen (yours), lobby (everyone's, every game — from presence `bank`), top bar 💰 pill in every game (yours; gold with ×stake when playing for chips; tap → leaderboard of everyone in the room), opponent seats when playing for chips (Hold'em seats show table stacks instead), winner screen (payout + your new total). `chipText()` in lib/bank.js shortens big numbers (12.3k). Big Two records `bigTwo.leftAtWin` when the first player goes out; Snap/Sevens count `miss:Name` / `pass:Name` with `tallyStake`.
@@ -211,7 +222,7 @@ Opponent seats have `data-seat={name}` so effects can find them. Snap draws its 
 - Talking games: content sits in `.talk-main` (max 480px); the Dial is an SVG with `touch-action: none` so dragging never scrolls the page.
 
 ## Liveblocks Shared State (storage)
-Room id: `windy-<CODE>`. Defined in `initialStorage` in `App.jsx`:
+Room id: `windy-<CODE>`. Defined in `src/lib/roomStorage.js`:
 - `deck` — `LiveList` of cards `{ id, label, red }` (**use `id` as React key, never `label`**)
 - `discardPile` — `LiveList`; index 0 is the top for most games (Sevens/Shithead push to the end)
 - `hands` — `LiveObject`: player name → array of cards

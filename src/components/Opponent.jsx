@@ -61,7 +61,7 @@ export function CardFan({ count }) {
 // Shows every connected opponent with a fan of face-down cards and their card
 // count. This is the "free play" style — it reads who's connected via presence.
 export function OpponentBacks() {
-  const others = useOthers()
+  const others = useOthers().filter((o) => o.presence.playerId) // not the 📺 TV
   const hands = useStorage((root) => root.hands)
   if (!hands || others.length === 0) return null
 

@@ -4901,3 +4901,126 @@ button.sa-stat:active { background: #ffe680; transform: scale(0.98); }
 .dn-result.best .dn-paper { outline: 4px solid #ffd60a; }
 .dn-by { display: flex; align-items: center; gap: 6px; padding: 8px 4px 0; font-size: 0.9rem; }
 .dn-votes { margin-left: auto; text-align: right; color: rgba(255,255,255,0.8); }
+
+/* ─── 📺 The TV (/tv) ─────────────────────────────────────── */
+/* Everything's sized from the screen, so it looks the same on a 32" and a 75". */
+.tv-hint { opacity: 0.8; }
+html.tv-mode { font-size: clamp(9px, min(2.7vh, 1.55vw), 60px); }
+html.tv-mode body { overflow: hidden; }
+.tv {
+  --c: min(30vh, 17vw); /* height of a card in the middle */
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4vh;
+  padding: 2.6vh 2.6vw; /* old tellies cut off the edges */
+  box-sizing: border-box;
+  color: white;
+  background: radial-gradient(ellipse 90% 80% at 50% 40%, #2d7a50 0%, #1a5c38 45%, #082a17 100%);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+  text-align: center;
+}
+.tv.talk { background: radial-gradient(ellipse 90% 80% at 50% 40%, #5b2d91 0%, #321660 48%, #12072a 100%); }
+.tv.tv-note { background: linear-gradient(170deg, #27606b, #143a45 55%, #0a2029); }
+.tv h1 { margin: 0; font-size: 2.5rem; line-height: 1.15; color: white; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+.tv h1.tv-bigger, .tv .tv-bigger { font-size: 3.6rem; }
+.tv p { margin: 0; }
+.tv-dim { color: rgba(255,255,255,0.72); font-size: 1.4rem; font-weight: 500; }
+.tv p.tv-note { font-size: 1.7rem; font-weight: 700; background: none; }
+.tv-huge { font-size: 5.5rem; line-height: 1; }
+
+.tv-head { display: flex; align-items: center; gap: 1rem; font-size: 1.4rem; font-weight: 800; flex-shrink: 0; }
+.tv-round { color: rgba(255,255,255,0.75); font-weight: 600; }
+.tv-head .tv-mini:first-of-type { margin-left: auto; }
+.tv-mini { padding: 0.35rem 0.9rem; border: 1px solid rgba(255,255,255,0.2); border-radius: 99rem; background: rgba(0,0,0,0.25); color: #ffd28a; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+
+.tv-stage { position: relative; flex: 1; min-height: 0; display: flex; }
+.tv-fit { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: visible; }
+.tv-fit-in { flex-shrink: 0; width: 100%; }
+.tv-col { display: flex; flex-direction: column; align-items: center; gap: 1.3rem; }
+.tv-clock { position: absolute; right: 0; top: 0; z-index: 2; min-width: 5rem; padding: 0.4rem 1rem; box-sizing: border-box; border-radius: 99rem; background: rgba(0,0,0,0.35); font-size: 2.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tv-clock.low { background: #ff375f; }
+
+/* Cards, scaled from --c */
+.tv .card, .tv .card-back, .tv-gap { width: calc(var(--c) * 0.692); height: var(--c); border-radius: calc(var(--c) * 0.085); flex-shrink: 0; box-sizing: border-box; text-align: center; }
+.tv .card-val { font-size: calc(var(--c) * 0.16); }
+.tv .card-suit-sm { font-size: calc(var(--c) * 0.12); }
+.tv .card-center-suit { font-size: calc(var(--c) * 0.38); }
+.tv .card-tl { top: 5%; left: 7%; }
+.tv .card-br { bottom: 5%; right: 7%; }
+.tv-gap { border: 3px dashed rgba(255,255,255,0.25); }
+.tv-piles { display: flex; justify-content: center; align-items: flex-start; gap: 2.4rem; flex-wrap: wrap; }
+.tv-piles.tight { gap: 0.8rem; flex-wrap: nowrap; }
+.tv-pile { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; font-size: 1.4rem; font-weight: 700; }
+.tv-pile.win .card { box-shadow: 0 0 0 0.35rem #ffd60a; }
+.tv-suit { font-size: 2.4rem; line-height: 1; padding: 0.2rem 0.7rem; border-radius: 0.7rem; background: white; color: #0f172a; }
+.tv-pile .tv-suit { font-size: calc(var(--c) * 0.6); padding: calc(var(--c) * 0.2) 1rem; }
+.tv-suit.red { color: #dc2626; }
+.tv-tableau { --c: min(13.5vh, 9vw); display: flex; flex-direction: column; gap: 0.6rem; align-items: center; }
+.tv-tableau > div { display: flex; align-items: center; gap: 0.35rem; min-height: var(--c); width: calc(var(--c) * 0.692 * 13 + 12rem); }
+
+.tv-odds { display: flex; width: 80vw; border-radius: 0.8rem; overflow: hidden; }
+.tv-odds > div { flex: 1 1 0; min-width: 9rem; padding: 0.5rem; background: hsl(var(--hue) 65% 38%); font-size: 1.4rem; }
+.tv-odds small { display: block; font-size: 1rem; }
+.tv-stat { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.5rem; width: min(17vw, 34vh); padding: 1rem; border-radius: 1.2rem; background: rgba(0,0,0,0.3); font-size: 1.3rem; }
+.tv-stat img { width: 100%; height: 18vh; object-fit: cover; border-radius: 0.7rem; }
+.tv-stat strong { font-size: 2rem; }
+.tv-stat.win { background: rgba(255,214,10,0.35); box-shadow: 0 0 0 0.3rem #ffd60a; }
+.tv-stat.lose { opacity: 0.5; }
+.tv-credit { font-size: 0.7rem; opacity: 0.7; }
+
+/* Players along the bottom */
+.tv-seats { display: flex; justify-content: center; gap: 0.8vw; flex-shrink: 0; }
+.tv-seat { flex: 1 1 0; max-width: 22vw; min-width: 0; padding: 0.7rem 0.4rem; border-radius: 1rem; background: rgba(0,0,0,0.28); border-top: 0.35rem solid hsl(var(--hue) 70% 55%); }
+.tv-seat.turn { background: hsl(var(--hue) 60% 32%); box-shadow: 0 0 0 0.25rem white; }
+.tv-seat.out { opacity: 0.55; }
+.tv-seat-name { font-size: 1.5rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-seat-sub { font-size: 1.25rem; font-weight: 600; color: rgba(255,255,255,0.85); }
+.tv-seat-cards { --c: min(9.5vh, calc(80vw / var(--n) / 4.6)); display: flex; justify-content: center; align-items: center; gap: 0.25rem; margin-top: 0.5rem; }
+.tv-fan { display: flex; margin-right: 0.4rem; }
+.tv-fan .card-back + .card-back { margin-left: calc(var(--c) * -0.5); }
+.tv-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; margin-top: 0.4rem; }
+.tv-tags span { padding: 0.1rem 0.6rem; border-radius: 99rem; background: rgba(255,255,255,0.16); font-size: 1rem; font-weight: 700; }
+
+/* Talking games */
+.tv-waiting, .tv-people { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; }
+.tv-person, .tv-panel, .tv-row { line-height: 1.25; }
+.tv-person { display: inline-block; padding: 0.35rem 1.1rem; border-radius: 99rem; background: rgba(255,255,255,0.12); box-shadow: inset 0 0 0 0.2rem hsl(var(--hue, 0) 70% 60% / 0.7); font-size: 1.5rem; font-weight: 700; }
+.tv-person.done { background: hsl(var(--hue, 130) 65% 38%); }
+.tv-panel { padding: 0.8rem 1.6rem; border-radius: 1rem; background: white; color: #1c1030; font-size: 1.9rem; font-weight: 800; }
+.tv-panel small { display: block; font-size: 1.1rem; font-weight: 600; opacity: 0.7; }
+.tv-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; max-width: 86vw; }
+.tv-clues, .tv-rows { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; max-width: 88vw; }
+.tv-rows { flex-direction: column; min-width: 45vw; }
+.tv-row { display: flex; gap: 1rem; align-items: baseline; padding: 0.5rem 1.3rem; border-radius: 0.9rem; border-left: 0.5rem solid hsl(var(--hue) 70% 55%); background: rgba(0,0,0,0.28); font-size: 1.6rem; }
+.tv-rows .tv-row > :last-child { margin-left: auto; }
+.tv-blank { display: inline-block; min-width: 4em; margin: 0 0.2em; border-bottom: 0.15em solid #ffd60a; color: #ffd60a; }
+.tv-slam { animation: fxPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.tv-dial .dial-wrap { max-width: min(78vh, 70vw); }
+.tv-dial .dial-end { font-size: 1.6rem; }
+.tv-page .scrib-canvas { width: 46vh; height: 46vh; max-width: none; }
+.tv-notes { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1.4rem; width: 86vw; }
+.tv-notes .dn-paper { box-sizing: border-box; font-size: 1.9rem; }
+.tv-notes .dn-paper.big { font-size: 3.6rem; padding: 3rem; }
+.tv-notes .best .dn-paper { outline: 0.4rem solid #ffd60a; }
+.tv-notes p { font-size: 1.4rem; margin-top: 0.5rem; }
+
+/* Effects: big enough to see from the sofa */
+.tv .fx-title { font-size: min(9rem, 12vw); }
+.tv .fx-sub, .tv .ask-bubble { font-size: 2rem; max-width: none; }
+.tv .fx-bubble { font-size: 1.8rem; }
+.tv .fly-card { --c: 14vh; }
+
+/* Before a game: the code, as big as it goes */
+.tv-lobby, .tv-welcome { justify-content: center; align-items: center; }
+.tv-lobby { flex: 1; display: flex; flex-direction: column; gap: 3vh; }
+.tv-code { padding: 0 0.25em 0 0.4em; border-radius: 0.2em; background: #FF9F0A; font-size: min(34vh, 21vw); line-height: 1.2; font-weight: 900; letter-spacing: 0.15em; }
+.tv-people .tv-person { font-size: 2.2rem; }
+.tv-join { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: 2vh; }
+.tv-btn { padding: 0.8rem 1.8rem; border: none; border-radius: 1rem; background: rgba(255,255,255,0.18); color: white; font-family: inherit; font-size: 1.7rem; font-weight: 800; cursor: pointer; }
+.tv-btn.go { background: #FF9F0A; }
+.tv-btn small { font-size: 1.1rem; font-weight: 600; }
+.tv-btn:focus-visible, .tv-code-input:focus-visible { outline: 0.3rem solid white; outline-offset: 0.2rem; }
+.tv-btn:disabled { opacity: 0.4; }
+.tv-code-input { width: 11em; padding: 0.8rem; border: none; border-radius: 1rem; text-align: center; font-family: inherit; font-size: 1.5rem; font-weight: 800; background: white; color: #111; }

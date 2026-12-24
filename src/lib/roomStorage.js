@@ -1,0 +1,33 @@
+import { LiveList, LiveObject } from '../liveblocks.config'
+
+// What a brand-new room starts with. A new game with its own state adds a slot here.
+export const newRoomStorage = () => ({
+  deck: new LiveList([]),
+  discardPile: new LiveList([]),
+  hands: new LiveObject({}),
+  gameStarted: false,
+  gameMode: 'freeplay',
+  currentTurn: '',
+  playerOrder: new LiveList([]),
+  books: new LiveObject({}),
+  lastAction: new LiveObject({ message: '', id: 0, fx: null }), // fx = the special effect everyone plays (FXLayer)
+  declaredSuit: '',
+  snap: new LiveObject({}),
+  whist: new LiveObject({}),
+  shed: new LiveObject({}),
+  bigTwo: new LiveObject({}),
+  poker: new LiveObject({}),
+  blackJack: new LiveObject({}),
+  statAttack: new LiveObject({}), // ⚡ Stat Attack (games/rules/statAttack.js) — piles + the round
+  imposter: new LiveObject({}), // 🕵️ Imposter (games/rules/imposter.js) — replaced every round
+  dial: new LiveObject({}), // 🎯 Dial It In (games/rules/dialItIn.js) — replaced every round
+  scribble: new LiveObject({}), // 🖍️ Scribble Whispers (games/rules/scribble.js) — replaced every round
+  joshage: new LiveObject({}), // 🤥 Joshage (games/rules/joshage.js) — replaced every question
+  gobble: new LiveObject({}), // 🤪 Gobbledygook (games/rules/gobbledygook.js) — replaced every phrase
+  note: new LiveObject({}), // ✂️ Dodgy Note (games/rules/dodgyNote.js) — replaced every round
+  gameOptions: null, // the host's lobby settings for this game (talking games), reused by Play Again
+  watch: new LiveObject({}), // 👀 spectator requests (engine/spectate.js)
+  stakes: new LiveObject({ unit: 0, id: '', result: null }), // 💰 playing for chips (engine/stakes.js)
+  bots: new LiveObject({}), // computer players: name → 'easy' | 'medium' | 'hard'
+  lastDealCount: 5,
+})

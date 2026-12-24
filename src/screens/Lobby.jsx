@@ -14,7 +14,9 @@ import { STAKE_LEVELS, resetStakes } from '../engine/stakes'
 // Start button. The picker and the start logic are driven entirely by the game
 // registry, so new games appear here automatically.
 export default function Lobby({ roomCode, playerName, isCreator, onChangeName, onLeave, onStart }) {
-  const others = useOthers()
+  const everyone = useOthers()
+  const others = everyone.filter((o) => !o.presence.tv) // the 📺 TV is in the room, but it isn't a player
+  const tvOn = everyone.length > others.length
   useBank() // my chips next to my name stay up to date
   const updateMyPresence = useUpdateMyPresence()
   useKeepAwake() // don't let the screen lock while waiting for the host
@@ -170,6 +172,8 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
           </div>
         ))}
       </div>
+
+      <p className="lobby-sub tv-hint">{tvOn ? '📺 The TV is on!' : <>📺 Got a TV? Open <b>{location.host}/tv</b> on it</>}</p>
 
       {isCreator ? (
         <>
