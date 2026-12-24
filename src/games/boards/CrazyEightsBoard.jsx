@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
-import { SUITS, rankOf, suitOf, nCards } from '../../lib/cards'
+import { SUITS, rankOf, suitOf, nCards, shuffle } from '../../lib/cards'
 import { useTurns, advanceTurn } from '../../engine/turns'
 import { announce, useActionMessage } from '../../engine/announce'
 import { useAutoPass } from '../../engine/autoPass'
@@ -27,7 +27,7 @@ function doDraw(storage, id, why) {
     const recycled = []
     for (let i = 1; i < discard.length; i++) recycled.push(discard.get(i))
     while (discard.length > 1) discard.delete(1)
-    recycled.sort(() => Math.random() - 0.5).forEach((c) => deckList.push(c))
+    shuffle(recycled).forEach((c) => deckList.push(c))
   }
   const handsObj = storage.get('hands')
   if (deckList.length > 0) {

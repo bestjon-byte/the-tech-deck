@@ -5,7 +5,7 @@
 // run inside a setup mutation; useCardTable() hands a board the live actions.
 
 import { useMutation } from '../liveblocks.config'
-import { buildShuffledDeck } from '../lib/cards'
+import { buildShuffledDeck, shuffle } from '../lib/cards'
 import { clearAnnouncements } from './announce'
 import { resetWatch } from './spectate'
 
@@ -84,7 +84,7 @@ export function useCardTable() {
     const cardsToShuffle = []
     for (let i = 1; i < discard.length; i++) cardsToShuffle.push(discard.get(i))
     while (discard.length > 1) discard.delete(1)
-    cardsToShuffle.sort(() => Math.random() - 0.5).forEach((card) => deck.push(card))
+    shuffle(cardsToShuffle).forEach((card) => deck.push(card))
   }, [])
 
   return { drawCard, playCard, undoPlay, shuffleDiscardIntoDeck }

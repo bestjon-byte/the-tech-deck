@@ -16,6 +16,18 @@ const VALUE_ORDER = { 'A': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8
 export function rankOf(card) { return card.label.slice(0, -1) }
 export function suitOf(card) { return card.label.slice(-1) }
 
+// A FAIR shuffle: go through the pile swapping each card with a random one.
+// Never use `.sort(() => Math.random() - 0.5)` — cards hardly move from where
+// they started (the first hand got the A♠ twice as often as it should).
+export function shuffle(cards) {
+  const out = [...cards]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
 // Make a full 52-card deck and shuffle it. Big games can mix in more packs —
 // then there are two of every label, but every card still has its own id.
 export function buildShuffledDeck(packs = 1) {
@@ -28,7 +40,7 @@ export function buildShuffledDeck(packs = 1) {
       }
     }
   }
-  return deck.sort(() => Math.random() - 0.5)
+  return shuffle(deck)
 }
 
 // Sort a hand by value (A→K), then by suit as a tie-breaker.
