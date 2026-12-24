@@ -23,14 +23,16 @@ export function resetTable(storage) {
 
 // Deal `count` cards to each player. Whatever is left becomes the draw pile.
 // Pass your own `deck` to deal from a custom set of cards (defaults to a fresh
-// shuffled 52).
+// shuffled 52). If there aren't enough cards to go round, everyone gets fewer:
+// it's never uneven.
 export function dealToPlayers(storage, playerIds, count, deck = buildShuffledDeck()) {
   const deckList = storage.get('deck')
   const hands = storage.get('hands')
+  const each = Math.min(count, Math.floor(deck.length / playerIds.length))
   let i = 0
   for (const playerId of playerIds) {
-    hands.set(String(playerId), deck.slice(i, i + count))
-    i += count
+    hands.set(String(playerId), deck.slice(i, i + each))
+    i += each
   }
   deck.slice(i).forEach((card) => deckList.push(card))
 }

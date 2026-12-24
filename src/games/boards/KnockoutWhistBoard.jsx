@@ -208,7 +208,7 @@ export default function KnockoutWhistBoard({ playerName, roomCode, onLeave }) {
         <ActionMessage message={actionMsg} />
         <div className="table-center">
           <p className="whist-result">{lastResult}</p>
-          <p className="ask-label">Round {round} · {cardsForRound(round)} card{cardsForRound(round) === 1 ? '' : 's'} each</p>
+          <p className="ask-label">Round {round} · {cardsForRound(round, seating.length)} card{cardsForRound(round, seating.length) === 1 ? '' : 's'} each</p>
           {iPick ? (
             <div className="suit-picker">
               <span className="ask-label">You won the most — look at your new hand and choose trumps</span>

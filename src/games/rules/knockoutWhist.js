@@ -19,14 +19,18 @@ export function cardValue(card) { return WHIST_ORDER[rankOf(card)] }
 export const WHIST_SUITS = SUITS
 
 // How many cards each player gets this round: 7 in round 1, then one fewer each
-// round, down to a single card.
-export function cardsForRound(round) { return Math.max(1, 8 - round) }
+// round, down to a single card. With 8+ players one pack can't give everyone 7,
+// so they start on fewer (and there's always a card left to flip for trumps).
+export function cardsForRound(round, players) {
+  const first = Math.min(7, Math.floor(51 / players))
+  return Math.max(1, first + 1 - round)
+}
 
 // Deal a fresh hand to every alive player (players on a dog's life get a single
 // card). Players who are out get an empty hand. When `flip` is true (round 1)
 // the next card is turned up to set trumps. Returns { trumpCard, tricksWon }.
 export function dealWhistRound(storage, { seating, alive, round, dogs, flip }) {
-  const n = cardsForRound(round)
+  const n = cardsForRound(round, seating.length)
   const deck = buildShuffledDeck()
   const hands = storage.get('hands')
   const tricksWon = {}

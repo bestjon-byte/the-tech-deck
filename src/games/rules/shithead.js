@@ -69,8 +69,12 @@ export function readPile(storage) {
 // Deal everyone 3 face-down (blind), 3 face-up (on top of them), and 3 in hand.
 // The rest is the draw pile. Players then get to swap hand/face-up cards before
 // play begins, so the game starts in the 'swap' phase.
+//
+// That's 9 cards each, so one pack only stretches to 5 players (6 would need 54
+// cards: the last player got ONE card!). Every extra 5 players adds a pack.
+export const packsFor = (players) => Math.max(1, Math.ceil(players / 5))
 export function setupShithead({ storage, playerIds }) {
-  const deck = buildShuffledDeck()
+  const deck = buildShuffledDeck(packsFor(playerIds.length))
   const hands = storage.get('hands')
   const faceUp = {}
   const faceDown = {}

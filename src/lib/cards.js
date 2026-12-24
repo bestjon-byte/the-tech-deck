@@ -16,13 +16,16 @@ const VALUE_ORDER = { 'A': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8
 export function rankOf(card) { return card.label.slice(0, -1) }
 export function suitOf(card) { return card.label.slice(-1) }
 
-// Make a full 52-card deck and shuffle it.
-export function buildShuffledDeck() {
+// Make a full 52-card deck and shuffle it. Big games can mix in more packs —
+// then there are two of every label, but every card still has its own id.
+export function buildShuffledDeck(packs = 1) {
   const deck = []
   let id = 0
-  for (const suit of SUITS) {
-    for (const value of VALUES) {
-      deck.push({ id: id++, label: value + suit, red: suit === '♥' || suit === '♦' })
+  for (let pack = 0; pack < packs; pack++) {
+    for (const suit of SUITS) {
+      for (const value of VALUES) {
+        deck.push({ id: id++, label: value + suit, red: suit === '♥' || suit === '♦' })
+      }
     }
   }
   return deck.sort(() => Math.random() - 0.5)

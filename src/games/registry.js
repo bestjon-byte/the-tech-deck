@@ -62,7 +62,7 @@ import { setupSnap } from './rules/snap'
 import { setupOldMaid } from './rules/oldMaid'
 import { setupSevens } from './rules/sevens'
 import { setupKnockoutWhist } from './rules/knockoutWhist'
-import { setupShithead } from './rules/shithead'
+import { setupShithead, packsFor } from './rules/shithead'
 import { setupBigTwo } from './rules/bigTwo'
 import { setupBlackJack } from './rules/blackJack'
 import { setupStatAttack, DEFAULT_STAT_ATTACK, MAX_PLAYERS as STAT_ATTACK_MAX } from './rules/statAttack'
@@ -262,7 +262,7 @@ export const GAMES = [
     rules: {
       objective: 'Win at least one trick every round to survive — be the last player left in.',
       howTo: [
-        'Everyone gets 7 cards; the top of the deck is flipped to set trumps.',
+        'Everyone gets 7 cards (fewer with 8+ players); the top of the deck is flipped to set trumps.',
         'Play one card per trick. You must follow the led suit if you can.',
         'Highest card of the led suit wins — unless someone plays a trump, which beats all.',
         "Win no tricks in a round and you're knocked out — but the first time it happens to you, you get a 'dog's life': one card you can save and play on whichever trick you fancy.",
@@ -277,9 +277,9 @@ export const GAMES = [
     name: 'Shithead',
     emoji: '💩',
     Board: ShitheadBoard,
-    deal: { all: true }, // deals 3 down + 3 up + 3 in hand itself (best for 2–5)
+    deal: { all: true }, // deals 3 down + 3 up + 3 in hand itself
     setup: setupShithead,
-    lobbyHint: (n) => `${n} player${n === 1 ? '' : 's'} · best for 2–5 · don't be the last one holding cards!`,
+    lobbyHint: (n) => `${n} player${n === 1 ? '' : 's'} ${packsFor(n) > 1 ? ` · ${packsFor(n)} packs of cards` : ''} · don't be the last one holding cards!`,
     rules: {
       objective: 'Get rid of all your cards — hand, then face-up, then blind face-down. Last one holding cards is the Shithead!',
       howTo: [
