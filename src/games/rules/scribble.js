@@ -121,13 +121,15 @@ const shuffle = (a, rnd = Math.random) => {
 // enough: with 3 players there are only 2 ways round, so half the time you'd
 // pass to the same person again. We try a bunch and keep the one with the
 // fewest "Sam → Kate" passes repeated, starting the show with someone new.
+// (4 players may repeat ONE pass: with none, only 2 loops would ever come up.)
 export function freshChain(players, last = [], rnd = Math.random) {
   const passes = (c) => c.map((p, i) => `${p}>${c[(i + 1) % c.length]}`)
   const old = new Set(passes(last))
+  const okPasses = players.length === 4 ? 1 : 0
   let best = null, bestScore = Infinity
   for (let i = 0; i < 200 && bestScore > 0; i++) {
     const c = shuffle(players, rnd)
-    const score = passes(c).filter((p) => old.has(p)).length * 2 + (c[0] === last[0] ? 1 : 0)
+    const score = Math.max(0, passes(c).filter((p) => old.has(p)).length - okPasses) * 2 + (c[0] === last[0] ? 1 : 0)
     if (score < bestScore) { best = c; bestScore = score }
   }
   return best
