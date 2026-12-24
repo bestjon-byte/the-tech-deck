@@ -17,6 +17,8 @@ export const {
   useUpdateMyPresence,
   useStatus,
   useSyncStatus,
+  useBroadcastEvent,
+  useEventListener,
 } = createRoomContext(client)
 
 export { LiveList, LiveObject }

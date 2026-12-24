@@ -8,6 +8,7 @@ import { Ink } from '../games/boards/ScribbleBoard'
 import { CutOutNote } from '../games/boards/NoteBoard'
 import { equity, bestHand } from '../games/rules/poker'
 import { playSfx } from '../lib/sfx'
+import { useLiveInk } from '../lib/liveInk'
 import { DRAMA_JO, FLIP_MS } from './publicView'
 import { useAfter } from './useAfter'
 
@@ -250,6 +251,20 @@ function DialStage({ title, card, target, needles = [], reveal, revealed, gains,
   )
 }
 
+// Everyone's drawing at once. No words anywhere: the next player's got to guess!
+const Drawings = ({ step, inkKey, list, hue }) => (
+  <div className="tv-col">
+    <h1>🖍️ Drawing… <small className="tv-dim">{step} · no blurting out what they are!</small></h1>
+    <div className="tv-drawings" style={{ '--cols': list.length <= 4 ? list.length : Math.ceil(list.length / 2), '--size': list.length <= 4 ? 'min(48vh, 21vw)' : 'min(29vh, 17vw)' }}>
+      {list.map((p) => <Drawing key={p.name} {...p} inkKey={inkKey} hue={hue} />)}
+    </div>
+  </div>
+)
+function Drawing({ name, done, ink, inkKey, hue }) {
+  const live = useLiveInk(name, inkKey)
+  return <div style={{ '--hue': hue(name) }}><Ink ink={done ? ink : live} /><b className={`tv-person${done ? ' done' : ''}`}>{done ? '✓' : '✏️'} {name}</b></div>
+}
+
 const Page = ({ page, of, by, ink, draw, text, verb, before, hearts, started, hue }) => (
   <div key={page} className="tv-col tv-page">
     <p className="tv-dim">Page {page + 1} of {of}{before && ` · was ${before}`}</p>
@@ -333,7 +348,7 @@ const Notes = ({ prompt, notes, big, sub, small, waiting, hue }) => (
 
 const KINDS = {
   wait: Wait, text: Text, piles: Piles, snap: Snap, tableau: Tableau, trick: Trick, combo: Combo, poker: Poker, stat: Stat,
-  clues: Clues, drama: Drama, grid: Grid, facts: Facts, dial: DialStage, page: Page, question: Question, josh: Josh, gobble: Gobble, notes: Notes,
+  clues: Clues, drama: Drama, grid: Grid, facts: Facts, dial: DialStage, page: Page, drawings: Drawings, question: Question, josh: Josh, gobble: Gobble, notes: Notes,
 }
 export default function TvStage({ stage, ...rest }) {
   const Kind = KINDS[stage.kind] ?? Wait

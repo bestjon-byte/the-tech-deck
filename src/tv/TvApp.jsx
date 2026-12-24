@@ -13,6 +13,7 @@ import CardBack from '../components/CardBack'
 import { publicView } from './publicView'
 import TvStage, { FitBox } from './TvStage'
 import { useAfter } from './useAfter'
+import { useReceiveInk } from '../lib/liveInk'
 
 // ── 📺 The TV ───────────────────────────────────────────────
 // Open /tv on any telly, laptop or tablet everyone can see. It joins the room
@@ -80,6 +81,7 @@ function TvRoom({ room, latest, onRoom }) {
   const root = useStorage((r) => r)
   const status = useStatus()
   const others = useOthers()
+  useReceiveInk() // 🖍️ Scribble Whispers: lines arrive as they're drawn
   const people = others.map((o) => o.presence.playerId).filter(Boolean)
   const view = useMemo(() => (root ? publicView(root) : null), [root])
   const [sound, setSound] = useState(() => !isMuted())

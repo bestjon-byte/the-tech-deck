@@ -70,6 +70,7 @@ const SECRETS = {
       const [, b, st] = k.split(':').map(Number)
       if (s.phase === 'scores' || s.phase === 'over' || (s.phase === 'show' && (b < s.show.book || (b === s.show.book && st <= s.show.upto)))) continue
       if ('text' in s[k]) s[k].text = junk()
+      if (s.phase === 'play' && st === s.step) continue // drawings being done now are meant to be on the TV
       if ('ink' in s[k]) s[k].ink = junk()
     }
   },

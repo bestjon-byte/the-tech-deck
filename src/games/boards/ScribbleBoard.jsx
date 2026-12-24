@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useImperativeHandle } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback, useImperativeHandle } from 'react'
 import { useStorage, useMutation, useOthers } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
 import WinnerScreen from '../../components/WinnerScreen'
@@ -7,6 +7,7 @@ import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
 import { useInCharge } from '../../engine/inCharge'
 import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
+import { useSendInk } from '../../lib/liveInk'
 import { suggestions } from '../words/scribblePrompts'
 import {
   submitPage, nextStep, fillMissing, showNext, likePage, nextRound,
@@ -171,7 +172,7 @@ function PlayStep({ d, me, hue, online, iRun, onSubmit, onNextStep, onFill }) {
     <div className="talk-phase">
       {left != null && <Clock left={left} />}
       {kind === 'write' && <WritePage timeUp={timeUp} onSubmit={submit} />}
-      {kind === 'draw' && <DrawPage prev={prev} from={prev?.by} me={me} hue={hue} timeUp={timeUp} onSubmit={submit} />}
+      {kind === 'draw' && <DrawPage inkKey={`${d.roundId}:${step}`} prev={prev} from={prev?.by} me={me} hue={hue} timeUp={timeUp} onSubmit={submit} />}
       {kind === 'guess' && <GuessPage prev={prev} from={prev?.by} hue={hue} timeUp={timeUp} onSubmit={submit} />}
       {hostRow}
     </div>
@@ -213,9 +214,10 @@ function WritePage({ timeUp, onSubmit }) {
 }
 
 // ── 🖍️ Draw the words you were handed ───────────────────────
-function DrawPage({ prev, from, me, hue, timeUp, onSubmit }) {
+function DrawPage({ inkKey, prev, from, me, hue, timeUp, onSubmit }) {
   const pad = useRef(null)
   const [hasInk, setHasInk] = useState(false)
+  useSendInk(me, inkKey, useCallback(() => pad.current?.ink(), [])) // 📺 the TV watches you draw
   useTimeUp(timeUp, () => onSubmit(pad.current?.ink() ?? ''))
   const lost = !prev || prev.skipped || !prev.text || prev.text === '???'
   return (

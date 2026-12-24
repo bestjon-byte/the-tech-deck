@@ -184,6 +184,7 @@ A screen everyone can see. It shows the table, whose turn, scores and reveals, b
 - **`src/tv/publicView.js` is the spoiler wall.** It copies the public bits out of storage; `TvApp.jsx` / `TvStage.jsx` draw ONLY that. Never read game storage in those two.
 - **Scores change in storage the moment a reveal STARTS**, while phones are still drumrolling. So a view with a build-up gives `hold` (ms) + `before` (the old scores). If you change reveal timings on the phones, change them there too.
 - **`node scripts/tv-spoiler-check.mjs`** (~12s) plays every game, scrambles every secret and fails if the TV's view changes at all. Run it after touching `publicView.js` or adding a secret to a game.
+- **Live drawings (Scribble Whispers):** `src/lib/liveInk.js`. While a TV's in the room, phones send it new bits of line ~8×/s as Liveblocks *events* (never saved). Lines + artist's name only, NEVER the words. Finished drawings come from storage via `publicView`, only during that draw step.
 - Sizes: `html.tv-mode` sets the font size from the screen, cards scale from `--c`, and `FitBox` shrinks the middle until it fits.
 
 ## 💰 Playing for chips (stakes)

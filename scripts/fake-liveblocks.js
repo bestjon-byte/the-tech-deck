@@ -26,4 +26,4 @@ export function plain(v) {
   return v
 }
 const no = () => { throw new Error('no hooks in tests') }
-export const client = {}, RoomProvider = no, useStorage = no, useMutation = no, useOthers = no, useSelf = no, useUpdateMyPresence = no, useStatus = no, useSyncStatus = no
+export const client = {}, RoomProvider = no, useStorage = no, useMutation = no, useOthers = no, useSelf = no, useUpdateMyPresence = no, useStatus = no, useSyncStatus = no, useBroadcastEvent = no, useEventListener = no

@@ -323,8 +323,15 @@ const VIEWS = {
     const talk = scored(s, s.order, `${s.roundId}:${s.phase}:${s.step}`, s.total > 1 ? `Round ${s.round} of ${s.total}` : '', '🖍️')
     if (s.phase === 'play') {
       const kind = stepKind(s.step)
-      const [emoji, big] = { write: ['✍️', 'Write something silly'], draw: ['🖍️', 'Draw it! No letters!'], guess: ['🤔', "What IS that? Write your guess"] }[kind]
-      return { ...talk, clock: SCRIB_TIMERS[s.settings?.timer]?.[kind] ?? null, stage: waiting(emoji, big, `Step ${s.step + 1} of ${s.steps}`, s.chain ?? [], Object.keys(doneThisStep(s))) }
+      const clock = SCRIB_TIMERS[s.settings?.timer]?.[kind] ?? null
+      // Drawings, but never the words they came from. (Half-done ones arrive as live events: lib/liveInk.js)
+      if (kind === 'draw') {
+        const inks = {}
+        for (const e of pagesAt(s, s.step)) inks[e.by] = e.ink
+        return { ...talk, clock, stage: { kind: 'drawings', step: `Step ${s.step + 1} of ${s.steps}`, inkKey: `${s.roundId}:${s.step}`, list: (s.order ?? []).filter((p) => s.chain.includes(p)).map((name) => ({ name, done: name in inks, ink: inks[name] ?? '' })) } }
+      }
+      const [emoji, big] = { write: ['✍️', 'Write something silly'], guess: ['🤔', "What IS that? Write your guess"] }[kind]
+      return { ...talk, clock, stage: waiting(emoji, big, `Step ${s.step + 1} of ${s.steps}`, s.chain ?? [], Object.keys(doneThisStep(s))) }
     }
     if (s.phase === 'show') {
       const { book, upto } = s.show
@@ -414,5 +421,6 @@ function scored(s, order = [], key, round, emoji, tags = {}, points = null) {
 }
 // "Everyone's doing something secret": who's done, never what they did.
 const waiting = (emoji, big, small, all = [], done = []) => ({ kind: 'wait', emoji, big, small, waiting: all.map((name) => ({ name, done: done.includes(name) })) })
+const pagesAt = (s, step) => s.chain.map((_, b) => s[`e:${b}:${step}`]).filter(Boolean)
 const gainsOf = (pts) => Object.entries(pts ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }))
 const drama = (steps) => steps.map(({ at, title, sub, who, sound }) => ({ at, title, sub, who, sound }))
