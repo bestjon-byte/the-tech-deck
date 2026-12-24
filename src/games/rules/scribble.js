@@ -117,6 +117,22 @@ const shuffle = (a, rnd = Math.random) => {
   return out
 }
 
+// A new passing order that never matches last time's. A plain shuffle isn't
+// enough: with 3 players there are only 2 ways round, so half the time you'd
+// pass to the same person again. We try a bunch and keep the one with the
+// fewest "Sam → Kate" passes repeated, starting the show with someone new.
+export function freshChain(players, last = [], rnd = Math.random) {
+  const passes = (c) => c.map((p, i) => `${p}>${c[(i + 1) % c.length]}`)
+  const old = new Set(passes(last))
+  let best = null, bestScore = Infinity
+  for (let i = 0; i < 200 && bestScore > 0; i++) {
+    const c = shuffle(players, rnd)
+    const score = passes(c).filter((p) => old.has(p)).length * 2 + (c[0] === last[0] ? 1 : 0)
+    if (score < bestScore) { best = c; bestScore = score }
+  }
+  return best
+}
+
 // ── Moves (run inside a useMutation) ─────────────────────────
 
 const PERSIST = ['settings', 'host', 'scores', 'history', 'order', 'total']
@@ -137,7 +153,7 @@ export function setupScribble({ storage, playerIds, options = {}, host }) {
 }
 
 function startRound(storage, keep, round) {
-  const chain = shuffle(keep.order)
+  const chain = freshChain(keep.order, storage.get('scribble')?.get('chain')) // last round's (or last game's) is still there
   storage.set('scribble', new LiveObject({
     ...keep,
     round,

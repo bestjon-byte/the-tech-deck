@@ -328,7 +328,7 @@ const VIEWS = {
       if (kind === 'draw') {
         const inks = {}
         for (const e of pagesAt(s, s.step)) inks[e.by] = e.ink
-        return { ...talk, clock, stage: { kind: 'drawings', step: `Step ${s.step + 1} of ${s.steps}`, inkKey: `${s.roundId}:${s.step}`, list: (s.order ?? []).filter((p) => s.chain.includes(p)).map((name) => ({ name, done: name in inks, ink: inks[name] ?? '' })) } }
+        return { ...talk, clock, stage: { kind: 'drawings', step: `Step ${s.step + 1} of ${s.steps}`, inkKey: `${s.roundId}:${s.step}`, list: s.chain.map((name) => ({ name, done: name in inks, ink: inks[name] ?? '' })) } }
       }
       const [emoji, big] = { write: ['✍️', 'Write something silly'], guess: ['🤔', "What IS that? Write your guess"] }[kind]
       return { ...talk, clock, stage: waiting(emoji, big, `Step ${s.step + 1} of ${s.steps}`, s.chain ?? [], Object.keys(doneThisStep(s))) }
