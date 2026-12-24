@@ -179,7 +179,7 @@ The lobby button, deal picker, game screen, help pop-up and Play Again all pick 
 
 ## 📺 The TV (`/tv`)
 A screen everyone can see. It shows the table, whose turn, scores and reveals, but **never a secret**.
-- **Open** `the-tech-deck.vercel.app/tv` (= `/?tv=ABCD`; `public/tv/index.html` redirects). No typing needed: it jumps into the next game anyone creates (noticeboard), and follows to the newest room if everyone's left for 8s.
+- **Open** `the-tech-deck.vercel.app/tv` (= `/?tv=ABCD`; `vercel.json` sends every unknown address to the app instead of a 404, and `isTvPage.js` accepts /TV, /tv. etc.). No typing needed: it jumps into the next game anyone creates (noticeboard), and follows to the newest room if everyone's left for 8s.
 - It joins the room with presence `{ tv: true }` and **no `playerId`**, so it isn't a player. It never writes to storage and must never use `useInCharge`. Anything on phones that counts `useOthers()` must skip people without a `playerId`.
 - **`src/tv/publicView.js` is the spoiler wall.** It copies the public bits out of storage; `TvApp.jsx` / `TvStage.jsx` draw ONLY that. Never read game storage in those two.
 - **Scores change in storage the moment a reveal STARTS**, while phones are still drumrolling. So a view with a build-up gives `hold` (ms) + `before` (the old scores). If you change reveal timings on the phones, change them there too.
