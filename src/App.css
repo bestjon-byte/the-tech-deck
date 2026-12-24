@@ -4712,3 +4712,192 @@ button.sa-stat:active { background: #ffe680; transform: scale(0.98); }
   .sa-stat { padding: 6px 12px; font-size: 0.88rem; }
   .sa-picked-stat { font-size: 1.4rem; }
 }
+
+/* ─── ✂️ Dodgy Note ───────────────────────────────────────── */
+.dn-board { background: linear-gradient(170deg, #27606b 0%, #143a45 55%, #0a2029 100%); }
+.dn-board .top-bar { background: rgba(6, 26, 33, 0.65); }
+.dn-board .talk-cat { color: #bfeaf0; }
+
+/* Writing: exactly one screen tall. The fridge takes everything that's left. */
+.dn-writing {
+  height: 100dvh;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.dn-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  flex-shrink: 0;
+}
+.dn-prompt { flex: 1; font-size: 1rem; font-weight: 800; line-height: 1.2; text-wrap: balance; }
+.dn-prompt.big { flex: none; font-size: 1.25rem; text-align: center; padding: 4px 6px; }
+.dn-clock {
+  flex-shrink: 0;
+  min-width: 42px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.14);
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.dn-clock.low { background: #ff375f; animation: scribTick 1s ease-in-out infinite; }
+
+.dn-strip {
+  --mag: 32px;
+  width: calc(100% - 12px);
+  height: 88px; /* always the same, so the fridge never jumps (long notes get smaller magnets) */
+  flex-shrink: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 10px;
+  background: #f7f1df;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,0.12);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (min-width: 700px) {
+  .dn-strip { height: 128px; }
+  .dn-prompt { font-size: 1.4rem; }
+}
+.dn-empty { margin: auto; color: #7b745f; font-size: 0.88rem; font-weight: 600; }
+
+.dn-fridge {
+  --mag: 30px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: space-between;
+  gap: 4px;
+  overflow-y: auto;
+  background: linear-gradient(100deg, #cfd8dc 0%, #eef2f3 35%, #d9e0e3 70%, #c3ced3 100%);
+  touch-action: manipulation;
+}
+.dn-fridge .talk-sub { color: #33474f; margin: auto; }
+.dn-mag {
+  flex: 1 0 auto;
+  height: var(--mag);
+  min-width: calc(var(--mag) * 0.9);
+  padding: 0 calc(var(--mag) * 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 3px;
+  background: #fff;
+  color: #14181a;
+  font: 700 calc(var(--mag) * 0.46)/1 Georgia, 'Times New Roman', serif;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 -2px 0 var(--k, #cfd4d6);
+  cursor: pointer;
+}
+.dn-mag:active { transform: scale(0.94); }
+.dn-mag.k-who { --k: #ff9f0a; }
+.dn-mag.k-things { --k: #34a7c1; }
+.dn-mag.k-doing { --k: #e0457b; }
+.dn-mag.k-desc { --k: #4caf50; }
+.dn-mag.used { opacity: 0.22; }
+.dn-strip .dn-mag { flex: 0 0 auto; }
+.dn-strip .dn-mag.snap { margin-left: -5px; padding-left: 2px; border-radius: 0 3px 3px 0; }
+.dn-strip .dn-mag.lifted { opacity: 0.3; }
+.dn-ghost {
+  --mag: 38px;
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  transform: translate(-50%, -115%) rotate(-4deg);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+}
+
+.dn-bar { width: 100%; display: flex; gap: 6px; padding: 6px 8px 0; flex-shrink: 0; }
+.dn-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.16);
+  color: white;
+  font: 700 0.9rem -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dn-btn.go { flex: 1; background: #FF9F0A; }
+.dn-btn:disabled { opacity: 0.45; }
+
+/* The finished note: cut-out letters on grubby paper */
+.dn-paper {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 7px;
+  padding: 18px 12px;
+  border-radius: 3px;
+  background: linear-gradient(160deg, #f8f1dc, #e8dcbc);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+  font-size: 1.15rem;
+}
+.dn-paper.big { font-size: 1.75rem; padding: 34px 14px; gap: 12px 9px; }
+.dn-cut {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.16em 0.34em;
+  line-height: 1.1;
+  color: #111;
+  background: #fff;
+  transform: translateY(var(--drop)) rotate(var(--tilt));
+  box-shadow: 1px 2px 3px rgba(0,0,0,0.35);
+}
+.dn-cut.snap { margin-left: -9px; }
+.dn-cut.c0 { font-family: Impact, 'Arial Narrow', sans-serif; background: #111; color: #fff; text-transform: uppercase; }
+.dn-cut.c1 { font-family: Georgia, serif; font-weight: 700; }
+.dn-cut.c2 { font-family: 'Arial Black', Arial, sans-serif; font-weight: 900; background: #d7263d; color: #fff; }
+.dn-cut.c3 { font-family: 'American Typewriter', 'Courier New', monospace; font-weight: 700; background: #e9e4d4; }
+.dn-cut.c4 { font-family: Didot, 'Times New Roman', serif; font-style: italic; font-weight: 700; background: #ffe45c; }
+.dn-cut.c5 { font-family: 'Helvetica Neue', Arial, sans-serif; font-weight: 800; background: #1d5fa8; color: #fff; text-transform: uppercase; }
+.dn-cut.c6 { font-family: 'Marker Felt', 'Comic Sans MS', cursive; background: #bfe3c0; }
+.dn-cut.c7 { font-family: 'Times New Roman', serif; font-weight: 700; text-transform: uppercase; background: #f5c6d6; }
+.dn-paper.big .dn-cut { animation: dnSlap 0.28s both; animation-delay: calc(var(--i) * 0.09s + 0.15s); }
+@keyframes dnSlap { from { opacity: 0; transform: scale(2) rotate(12deg); } }
+
+.dn-pick {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+}
+.dn-pick:disabled { cursor: default; opacity: 0.6; }
+.dn-pick.on { outline: 4px solid #FF9F0A; outline-offset: 2px; }
+.dn-tag {
+  position: absolute;
+  right: 6px;
+  bottom: -8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #33474f;
+  color: white;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.dn-tag.on { background: #b86a00; }
+.dn-result { width: 100%; }
+.dn-result.best .dn-paper { outline: 4px solid #ffd60a; }
+.dn-by { display: flex; align-items: center; gap: 6px; padding: 8px 4px 0; font-size: 0.9rem; }
+.dn-votes { margin-left: auto; text-align: right; color: rgba(255,255,255,0.8); }

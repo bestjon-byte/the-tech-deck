@@ -64,6 +64,8 @@
 - [x] 🤪 Gobbledygook — everyone says the nonsense words out loud ("Pole Lab Air") until they hear the real phrase (polar bear!) and shouts it. The judge holds to see the answer and taps who got it first. 155 British phrases in 6 categories, 💡 hints, "oops wrong person" fix
 - [x] Gobbledygook: first playtest — phrases FAR too easy. Rewrote all of them (only real words, none of the answer's words) + a checker script
 - [ ] Gobbledygook: playtest the NEW phrases — too hard now? Note any duds
+- [x] ✂️ Dodgy Note — 60 word magnets each on your own fridge, answer the prompt, notes shown in cut-out newspaper letters, read out loud, secret vote. 😇 Innocent and 😏 Innuendo decks
+- [ ] Dodgy Note: playtest! Is 2 minutes right? Enough little words? Which magnets/prompts are duds? (src/games/words/noteWords.js)
 - [ ] More talking games? (Ideas: Spyfall-style locations, Charades / Heads Up with the phone on your forehead, 20 Questions, a co-op "one-word clues, duplicates cancel" game, Herd Mentality-style "think like everyone else")
 
 ## 🔍 Big review (Oct 2026) — fixes

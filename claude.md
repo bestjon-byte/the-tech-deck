@@ -1,6 +1,6 @@
 # The Tech Deck: Project Memory & Persona
 
-A multiplayer card-game app for phones ("cards that can't blow away in the wind") — now with **🗣️ talking games** too (Imposter, Dial It In, Scribble Whispers, Joshage, Gobbledygook).
+A multiplayer card-game app for phones ("cards that can't blow away in the wind") — now with **🗣️ talking games** too (Imposter, Dial It In, Scribble Whispers, Joshage, Gobbledygook, Dodgy Note).
 Players sit together, each on their own iPhone/iPad, and share a room via
 Liveblocks. Live at **https://the-tech-deck.vercel.app**.
 
@@ -61,7 +61,7 @@ src/
     spectateRules.js    ← 👀 who counts as "out" per game (isOut) + isOver
     stakesRules.js      ← 💰 each game's play-for-chips payout rules (STAKES.<gameId>)
     packs/              ← ⚡ Stat Attack card packs: cars.js, planes.js, fish.js, sweets.js (one line per card) + photos-<pack>.json (real photo credits) + index.js (PACK_LIST, parse, showValue, percentile). NEW PACK? Follow docs/stat-attack-packs.md
-    words/              ← talking-game content: imposterWords.js, imposterQuestions.js, dialCards.js, scribblePrompts.js, joshageQuestions.js, gobblePhrases.js (easy to edit — one line each)
+    words/              ← talking-game content: imposterWords.js, imposterQuestions.js, dialCards.js, scribblePrompts.js, joshageQuestions.js, gobblePhrases.js, noteWords.js (easy to edit — one line each)
     ai/                 ← bot brains (bigTwoBot.js, pokerBot.js, blackJackBot.js, statAttackBot.js), e.g. bigTwoBot.js chooseBigTwoMove({ hand, trickType, level… }) → cards or null (pass)
   assets/todo.md        ← Joshua's todo list
 ```
@@ -85,7 +85,7 @@ src/
 
 Every game has "How to play" text in its registry `rules` (ℹ️ in the lobby, **?** in the game's top bar).
 
-## 🗣️ Talking games (5)
+## 🗣️ Talking games (6)
 The lobby has a **🃏 Card games | 🗣️ Talking games** switch (registry `kind: 'talk'`; `KINDS` + `kindOf()` in registry.js). Talking games use no cards: the game is played **out loud round the table**, and each phone only does the secret bits (your word, your vote, your needle) plus scoring and the big reveals. They get a purple board (`.talk-board`), a purple WinnerScreen (`className="talk"`), no 👀 spectator mode (GameHost skips `Spectate`) and no 💰 chip pill (TopBar hides it). Shared pieces: `components/TalkBits.jsx` (`Avatar`, `WaitingFor`, `ScoreChips`).
 
 ### How every talking game is built (keep to this for new ones)
@@ -143,6 +143,15 @@ Our own game in the "sounds-like phrase" genre (Mad Gab / Incohearent / the 2020
 - **Phases:** `play` → `result` → … → `over`. Result shows the answer to everyone; the judge can fix a mis-tap (`changeWinner`, "↩️ Oops — wrong person?"). The NEXT phrase's judge starts it (so they're ready), or the in-charge phone.
 - **Clock** (45/60/90s or none, counted per phone): at 0 the judge can still award; `GRACE` (10s) later the in-charge phone ends it as "nobody" (`award(…, { force: true })`). Away judge → in-charge phone gets "📵 show the answer".
 - **Phrases:** `words/gobblePhrases.js` — 158 `Real phrase|Gobble Dee Gook` lines in 6 categories (Sayings, Films/TV/games, Songs, Very British, Christmas, Animals) + Mixed. **v1 was far too easy** (first playtest, Dec 2026: everyone got them instantly — half the words were the answer's own words or giveaway sound-bits like "Kris Muss"). v2 rules: ONLY real words, NONE of the answer's words or look-alikes, wrong word breaks ("Kip Carmen Kerry Yon" = keep calm and carry on), British accent. **`scripts/gobble-check.py`** checks every line (CMU pronouncing dictionary made roughly non-rhotic: sound distance, real words, answer-word / look-alike / spelling-overlap flags; setup at its top). v1 scored 118/155 flagged, v2 3/158 (borderline, kept on purpose). Sim test also checks no hint gives the answer away. Still not proven at a table — if v2 is too HARD now, the judge's 💡 hint is the release valve.
+
+### ✂️ Dodgy Note (3–10 players) — `rules/dodgyNote.js`, `boards/NoteBoard.jsx`, storage `note`
+Our own game in the "sentence out of word magnets" genre (Ransom Notes family — own name, words and look).
+- Everyone gets the same prompt and their own 60 magnets (`tray:Name`), builds a note of up to `MAX_WORDS` (14). Notes are shown one at a time with NO names, a reader (round the table) says each out loud, then everyone votes (not for their own). 1 vote = 1 point. No judge, so nobody sits out.
+- **Two decks** (lobby, 😇 `innocent` is the default): **`innuendo` GOLDEN RULE — every word and prompt must be 100% innocent on its own** (moist, plunger, marrow); the rudeness only happens in people's heads. Never add explicit words, and no kids/school stuff in that deck: this is Joshua's app.
+- **Trays:** the slot number decides the kind of word (`LAYOUT`: 6 who, 14 things, 10 doing, 8 describing, 16 core little words everyone ALWAYS gets, 6 extra little words). Used magnets are replaced by the same kind in the same place next round (`refill`), or not at all in "Gone for good" (`words: 'shrink'`). One swap of all juicy words per game (`swap:Name`). Endings start with `-` and snap on; `noteText` spells it out.
+- **Layout:** the writing screen is exactly one screen tall; `useFit` makes the magnets as big as will fit, so all 60 are always visible (28px tall on an iPhone SE, 36px on a normal iPhone, 72px on iPad). Used magnets fade but keep their place. Tap to add/remove, drag in the strip to reorder. The draft is kept in sessionStorage so a page reload doesn't lose it.
+- **Clock** 75s / 2 min / none: at 0 your phone hands in your draft; `GRACE` (5s) later the host's phone moves on.
+- Checked with 2,000 simulated games (no duplicate magnets, no votes for yourself, votes = points, double taps harmless).
 
 ## ➕ How to add a new game
 1. **Board:** `src/games/boards/MyGameBoard.jsx`, built from shared components (`Hand`, `CardFace`, `TopBar`, `TurnBanner`, `ActionMessage`, `Opponent`, `WinnerScreen`) and hooks (`useTurns` + `advanceTurn` if turn-based).

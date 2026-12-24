@@ -149,6 +149,7 @@ function App() {
           scribble: new LiveObject({}), // 🖍️ Scribble Whispers (games/rules/scribble.js) — replaced every round
           joshage: new LiveObject({}), // 🤥 Joshage (games/rules/joshage.js) — replaced every question
           gobble: new LiveObject({}), // 🤪 Gobbledygook (games/rules/gobbledygook.js) — replaced every phrase
+          note: new LiveObject({}), // ✂️ Dodgy Note (games/rules/dodgyNote.js) — replaced every round
           gameOptions: null, // the host's lobby settings for this game (talking games), reused by Play Again
           watch: new LiveObject({}), // 👀 spectator requests (engine/spectate.js)
           stakes: new LiveObject({ unit: 0, id: '', result: null }), // 💰 playing for chips (engine/stakes.js)
