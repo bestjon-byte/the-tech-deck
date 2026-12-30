@@ -1,0 +1,8 @@
+/* 🧘 Calm mode (✨ button in the top bar): nothing moves, flashes or shakes.
+   Effects still show their words and cards, they just appear and disappear. */
+html.calm *, html.calm *::before, html.calm *::after {
+  animation: none !important;
+  transition: none !important;
+}
+html.calm .fx-dim { opacity: 0.6; }
+html.calm .burn-fx.calm { background: rgba(40,10,0,0.55); }

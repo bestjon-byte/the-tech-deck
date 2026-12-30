@@ -15,7 +15,7 @@ import {
 // ── 🤪 Gobbledygook board ───────────────────────────────────
 // Everyone reads the nonsense words out loud until they hear the real phrase
 // and shout it. Only the judge's phone has the answer (hold to see); they tap
-// whoever shouted it first. Rules + storage: games/rules/gobbledygook.js.
+// whoever shouted it first. Rules + storage: rules.js.
 // Clocks are counted on each phone from when IT saw the phrase (no clock sync).
 
 const GRACE = 10 // seconds after time's up before the in-charge phone says "nobody"

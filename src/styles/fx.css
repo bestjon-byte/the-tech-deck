@@ -1,0 +1,340 @@
+/* ── ✨ FX layer ─────────────────────────────────────────── */
+.fx-layer, .fx {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* never blocks a tap — keep playing! */
+  z-index: 8000;
+}
+.fx { overflow: hidden; }
+
+.fx-dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.25), rgba(0,0,0,0.6));
+  animation: fxDim 1.9s ease forwards;
+}
+.fx-dim.soft { background: rgba(0,0,0,0.35); animation-duration: 3.6s; }
+@keyframes fxDim {
+  0% { opacity: 0; }
+  10%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.fx-slam.big .fx-dim { animation-duration: 2.6s; }
+
+/* Spinning comic-book rays behind the title */
+.fx-burst {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 760px;
+  height: 760px;
+  margin: -380px 0 0 -380px;
+  background: repeating-conic-gradient(var(--burst, rgba(255,214,10,0.35)) 0deg 10deg, transparent 10deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, black 0%, black 30%, transparent 65%);
+  mask-image: radial-gradient(circle, black 0%, black 30%, transparent 65%);
+  animation: burstSpin 1.9s linear forwards;
+}
+@keyframes burstSpin {
+  0% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  15% { opacity: 1; transform: scale(1) rotate(20deg); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.15) rotate(90deg); }
+}
+
+.fx-slam-box {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 45%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  animation: slamOut 1.9s ease forwards;
+}
+.fx-slam.big .fx-slam-box { animation-duration: 2.6s; }
+@keyframes slamOut {
+  0%, 82% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-50%) scale(0.9); }
+}
+.fx-emoji {
+  font-size: 64px;
+  line-height: 1;
+  color: white;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+  animation: fxPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.fx-emoji.red { color: #ff4d4d; }
+.fx-title {
+  font-size: 58px;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: var(--title, #FFD60A);
+  -webkit-text-stroke: 2px rgba(0,0,0,0.55);
+  text-shadow: 0 5px 0 var(--title-shadow, #8a5a00), 0 0 30px var(--title-glow, rgba(255,214,10,0.7));
+  animation: fxSlam 0.5s cubic-bezier(0.2, 1.8, 0.5, 1) 0.05s both;
+  max-width: 100%;
+  overflow-wrap: break-word; /* only split a word that can't fit on its own line */
+}
+.fx-slam.big .fx-title { font-size: min(96px, 15vw); } /* "MIRACLE!" fits on a phone */
+@keyframes fxSlam {
+  from { opacity: 0; transform: scale(3) rotate(-10deg); }
+  to   { opacity: 1; transform: scale(1) rotate(-4deg); }
+}
+@keyframes fxPop {
+  from { opacity: 0; transform: translateY(18px) scale(0.5); }
+}
+.fx-sub {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.55);
+  color: white;
+  font-size: 17px;
+  font-weight: 800;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  animation: fxPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
+}
+.fx-cards {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0;
+}
+.fx-card {
+  --spread: calc(var(--i) - (var(--n) - 1) / 2);
+  margin: 0 -10px;
+  transform: rotate(calc(var(--spread) * 8deg)) translateY(calc(var(--spread) * var(--spread) * 3px));
+  animation: fxCardIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(0.15s + var(--i) * 0.07s);
+}
+.fx-card .card { box-shadow: 0 0 0 2px var(--title, #FFD60A), 0 0 24px var(--title-glow, rgba(255,214,10,0.7)); }
+@keyframes fxCardIn {
+  from { opacity: 0; transform: translateY(80px) scale(0.4) rotate(0deg); }
+}
+
+/* Colour moods */
+.tone-gold     { --title: #FFD60A; --title-shadow: #8a5a00; --title-glow: rgba(255,214,10,0.7); --burst: rgba(255,214,10,0.32); }
+.tone-red      { --title: #ff4d6d; --title-shadow: #6b0018; --title-glow: rgba(255,55,95,0.7);  --burst: rgba(255,55,95,0.3); }
+.tone-green    { --title: #4ade80; --title-shadow: #0b5a26; --title-glow: rgba(48,209,88,0.7);  --burst: rgba(48,209,88,0.3); }
+.tone-blue     { --title: #64D2FF; --title-shadow: #00406b; --title-glow: rgba(10,132,255,0.7); --burst: rgba(100,210,255,0.3); }
+.tone-purple   { --title: #d59cff; --title-shadow: #4a1070; --title-glow: rgba(191,90,242,0.7); --burst: rgba(191,90,242,0.3); }
+.tone-brown    { --title: #f2b179; --title-shadow: #5a2d0c; --title-glow: rgba(200,110,40,0.6); --burst: rgba(200,110,40,0.3); }
+.tone-fire     { --title: #ffb21e; --title-shadow: #7a1500; --title-glow: rgba(255,77,0,0.8);   --burst: rgba(255,90,0,0.35); }
+.tone-electric { --title: #fff36b; --title-shadow: #3d3dbf; --title-glow: rgba(120,140,255,0.9); --burst: rgba(160,170,255,0.35); }
+.tone-snap     { --title: #fff;    --title-shadow: #c4153b; --title-glow: rgba(255,55,95,0.9);  --burst: rgba(255,214,10,0.55); }
+.tone-rainbow  { --title: #fff;    --title-shadow: #7a2bbf; --title-glow: rgba(255,255,255,0.7); }
+.tone-rainbow .fx-burst {
+  background: repeating-conic-gradient(#ff375f88 0deg 10deg, #ff9f0a88 10deg 20deg, #ffd60a88 20deg 30deg, #30d15888 30deg 40deg, #0a84ff88 40deg 50deg, #bf5af288 50deg 60deg);
+}
+.tone-rainbow .fx-emoji { animation: fxPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both, suitSpin 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes suitSpin { from { transform: rotateY(0deg) scale(0.4); } to { transform: rotateY(1080deg) scale(1); } }
+.tone-electric .fx-dim { animation: fxDim 1.9s ease forwards, zapFlash 0.12s steps(2) 4; }
+@keyframes zapFlash { 50% { background: rgba(200,210,255,0.55); } }
+
+/* SNAP! — a white flash, then the starburst */
+.tone-snap .fx-dim { animation: fxDim 2.6s ease forwards, snapFlash 0.35s ease-out; }
+@keyframes snapFlash { 0% { background: rgba(255,255,255,0.95); } 100% { background: rgba(0,0,0,0.5); } }
+.tone-snap .fx-burst { animation-duration: 2.6s; }
+.tone-snap .fx-title { -webkit-text-stroke: 3px #8a0d29; }
+
+/* Cards flying from one player to another */
+.fly-card {
+  position: fixed;
+  margin: -32px 0 0 -22px;
+  opacity: 0;
+  animation: flyCard 0.75s cubic-bezier(0.45, 0, 0.25, 1) forwards;
+}
+@keyframes flyCard {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.6) rotate(0deg); }
+  12%  { opacity: 1; transform: translate(calc(var(--dx) * 0.08), calc(var(--dy) * 0.08 - 26px)) scale(1.15) rotate(calc(var(--rot) / 2)); }
+  85%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.8) rotate(var(--rot)); }
+}
+
+/* Speech bubble over a seat */
+.fx-bubble {
+  position: fixed;
+  transform: translate(-50%, calc(-100% - 22px));
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: white;
+  color: #0f172a;
+  font-size: 0.95rem;
+  font-weight: 800;
+  white-space: nowrap;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  animation: bubbleLife 1.9s ease forwards;
+}
+.fx-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  margin-left: -8px;
+  border: 8px solid transparent;
+  border-bottom: 0;
+  border-top-color: white;
+}
+.fx-bubble.below { transform: translate(-50%, 34px); }
+.fx-bubble.below::after { bottom: auto; top: -7px; border-top: 0; border-bottom: 8px solid white; border-top-color: transparent; }
+@keyframes bubbleLife {
+  0% { opacity: 0; scale: 0.4; }
+  12% { opacity: 1; scale: 1.08; }
+  20% { scale: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -10px; }
+}
+
+/* 🎣 Go Fish: "Got any 7s?" */
+.ask-bubble {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: min(320px, calc(100vw - 40px));
+  transform: translate(-50%, -50%);
+  padding: 18px 18px 22px;
+  border-radius: 26px;
+  background: white;
+  color: #0f172a;
+  text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+  animation: askIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both, askOut 0.4s ease 3.15s forwards;
+}
+.ask-bubble::after {
+  content: '';
+  position: absolute;
+  left: 34px;
+  bottom: -16px;
+  border: 16px solid transparent;
+  border-bottom: 0;
+  border-left-width: 6px;
+  border-top-color: white;
+}
+@keyframes askIn { from { opacity: 0; transform: translate(-50%, -30%) scale(0.5); } }
+@keyframes askOut { to { opacity: 0; transform: translate(-50%, -60%) scale(0.9); } }
+.ask-who { font-size: 0.95rem; color: #475569; font-weight: 600; }
+.ask-who b { color: #0f172a; }
+.ask-q { margin-top: 4px; font-size: 1.9rem; font-weight: 900; letter-spacing: -0.02em; }
+.ask-rank {
+  display: inline-block;
+  min-width: 52px;
+  padding: 2px 10px;
+  margin: 0 2px;
+  border-radius: 10px;
+  background: #FF9F0A;
+  color: white;
+  transform: rotate(-4deg);
+  animation: rankWobble 0.5s ease-in-out 0.3s 2;
+}
+@keyframes rankWobble { 50% { transform: rotate(5deg) scale(1.15); } }
+.ask-stamp {
+  margin: 12px auto 0;
+  display: table;
+  padding: 6px 14px;
+  border: 4px solid currentColor;
+  border-radius: 12px;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  transform: rotate(-6deg);
+  animation: stampIn 0.35s cubic-bezier(0.2, 1.8, 0.5, 1) 1.05s both;
+}
+.stamp-yes { color: #16a34a; background: rgba(48,209,88,0.12); }
+.stamp-no { color: #0A84FF; background: rgba(10,132,255,0.1); }
+.stamp-lucky {
+  color: #d97706;
+  background: rgba(255,214,10,0.18);
+  font-size: 1.1rem;
+  transform: rotate(4deg);
+  animation-delay: 1.85s;
+}
+@keyframes stampIn {
+  from { opacity: 0; transform: scale(2.6) rotate(-14deg); }
+  to   { opacity: 1; }
+}
+.fish-water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26%;
+  background:
+    radial-gradient(ellipse 30px 10px at 20% 8%, rgba(255,255,255,0.4), transparent),
+    linear-gradient(to bottom, rgba(10,132,255,0) 0%, rgba(10,132,255,0.55) 25%, rgba(0,60,140,0.85) 100%);
+  animation: waterRise 3.6s ease forwards;
+}
+@keyframes waterRise {
+  0% { transform: translateY(100%); }
+  30%, 80% { transform: translateY(0); }
+  100% { transform: translateY(100%); }
+}
+.fish-swim {
+  position: absolute;
+  top: 35%;
+  left: -60px;
+  font-size: 44px;
+  animation: fishSwim 2.6s ease-in-out 0.9s forwards;
+}
+.fish-swim.two { top: 62%; font-size: 30px; animation-delay: 1.3s; animation-duration: 2.2s; }
+@keyframes fishSwim {
+  0%   { transform: translate(0, 0) scaleX(-1); }
+  50%  { transform: translate(55vw, -18px) scaleX(-1); }
+  100% { transform: translate(115vw, 6px) scaleX(-1); }
+}
+.ask-book {
+  position: absolute;
+  left: 50%;
+  top: 70%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #FFD60A, #FF9F0A);
+  color: #3b2300;
+  font-size: 1.2rem;
+  font-weight: 900;
+  white-space: nowrap;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  box-shadow: 0 0 0 4px rgba(255,255,255,0.6), 0 0 40px rgba(255,214,10,0.8);
+  animation: bookIn 0.5s cubic-bezier(0.2, 1.8, 0.5, 1) 2.2s both;
+}
+@keyframes bookIn { from { opacity: 0; transform: translateX(-50%) scale(3) rotate(-10deg); } }
+
+/* 🎉 Confetti / emoji rain */
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.confetti-bit, .confetti-emoji {
+  position: absolute;
+  top: -40px;
+  animation-name: confettiFall;
+  animation-timing-function: cubic-bezier(0.3, 0.4, 0.6, 1);
+  animation-fill-mode: both;
+}
+.confetti-bit { border-radius: 2px; }
+.confetti-emoji { font-size: 30px; }
+.confetti.loop .confetti-bit, .confetti.loop .confetti-emoji { animation-iteration-count: infinite; }
+@keyframes confettiFall {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to   { transform: translate(var(--drift), calc(100vh + 80px)) rotate(var(--spin)); }
+}
+
+/* Table shake for big moments */
+body.fx-shake .game-board {
+  animation: burnShake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.fx-shake .game-board, .fx-burst, .confetti, .winner-rays, .opponent.is-turn, .pick-card { animation: none; }
+  .confetti { display: none; }
+}
+.fx-ask .ask-bubble { z-index: 8001; } /* the question stays on top of flying cards */

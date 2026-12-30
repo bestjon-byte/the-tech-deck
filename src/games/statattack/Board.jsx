@@ -19,7 +19,7 @@ import { pickStat, finishRound, pileOf, suddenDeath } from './rules'
 // ── ⚡ Stat Attack board ────────────────────────────────────
 // You only ever see YOUR top card. On your go, tap a stat; everyone's top
 // card flips over and the best one wins the lot. Rules + storage:
-// games/rules/statAttack.js. Packs: games/packs/.
+// rules.js. Packs: packs/.
 
 const REVEAL_MS = 6500 // how long the result stays up before the next round starts by itself
 const FLIP_GAP = 0.45 // seconds between each card turning over (matches the CSS)

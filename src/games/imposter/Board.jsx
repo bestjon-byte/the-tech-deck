@@ -16,7 +16,7 @@ import {
 // ── 🕵️ Imposter board ───────────────────────────────────────
 // A TALKING game: the phone only does the secret bits (your word, your vote,
 // the Imposter's last-chance guess) and keeps score. All the fun happens out
-// loud round the table. Rules + storage: games/rules/imposter.js.
+// loud round the table. Rules + storage: rules.js.
 //
 // The host's phone (or, if it's gone, the next online player's — useInCharge)
 // does the automatic moves and gets the "skip" / "next round" buttons, so one

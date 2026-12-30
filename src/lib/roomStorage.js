@@ -26,13 +26,13 @@ export const newRoomStorage = (host = null) => ({
   bigTwo: new LiveObject({}),
   poker: new LiveObject({}),
   blackJack: new LiveObject({}),
-  statAttack: new LiveObject({}), // ⚡ Stat Attack (games/rules/statAttack.js) — piles + the round
-  imposter: new LiveObject({}), // 🕵️ Imposter (games/rules/imposter.js) — replaced every round
-  dial: new LiveObject({}), // 🎯 Dial It In (games/rules/dialItIn.js) — replaced every round
-  scribble: new LiveObject({}), // 🖍️ Scribble Whispers (games/rules/scribble.js) — replaced every round
-  joshage: new LiveObject({}), // 🤥 Joshage (games/rules/joshage.js) — replaced every question
-  gobble: new LiveObject({}), // 🤪 Gobbledygook (games/rules/gobbledygook.js) — replaced every phrase
-  note: new LiveObject({}), // ✂️ Dodgy Note (games/rules/dodgyNote.js) — replaced every round
+  statAttack: new LiveObject({}), // ⚡ Stat Attack (games/statattack/rules.js) — piles + the round
+  imposter: new LiveObject({}), // 🕵️ Imposter (games/imposter/rules.js) — replaced every round
+  dial: new LiveObject({}), // 🎯 Dial It In (games/dial/rules.js) — replaced every round
+  scribble: new LiveObject({}), // 🖍️ Scribble Whispers (games/scribble/rules.js) — replaced every round
+  joshage: new LiveObject({}), // 🤥 Joshage (games/joshage/rules.js) — replaced every question
+  gobble: new LiveObject({}), // 🤪 Gobbledygook (games/gobble/rules.js) — replaced every phrase
+  note: new LiveObject({}), // ✂️ Dodgy Note (games/note/rules.js) — replaced every round
   gameOptions: null, // the host's lobby settings for this game (talking games), reused by Play Again
   watch: new LiveObject({}), // 👀 spectator requests (engine/spectate.js)
   stakes: new LiveObject({ unit: 0, id: '', result: null }), // 💰 playing for chips (engine/stakes.js)

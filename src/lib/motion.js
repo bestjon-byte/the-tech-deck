@@ -6,7 +6,7 @@ import { load, save } from './store'
 // "Calm mode" turns them off on THIS phone only (saved on the phone, like mute):
 //   isCalm() / setCalm(true) — the ✨ button in the top bar
 //   useCalm()                — re-render when it changes
-// It puts a `calm` class on <html>, and App.css stops every animation under it.
+// It puts a `calm` class on <html>, and styles/calm.css stops every animation under it.
 // Starts calm if the phone's own "Reduce Motion" setting is on.
 
 const CALM_KEY = 'tech-deck-calm'

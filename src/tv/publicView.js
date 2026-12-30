@@ -10,8 +10,8 @@
 // on their OWN phone right now. "How many cards" is fine, "which cards" isn't.
 // "Sam has voted" is fine, "who for" isn't, until the reveal.
 //
-// scripts/tv-spoiler-check.mjs plays every game, scrambles every secret and
-// checks the view doesn't change by a single letter. Run it after any edit here.
+// tests/rules/tv-spoilers.test.js plays every game, scrambles every secret and
+// checks the view doesn't change by a single letter. Run it (npm test) after any edit here.
 //
 // A view: {
 //   key    — changes with each round + phase (starts clocks and reveals)
@@ -27,6 +27,8 @@
 //   over   — { title, emoji, rows } when the game's finished
 // }
 import { getGame, kindOf } from '../games/registry'
+import { keysOf } from '../engine/talk'
+import { plural } from '../lib/text'
 import { nCards, rankOf, suitOf, VALUES } from '../lib/cards'
 import { effectiveTop as shedTop } from '../games/shithead/rules'
 import { describeCombo } from '../games/bigtwo/rules'
@@ -48,11 +50,9 @@ import { readerOf } from '../games/note/rules'
 const card = (c) => ({ id: c.id, label: c.label, red: c.red })
 const cards = (list) => (list ?? []).map(card)
 const names = (list) => list.join(' & ')
-// { name: value } for keys like 'vote:Sam' — and just WHO has one.
-const keysOf = (o, prefix) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]))
+// Just WHO has a key like 'vote:Sam', never what's in it.
 const whoHas = (o, prefix) => Object.keys(keysOf(o, prefix))
 const byScore = (scores) => Object.keys(scores ?? {}).sort((a, b) => scores[b] - scores[a])
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export const DRAMA_JO = { pickers: 700, stamp: 2100, lie: 3900, truth: 5200 } // same beats as the phones
 export const FLIP_MS = 450

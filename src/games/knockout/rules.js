@@ -254,11 +254,11 @@ export function holdCard(storage, { id }) {
   }
 }
 
-// Completed tricks linger for a beat so everyone can see them, then the trick
-// winner's client clears the table (one client only, so it happens once).
 // Which trick this is, so a phone with old news can't clear the next one by mistake.
 export const trickId = (whist) => `${whist?.round}:${Object.values(whist?.tricksWon ?? {}).reduce((a, b) => a + b, 0)}`
 
+// Completed tricks linger for a beat so everyone can see them, then the trick
+// winner's client clears the table (one client only, so it happens once).
 export function resolveTrick(storage, id) {
   const w = storage.get('whist')
   const winner = w.get('trickWinner')

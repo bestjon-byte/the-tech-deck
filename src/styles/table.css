@@ -1,0 +1,596 @@
+/* ─── Game Board ──────────────────────────────────────────── */
+.game-board {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 28%, #2d7a50 0%, #1a5c38 42%, #082a17 100%);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  padding-top: calc(56px + env(safe-area-inset-top, 0px));
+  overflow: hidden;
+  overflow: clip; /* like hidden, but lets the hand stick to the bottom */
+}
+
+/* ─── Top Bar ─────────────────────────────────────────────── */
+.top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(56px + env(safe-area-inset-top, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: env(safe-area-inset-top, 0px) 16px 0;
+  background: rgba(4, 20, 10, 0.55);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  z-index: 100;
+}
+
+.leave-btn {
+  padding: 8px 14px;
+  min-height: 36px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.09);
+  color: rgba(255,255,255,0.88);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.leave-btn:hover {
+  background: rgba(255,255,255,0.16);
+  transform: scale(1.03);
+}
+
+.leave-btn.confirm {
+  background: #FF375F;
+  border-color: #FF375F;
+  color: white;
+  animation: msgIn 0.2s ease;
+}
+
+.game-code {
+  flex-shrink: 0;
+  padding: 7px 10px;
+  background: rgba(255,159,10,0.16);
+  border: 1px solid rgba(255,159,10,0.5);
+  color: #FFB340;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  text-transform: uppercase;
+}
+
+/* ─── Table Layout ────────────────────────────────────────── */
+.table-top {
+  width: 100%;
+  max-width: 560px;
+  padding: 10px 12px 0;
+  flex-shrink: 0;
+}
+
+.table-center {
+  flex: 1;
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 14px 16px 10px;
+}
+
+/* ─── Opponents: one "seat" each, in a row across the top ─── */
+.opponents {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.opponent {
+  --seat: hsl(var(--hue, 140) 70% 55%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 92px;
+  max-width: 132px;
+  padding: 7px 10px 8px;
+  border-radius: 14px;
+  background: rgba(0,0,0,0.2);
+  border: 1.5px solid rgba(255,255,255,0.07);
+  transition: opacity 0.3s, border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+}
+
+/* Their phone isn't connected right now — fade them out */
+.opponent.away { opacity: 0.45; }
+
+/* It's their turn — the seat glows in their colour */
+.opponent.is-turn {
+  border-color: var(--seat);
+  background: hsl(var(--hue, 140) 60% 30% / 0.35);
+  animation: seatGlow 1.6s ease-in-out infinite;
+}
+@keyframes seatGlow {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--hue, 140) 80% 60% / 0.45), 0 0 14px hsl(var(--hue, 140) 80% 60% / 0.25); }
+  50%      { box-shadow: 0 0 0 5px hsl(var(--hue, 140) 80% 60% / 0), 0 0 22px hsl(var(--hue, 140) 80% 60% / 0.5); }
+}
+
+/* Tappable seats (Go Fish: tap who to ask) */
+.opponent.tappable { cursor: pointer; border-style: dashed; border-color: rgba(255,255,255,0.28); }
+.opponent.tappable:active { transform: scale(0.95); }
+.opponent.selected {
+  border-style: solid;
+  border-color: #0A84FF;
+  background: rgba(10,132,255,0.28);
+  box-shadow: 0 0 0 3px rgba(10,132,255,0.3), 0 6px 18px rgba(10,132,255,0.35);
+  transform: translateY(-2px);
+}
+
+.seat-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.seat-avatar {
+  position: relative;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: hsl(var(--hue, 140) 65% 45%);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,0.2);
+}
+
+.online-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid #0d3a22;
+  background: rgba(255,255,255,0.4);
+}
+.online-dot.on {
+  background: #30D158;
+}
+
+/* ─── Connection banner (only shows when YOUR signal is struggling) ─── */
+.connection-banner {
+  position: fixed;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  z-index: 150;
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  color: white;
+  animation: msgIn 0.25s ease;
+}
+.connection-banner.offline { background: rgba(220, 38, 38, 0.92); }
+.connection-banner.sending { background: rgba(255, 159, 10, 0.92); }
+
+.opponent-name {
+  color: rgba(255,255,255,0.9);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.opponent-count {
+  color: rgba(255,255,255,0.5);
+  font-size: 0.66rem;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.seat-extra {
+  margin-top: 3px;
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.opponent-cards {
+  display: flex;
+  align-items: center;
+}
+
+.opponent-cards .card-back {
+  width: 20px;
+  height: 29px;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 2px rgba(255,255,255,0.07),
+    0 1px 3px rgba(0,0,0,0.4);
+}
+
+.opponent-cards .card-back + .card-back {
+  margin-left: -12px;
+}
+
+/* ─── Piles Area ──────────────────────────────────────────── */
+.piles-area {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.pile-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pile-label {
+  color: rgba(255,255,255,0.32);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+
+/* ─── Action Buttons ──────────────────────────────────────── */
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  padding: 9px 22px;
+  border: none;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.action-btn:hover {
+  opacity: 0.84;
+  transform: scale(1.06);
+}
+
+.action-btn:active {
+  transform: scale(0.95);
+  opacity: 1;
+}
+
+.undo-btn    { background: #5E5CE6; color: white; }
+.shuffle-btn { background: #FF9F0A; color: white; }
+.sort-btn    {
+  background: rgba(255,255,255,0.11);
+  color: rgba(255,255,255,0.85);
+  border: 1px solid rgba(255,255,255,0.14);
+}
+.sort-btn.on {
+  background: rgba(255,255,255,0.92);
+  color: #0f172a;
+  border-color: white;
+}
+/* Sort: [1 2 3] [♠♥♣♦] — tap one to sort, tap it again to un-sort.
+   Never wraps or shrinks: the lit pill is the same size as the unlit one, so
+   tapping it can't make the hand jump. */
+.sort-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.sort-group .sort-btn {
+  white-space: nowrap;
+  padding: 0 12px;
+  min-height: 36px;
+  min-width: 54px;
+}
+.sort-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.6);
+}
+.sort-red { color: #ff6b6b; }
+.sort-btn.on .sort-red { color: #dc2626; }
+
+/* ─── Player Hand ─────────────────────────────────────────── */
+/* Your hand sits at the bottom of the screen. It's "sticky" rather than fixed,
+   so the table above can never slide underneath it and hide cards. */
+.hand {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  /* solid behind the Sort row too, so table bits scrolling under it never
+     tangle with the buttons — only the very top edge fades */
+  background: linear-gradient(to top, rgba(6,28,15,0.95) calc(100% - 14px), rgba(6,28,15,0));
+}
+
+.hand-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+  padding: 0 14px 4px;
+}
+
+.hand-scroll {
+  width: 100%;
+  display: flex;
+  overflow-x: auto;
+  padding: 22px 20px 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.hand-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* margin: auto centres a small hand, but unlike justify-content: center it
+   never pushes a big hand off the left edge where you can't scroll to it */
+.hand-inner {
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+  margin: 0 auto;
+}
+
+.hand-inner .card {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, z-index 0s;
+}
+
+.hand-inner .card + .card {
+  margin-left: -26px;
+}
+/* Lifted (glowing / picked) cards keep their place in the fan, so they never
+   cover the number in the corner of the card to their right. */
+.hand-inner .card.card-highlight,
+.hand-inner .card.card-picked { z-index: 1 !important; }
+
+/* Only lift on hover for devices with a real pointer — on touchscreens a tap
+   would otherwise leave the card "stuck" up until you tapped elsewhere. */
+@media (hover: hover) {
+  .hand-inner .card:hover {
+    transform: translateY(-34px) scale(1.1);
+    z-index: 30;
+    box-shadow:
+      0 18px 36px rgba(0,0,0,0.55),
+      0 4px 12px rgba(0,0,0,0.3),
+      inset 0 0 0 1px rgba(0,0,0,0.07);
+  }
+}
+
+/* ─── Turn Banner ─────────────────────────────────────────── */
+.turn-banner {
+  width: 100%;
+  text-align: center;
+  padding: 10px 16px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  letter-spacing: -0.01em;
+  flex-shrink: 0;
+}
+
+.turn-text {
+  display: inline-block;
+  animation: turnPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes turnPop {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.turn-banner.my-turn {
+  background: linear-gradient(90deg, rgba(48,209,88,0.08), rgba(48,209,88,0.24), rgba(48,209,88,0.08));
+  background-size: 200% 100%;
+  color: #4ade80;
+  border-bottom: 1px solid rgba(48,209,88,0.3);
+  text-shadow: 0 0 12px rgba(48,209,88,0.5);
+  animation: myTurnShine 2.4s linear infinite;
+}
+@keyframes myTurnShine {
+  from { background-position: 200% 0; }
+  to   { background-position: 0 0; }
+}
+
+.turn-banner.their-turn {
+  background: rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.38);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+/* ─── Action Message ──────────────────────────────────────── */
+/* The slot always keeps its space, so the table doesn't jump when a message comes and goes */
+.action-msg-slot {
+  width: 100%;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px 0;
+  flex-shrink: 0;
+}
+
+.action-msg {
+  max-width: 100%;
+  padding: 5px 14px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: rgba(255,255,255,0.88);
+  background: rgba(0,0,0,0.28);
+  border: 1px solid rgba(255,255,255,0.08);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  animation: msgIn 0.25s ease, msgFade 0.6s ease 2.9s forwards;
+}
+@keyframes msgFade { to { opacity: 0.55; } }
+
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Waiting UI ──────────────────────────────────────────── */
+.waiting-ui {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px;
+}
+
+.waiting-text {
+  color: rgba(255,255,255,0.45);
+  font-size: 0.95rem;
+  font-weight: 500;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+
+/* ─── Hand Hint ───────────────────────────────────────────── */
+.hand-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+  text-wrap: balance; /* if it must wrap, wrap it evenly — no lonely ▶ */
+  color: rgba(255,255,255,0.6);
+  font-size: 0.7rem;
+  font-weight: 500;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  letter-spacing: 0.04em;
+}
+
+/* ─── New games: shared bits ──────────────────────────────── */
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.help-btn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.1);
+  color: white;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s, transform 0.12s;
+}
+/* ⏸️ (drawn, because the emoji is a blue square on iPhones) */
+.pause-btn { gap: 4px; }
+.pause-btn span { width: 4px; height: 14px; border-radius: 2px; background: white; }
+.pause-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 8500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  overflow: auto;
+  text-align: center;
+  color: white;
+  background: rgba(8, 6, 20, 0.96);
+}
+.pause-screen h2 { margin: 0; font-size: 2rem; color: white; }
+.pause-icon { font-size: 3.6rem; }
+.pause-screen .big-btn { width: 100%; max-width: 320px; }
+.danger-btn { background: #ff375f; color: white; }
+.call-tv { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
+.call-tv-btn { min-height: 44px; padding: 8px 18px; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; background: rgba(255,255,255,0.1); color: white; font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.call-tv-btn:disabled { opacity: 0.6; }
+.help-btn:hover { background: rgba(255,255,255,0.22); transform: scale(1.08); }
+
+/* Auto-pass countdown */
+.autopass {
+  position: relative;
+  overflow: hidden;
+  padding: 10px 18px 12px;
+  border-radius: 14px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.9);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  text-align: center;
+  animation: msgIn 0.25s ease;
+}
+.autopass-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: #FF9F0A;
+  transform-origin: left;
+  animation-name: autopassBar;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes autopassBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }

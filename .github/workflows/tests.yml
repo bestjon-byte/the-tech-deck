@@ -1,0 +1,30 @@
+# Every push: lint, the rules, the build, and the pretend phones.
+name: Tests
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+  phones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: oven-sh/setup-bun@v2 # Liveblocks' local server runs on it
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:phones

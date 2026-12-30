@@ -1,0 +1,19 @@
+/* ─── Old Maid: pick a hidden card ────────────────────────── */
+.pick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-width: 340px;
+}
+.pick-card { cursor: pointer; transition: transform 0.14s; animation: pickWiggle 2.4s ease-in-out infinite; }
+.pick-row .pick-card:nth-child(3n+1) { animation-delay: -0.8s; }
+.pick-row .pick-card:nth-child(3n+2) { animation-delay: -1.6s; }
+.pick-card:active { transform: translateY(-10px) scale(1.12); }
+@keyframes pickWiggle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-3px) rotate(1.5deg); }
+}
+@media (hover: hover) {
+  .pick-card:hover { transform: translateY(-8px) scale(1.05); }
+}

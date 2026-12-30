@@ -16,7 +16,7 @@ import {
 // ── 🎯 Dial It In board ─────────────────────────────────────
 // One clue-giver sees a secret spot on a scale and says a clue out loud;
 // everyone else drags the needle on their own phone. Rules + storage:
-// games/rules/dialItIn.js. The host's phone (or the next online one) does
+// rules.js. The host's phone (or the next online one) does
 // the automatic reveal and gets the skip / next buttons.
 
 const REVEAL_MS = 1900 // the drumroll before the target appears

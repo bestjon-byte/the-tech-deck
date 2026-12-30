@@ -14,7 +14,7 @@
 // enough to choose from, even with 2 players.
 //
 // Modes (lobby):
-//   trivia — the questions from words/joshageQuestions.js. Each question one
+//   trivia — the questions from questions.js. Each question one
 //            player (round the table) picks from 4 mystery topics.
 //   us     — 👨‍👩‍👧 "All about us": first everyone answers questions about
 //            THEMSELVES ("Mum's secret talent is ____"). Then each one comes up

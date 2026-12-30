@@ -18,7 +18,7 @@ import {
 // ── 🖍️ Scribble Whispers board ──────────────────────────────
 // Write → draw → guess → draw … each chain moves one phone along per step,
 // then the SHOW reveals every chain page by page. Rules + storage:
-// games/rules/scribble.js. The host's phone (or the next online one) moves
+// rules.js. The host's phone (or the next online one) moves
 // the steps on, fills blank pages when the clock runs out, and runs the show
 // if a chain's owner has gone.
 

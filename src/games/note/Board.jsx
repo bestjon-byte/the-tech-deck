@@ -15,7 +15,7 @@ import {
 } from './rules'
 
 // ── ✂️ Dodgy Note board ─────────────────────────────────────
-// Get a message across in fridge magnets. Rules + storage: rules/dodgyNote.js.
+// Get a message across in fridge magnets. Rules + storage: rules.js.
 // While you're writing, the board is exactly one screen tall and the magnets
 // are made as BIG as will fit (useFit), so every word is on show: no
 // scrolling, no tabs. The host's phone (or the next online one) does the

@@ -1,6 +1,14 @@
 import { shuffle } from '../../lib/cards'
+import { dealToPlayers } from '../../engine/table'
+import { beginTurns } from '../../engine/turns'
 
 // ── Free Play: no rules, just what you can do with a pack of cards ──
+
+export function setupFreePlay({ storage, playerIds, count }) {
+  dealToPlayers(storage, playerIds, count)
+  beginTurns(storage, playerIds) // so the TV knows who's playing…
+  storage.set('currentTurn', '') // …but nobody has a turn
+}
 
 const give = (storage, id, card) => {
   const hands = storage.get('hands')

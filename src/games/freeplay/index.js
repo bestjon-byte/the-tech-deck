@@ -1,5 +1,5 @@
 import Board from './Board'
-import { dealToPlayers } from '../../engine/table'
+import { setupFreePlay } from './rules'
 
 export default {
   id: 'freeplay',
@@ -8,9 +8,7 @@ export default {
   emoji: '🃏',
   Board,
   deal: { pickable: true, default: 5, min: 1, max: 13 },
-  setup({ storage, playerIds, count }) {
-    dealToPlayers(storage, playerIds, count)
-  },
+  setup: setupFreePlay,
   rules: {
     objective: 'A normal deck of cards to play however you like — no rules built in!',
     howTo: [

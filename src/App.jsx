@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect } from 'react'
-import './App.css'
+import './styles/index.css'
 import { RoomProvider, useStorage, useMutation, useOthers, useUpdateMyPresence } from './liveblocks.config'
 import { useBank, bankToBring, banksInRoom } from './lib/bank'
 import { newRoomStorage, NO_STORAGE } from './lib/roomStorage'

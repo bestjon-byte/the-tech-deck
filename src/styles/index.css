@@ -1,0 +1,32 @@
+/* Every stylesheet, in order. The order matters: when two rules disagree, the later file
+   wins. So shared things come first, then each game, then the TV.
+   A new game's style.css goes with the other games. */
+@import './base.css';
+@import './cards.css';
+@import './table.css';
+@import './home.css';
+@import './modals.css';
+@import './winner.css';
+@import '../games/gofish/style.css';
+@import '../games/crazy8s/style.css';
+@import '../games/snap/style.css';
+@import '../games/oldmaid/style.css';
+@import '../games/sevens/style.css';
+@import '../games/knockout/style.css';
+@import '../games/shithead/style.css';
+@import './fx.css';
+@import './small-screens.css';
+@import './calm.css';
+@import '../games/poker/style.css';
+@import './chips.css';
+@import './spectate.css';
+@import '../games/blackjack/style.css';
+@import './talk.css';
+@import '../games/imposter/style.css';
+@import '../games/dial/style.css';
+@import '../games/scribble/style.css';
+@import '../games/joshage/style.css';
+@import '../games/gobble/style.css';
+@import '../games/statattack/style.css';
+@import '../games/note/style.css';
+@import '../tv/tv.css';

@@ -64,7 +64,7 @@ test.concurrent('a second Jon has to pick another name', async () => {
 test.concurrent('leaving poker takes you off the table', async () => {
   const { phones: [jon, sam, kate] } = await table('Hold', ['Jon', 'Sam', 'Kate'])
   await sam.leave()
-  await jon.page.getByText('Hand 2').waitFor({ timeout: 45000 }).catch(() => {})
+  await jon.page.locator('[data-seat="Sam"]', { hasText: 'left' }).waitFor({ timeout: 10000 })
   // Jon and Kate play on by folding: the turn must never land on Sam.
   for (let i = 0; i < 12; i++) {
     expect(await jon.page.locator('.turn-banner').innerText()).not.toContain('Sam')
@@ -74,7 +74,7 @@ test.concurrent('leaving poker takes you off the table', async () => {
     }
     await sleep(700)
   }
-  expect(await jon.page.locator('[data-seat="Sam"]').innerText()).toContain('left')
+  expect(await jon.text()).not.toContain('Hand 1 ·') // they really did play on
 })
 
 test.concurrent('going back to a poker table can\'t wipe chips you won somewhere else', async () => {
@@ -103,6 +103,19 @@ test.concurrent('Big Two won\'t start with one player', async () => {
   await jon.pick('Big Two')
   await jon.page.getByText('needs at least 2').waitFor({ timeout: 4000 })
   expect(await jon.button('Start Game').isDisabled()).toBe(true)
+})
+
+// It used to sit over the turn banner for a second after every single move.
+test.concurrent('"Sending…" only shows when your signal really is slow', async () => {
+  const { phones: [jon] } = await table('Free Play', ['Jon', 'Sam'])
+  const strip = jon.page.locator('.connection-banner')
+  await expect.poll(() => strip.count()).toBe(0)
+  await jon.button('Sort').first().click({ timeout: 500 }).catch(() => {})
+  await jon.page.locator('.hand .card').first().click()
+  for (let i = 0; i < 12; i++) { expect(await strip.count()).toBe(0); await sleep(100) }
+  jon.slowSaves(5000)
+  await jon.page.locator('.hand .card').first().click()
+  await strip.waitFor({ timeout: 4000 })
 })
 
 test.concurrent('only one host after someone takes over', async () => {

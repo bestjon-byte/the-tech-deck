@@ -20,7 +20,7 @@ import {
 
 // ── 🤥 Joshage board ────────────────────────────────────────
 // Fill the blank with a fib, then find the truth among everyone's fibs.
-// Rules + storage: games/rules/joshage.js. The host's phone (or the next
+// Rules + storage: rules.js. The host's phone (or the next
 // online one) does the automatic moves and gets the hurry-up / next buttons.
 // Clocks are counted on each phone from when IT saw the phase (no clock sync).
 
@@ -52,7 +52,7 @@ export default function JoshageBoard({ playerName: me }) {
   const live = !!from
 
   // A new question → a ping, and the host's phone reads it out (🎙️ recorded
-  // clips — see rules/joshageVoice.js). Clips are fetched a phase early.
+  // clips — see voice.js). Clips are fetched a phase early.
   const voiceOn = s?.settings?.voice === 'on'
   const speaker = iRun && voiceOn
   useEffect(() => {
