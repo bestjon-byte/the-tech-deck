@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import './App.css'
 import { RoomProvider, useStorage, useMutation, useOthers, useUpdateMyPresence } from './liveblocks.config'
 import { useBank, bankToBring, banksInRoom } from './lib/bank'
@@ -29,8 +29,9 @@ import { resetStakes, currentUnit } from './engine/stakes'
 import NameScreen from './screens/NameScreen'
 import LandingScreen from './screens/LandingScreen'
 import Lobby from './screens/Lobby'
-import TvApp from './tv/TvApp'
 import { isTvPage } from './tv/isTvPage'
+
+const TvApp = lazy(() => import('./tv/TvApp')) // phones never need it
 
 // Picks which game board to show, based on the game mode stored in the room,
 // and gives every board a "How to play" pop-up (opened by the ? in the TopBar).
@@ -86,11 +87,11 @@ function GameHost({ playerName, roomCode, isHost, onLeave, onExitToLobby }) {
   }, [gameStarted, onExitToLobby])
 
   return (
-    <GameContext.Provider value={{ myId: playerName, game, isHost, openHelp: () => setHelpOpen(true), playAgain, playAgainProblem, chooseGame, takeOver }}>
-      <Board playerName={playerName} roomCode={roomCode} onLeave={onLeave} />
+    <GameContext.Provider value={{ myId: playerName, roomCode, onLeave, game, isHost, openHelp: () => setHelpOpen(true), playAgain, playAgainProblem, chooseGame, takeOver }}>
+      <Board playerName={playerName} />
       <FXLayer myId={playerName} />
       <StakesKeeper myId={playerName} game={game} />
-      {game.kind !== 'talk' && game.spectate !== false && <Spectate myId={playerName} gameId={game.id} />}
+      {game.kind !== 'talk' && game.spectate !== false && <Spectate myId={playerName} game={game} />}
       <PauseScreen roomCode={roomCode} />
       <HowToPlay game={game} open={helpOpen} onClose={() => setHelpOpen(false)} />
     </GameContext.Provider>
@@ -175,5 +176,5 @@ function App() {
 
 // The same website is also the 📺 TV screen, at /tv (or /?tv).
 export default function Root() {
-  return <ErrorBoundary>{isTvPage() ? <TvApp /> : <App />}</ErrorBoundary>
+  return <ErrorBoundary>{isTvPage() ? <Suspense fallback={null}><TvApp /></Suspense> : <App />}</ErrorBoundary>
 }

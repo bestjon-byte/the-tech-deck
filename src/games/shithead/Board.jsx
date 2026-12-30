@@ -1,12 +1,10 @@
+import { useMove } from '../../engine/moves'
 import { useState, useEffect } from 'react'
-import { useStorage, useMutation } from '../../liveblocks.config'
-import { advanceTurnWhile, seatsAfter } from '../../engine/turns'
-import { announce, useActionMessage } from '../../engine/announce'
+import { useStorage } from '../../liveblocks.config'
+import { seatsAfter } from '../../engine/turns'
 import { useAutoPass } from '../../engine/autoPass'
-import { rankOf, sortByValue, nCards } from '../../lib/cards'
-import TopBar from '../../components/TopBar'
-import TurnBanner from '../../components/TurnBanner'
-import ActionMessage from '../../components/ActionMessage'
+import { rankOf, sortByValue } from '../../lib/cards'
+import GameTable, { Dealing } from '../../components/GameTable'
 import AutoPassNotice from '../../components/AutoPassNotice'
 import CardFace from '../../components/CardFace'
 import CardBack from '../../components/CardBack'
@@ -15,7 +13,8 @@ import WinnerScreen from '../../components/WinnerScreen'
 import { Opponent } from '../../components/Opponent'
 import BurnFX from '../../components/BurnFX'
 import { useInCharge } from '../../engine/inCharge'
-import { canPlay, canPlayAny, topRankRun, readPile, findStarter, effectiveTop, shedVal } from './rules'
+import { canPlay, canPlayAny, effectiveTop, shedVal } from './rules'
+import * as rules from './rules'
 
 const isGlass = (card) => card && rankOf(card) === '3'
 const sortForShed = (cards) => sortByValue(cards, shedVal) // 2 low … Ace high
@@ -28,32 +27,10 @@ function glassOnTop(pile) {
   return run
 }
 
-// Which cards is this player playing from right now: hand, then face-up, then
-// the blind face-down ones.
-function layerOf(hand, faceUp) {
-  return hand.length > 0 ? 'hand' : (faceUp.length > 0 ? 'faceUp' : 'faceDown')
-}
-
-// Pick up the whole pile (used by the button AND by auto pick-up).
-function doPickUp(storage, id, why = '') {
-  const sh = storage.get('shed')
-  const discardList = storage.get('discardPile')
-  const pile = readPile(storage)
-  if (pile.length === 0) return
-  const handsObj = storage.get('hands')
-  while (discardList.length > 0) discardList.delete(0)
-  handsObj.set(id, [...(handsObj.get(id) ?? []), ...pile])
-  announce(storage, `😤 ${id} ${why}picked up ${nCards(pile.length)}`, [
-    { kind: 'slam', tone: 'brown', emoji: '😤', title: 'PICK UP!', burst: false, sound: 'sad', who: id, sub: `${id} takes ${pile.length} card${pile.length === 1 ? '' : 's'}`, subMe: `You take ${pile.length} card${pile.length === 1 ? '' : 's'}` },
-    { kind: 'fly', from: '@pile', to: id, count: pile.length, sound: null },
-  ])
-  advanceTurnWhile(storage, id, (p) => (sh.get('finished') ?? []).includes(p))
-}
-
 // ── Shithead ───────────────────────────────────────────────
 // Empty your hand, then your face-up cards, then your blind face-down cards.
 // Beat the top of the pile or pick it all up. Don't be the last one holding!
-export default function ShitheadBoard({ playerName, roomCode, onLeave }) {
+export default function ShitheadBoard({ playerName }) {
   const myId = playerName
   const myHand = useStorage((root) => root.hands?.[myId] ?? [])
   const hands = useStorage((root) => root.hands)
@@ -63,159 +40,16 @@ export default function ShitheadBoard({ playerName, roomCode, onLeave }) {
   const currentTurn = useStorage((root) => root.currentTurn ?? '')
   const playerOrder = useStorage((root) => root.playerOrder ?? [])
   const lastActionId = useStorage((root) => root.lastAction?.id ?? 0)
-  const actionMsg = useActionMessage(3500)
 
   const [selectedHandId, setSelectedHandId] = useState(null) // swap phase: hand card to swap up
   const [selected, setSelected] = useState([]) // play phase: same-rank cards to play together
 
-  const swap = useMutation(({ storage }, { id, handId, fuId }) => {
-    const sh = storage.get('shed')
-    const handsObj = storage.get('hands')
-    const hand = [...(handsObj.get(id) ?? [])]
-    const fu = [...(sh.get(`fu:${id}`) ?? [])]
-    const hi = hand.findIndex((c) => c.id === handId)
-    const fi = fu.findIndex((c) => c.id === fuId)
-    if (hi < 0 || fi < 0) return
-    const tmp = hand[hi]; hand[hi] = fu[fi]; fu[fi] = tmp
-    handsObj.set(id, hand)
-    sh.set(`fu:${id}`, fu)
-  }, [])
-
-  const setReady = useMutation(({ storage }, { id }) => {
-    storage.get('shed').set(`ready:${id}`, true)
-  }, [])
-
-  // Once everyone's ready, exactly one client (the first player) flips the game
-  // into play and picks the starter — avoids a race where two ready-ups collide.
-  const startPlay = useMutation(({ storage }) => {
-    const sh = storage.get('shed')
-    if (sh.get('phase') !== 'swap') return
-    const list = storage.get('playerOrder')
-    const ids = []
-    for (let i = 0; i < list.length; i++) ids.push(list.get(i))
-    if (ids.length === 0 || !ids.every((p) => sh.get(`ready:${p}`))) return
-    sh.set('phase', 'play')
-    storage.set('currentTurn', findStarter(storage, ids))
-    announce(storage, `${storage.get('currentTurn')} has the lowest card and starts`)
-  }, [])
-
-  // Play one card OR several of the SAME rank at once. `keys` is an array of
-  // card ids for hand/faceUp, or a single [index] for a blind face-down flip.
-  const play = useMutation(({ storage }, { id, source, keys }) => {
-    const sh = storage.get('shed')
-    if (sh.get('phase') !== 'play') return
-    if (storage.get('currentTurn') !== id) return
-    const handsObj = storage.get('hands')
-    const discardList = storage.get('discardPile')
-    const drawPile = storage.get('deck')
-    const pile = readPile(storage)
-    const top = effectiveTop(pile) // see through any glass 3s on top
-    const hand = handsObj.get(id) ?? []
-    const faceDown = { ...sh.get('faceDown') }
-    const fu = sh.get(`fu:${id}`) ?? []
-    const fd = faceDown[id] ?? []
-    const finishedList = sh.get('finished') ?? []
-
-    let cards
-    if (source === 'hand' || source === 'faceUp') {
-      if (source === 'faceUp' && (hand.length > 0 || drawPile.length > 0)) return
-      const pool = source === 'hand' ? hand : fu
-      cards = (keys ?? []).map((k) => pool.find((c) => c.id === k)).filter(Boolean)
-      if (cards.length === 0) return
-      const r0 = rankOf(cards[0])
-      if (!cards.every((c) => rankOf(c) === r0)) return // multiples must match rank
-      if (!canPlay(cards[0], top)) return
-      const playedIds = new Set(cards.map((c) => c.id))
-      if (source === 'hand') handsObj.set(id, hand.filter((c) => !playedIds.has(c.id)))
-      else sh.set(`fu:${id}`, fu.filter((c) => !playedIds.has(c.id)))
-    } else { // faceDown — single blind flip
-      if (hand.length > 0 || fu.length > 0) return
-      const idx = (keys ?? [])[0]
-      const card = fd[idx]
-      if (!card) return
-      faceDown[id] = fd.filter((_, i) => i !== idx)
-      sh.set('faceDown', faceDown)
-      if (!canPlay(card, top)) {
-        const taken = [...pile, card]
-        while (discardList.length > 0) discardList.delete(0)
-        handsObj.set(id, [...(handsObj.get(id) ?? []), ...taken])
-        announce(storage, `🙈 ${id} flipped ${card.label} — couldn't play, picked up ${taken.length}`, [
-          { kind: 'slam', tone: 'purple', emoji: '🙈', title: 'OOPS!', cards: [card], burst: false, sound: 'sad', who: id, sub: `${id}'s blind card can't go — picks up ${taken.length}`, subMe: `Can't play that — you pick up ${taken.length}` },
-          { kind: 'fly', from: '@pile', to: id, count: taken.length, sound: null },
-        ])
-        advanceTurnWhile(storage, id, (p) => finishedList.includes(p))
-        return
-      }
-      cards = [card]
-    }
-
-    cards.forEach((c) => discardList.push(c))
-    if (source === 'hand') {
-      while ((handsObj.get(id) ?? []).length < 3 && drawPile.length > 0) {
-        const c = drawPile.get(0); drawPile.delete(0)
-        handsObj.set(id, [...(handsObj.get(id) ?? []), c])
-      }
-    }
-
-    const r = rankOf(cards[0])
-    const after = readPile(storage)
-    const burned = r === '10' || topRankRun(after) >= 4
-    const label = cards.length > 1 ? `${cards.length}× ${r}` : cards[0].label
-    const handLeft = (handsObj.get(id) ?? []).length
-    const fuLeft = (sh.get(`fu:${id}`) ?? []).length
-    const fdLeft = (sh.get('faceDown')[id] ?? []).length
-    const done = handLeft === 0 && fuLeft === 0 && fdLeft === 0
-    if (done && !finishedList.includes(id)) {
-      sh.set('finished', [...finishedList, id])
-      sh.set(`outWith:${id}`, cards) // the card(s) they went out with — shown on the winner screen
-    }
-
-    // Little effects for the magic cards; a big one for getting out.
-    const fx = []
-    if (!burned && r === '2') fx.push({ kind: 'bubble', at: '@pile', text: '🔄 Reset!' })
-    if (!burned && r === '7') fx.push({ kind: 'bubble', at: '@pile', text: '⬇️ 7 or lower!' })
-    if (!burned && r === '3') fx.push({ kind: 'bubble', at: '@pile', text: '👻 Invisible!' })
-    if (done) fx.push({ kind: 'slam', tone: 'green', emoji: '🎉', title: "I'M OUT!", cards, confetti: true, sound: 'fanfare', who: id, sub: `${id} went out with ${label} — safe!`, subMe: `You went out with ${label} — safe! 🎉` })
-
-    if (burned) {
-      const count = discardList.length
-      while (discardList.length > 0) discardList.delete(0)
-      sh.set('burned', (sh.get('burned') ?? 0) + count)
-      // Every phone watches this to play the fire animation 🔥
-      sh.set('lastBurn', { at: Date.now(), by: id, count, why: r === '10' ? 'ten' : 'four', cards: after.slice(-4) })
-      announce(storage, `🔥 ${id} played ${label} — pile burned, go again!`, fx.length ? fx : null)
-    } else {
-      announce(storage, `${id} played ${label}`, fx.length ? fx : null)
-    }
-    const finishedNow = sh.get('finished') ?? []
-    if (burned && !finishedNow.includes(id)) {
-      storage.set('currentTurn', id)
-    } else {
-      advanceTurnWhile(storage, id, (p) => finishedNow.includes(p))
-    }
-  }, [myId])
-
-  const pickUp = useMutation(({ storage }, { id }) => {
-    if (storage.get('shed').get('phase') !== 'play') return
-    if (storage.get('currentTurn') !== id) return
-    doPickUp(storage, id)
-  }, [])
-
-  // ⏭ Nothing in your hand (or face-up cards) can beat the pile? Then you have
-  // to pick it up — so after a short countdown it happens by itself.
-  const autoPickUp = useMutation(({ storage }, id) => {
-    const sh = storage.get('shed')
-    if (sh.get('phase') !== 'play') return
-    if (storage.get('currentTurn') !== id) return
-    const hand = storage.get('hands').get(id) ?? []
-    const fu = sh.get(`fu:${id}`) ?? []
-    const layer = layerOf(hand, fu)
-    if (layer === 'faceDown') return // blind cards are always a gamble — you flip one
-    const pile = readPile(storage)
-    if (pile.length === 0 || canPlayAny(layer === 'hand' ? hand : fu, effectiveTop(pile))) return
-    doPickUp(storage, id, "couldn't beat the pile and ")
-  }, [])
-
+  const swap = useMove(rules.swap)
+  const setReady = useMove(rules.setReady)
+  const startPlay = useMove(rules.startPlay)
+  const play = useMove(rules.play)
+  const pickUp = useMove(rules.pickUp)
+  const autoPickUp = useMove(rules.autoPickUp)
   const isReady = (p) => !!(shed && shed[`ready:${p}`])
   const everyoneReady = playerOrder.length > 0 && playerOrder.every(isReady)
 
@@ -230,7 +64,7 @@ export default function ShitheadBoard({ playerName, roomCode, onLeave }) {
   // tell, because everyone's cards are in shared storage.
   const turnHand = hands?.[currentTurn] ?? []
   const turnFaceUp = shed?.[`fu:${currentTurn}`] ?? []
-  const turnLayer = layerOf(turnHand, turnFaceUp)
+  const turnLayer = rules.layerOf(turnHand, turnFaceUp)
   const pileTop = effectiveTop(discard)
   const turnIsStuck = shed?.phase === 'play' && discard.length > 0 && turnLayer !== 'faceDown' &&
     !(shed.finished ?? []).includes(currentTurn) &&
@@ -238,7 +72,7 @@ export default function ShitheadBoard({ playerName, roomCode, onLeave }) {
   useAutoPass({ myId, currentTurn, order: playerOrder, stuck: turnIsStuck, act: autoPickUp, watch: lastActionId })
 
   if (!shed || !hands || !shed.phase) {
-    return <div className="lobby"><p className="lobby-sub">Dealing the cards…</p></div>
+    return <Dealing />
   }
 
   const { phase, faceDown = {}, finished = [], burned = 0 } = shed
@@ -256,10 +90,7 @@ export default function ShitheadBoard({ playerName, roomCode, onLeave }) {
   if (phase === 'swap') {
     const iAmReady = isReady(myId)
     return (
-      <div className="game-board">
-        <TopBar roomCode={roomCode} onLeave={onLeave} />
-        <TurnBanner isMyTurn={!iAmReady} text={iAmReady ? '⏳ Waiting for everyone to be ready…' : '🔀 Swap cards, then ready up'} />
-        <ActionMessage message={actionMsg} />
+      <GameTable isMyTurn={!iAmReady} text={iAmReady ? '⏳ Waiting for everyone to be ready…' : '🔀 Swap cards, then ready up'}>
         <div className="table-center">
           <div className="ask-step">Your face-up cards</div>
           <p className="ask-hint">Swap your best cards up here — you'll play them later</p>
@@ -293,7 +124,7 @@ export default function ShitheadBoard({ playerName, roomCode, onLeave }) {
           showSort={false}
           hint={iAmReady ? undefined : 'Your hand'}
         />
-      </div>
+      </GameTable>
     )
   }
 
@@ -306,7 +137,7 @@ export default function ShitheadBoard({ playerName, roomCode, onLeave }) {
       detail: idx < finished.length ? `#${idx + 1} — out${outWith(p) ? ` with ${outWith(p)}` : ''}` : 'Shithead!',
       medal: idx < finished.length ? undefined : '💩',
     }))
-    return <WinnerScreen emoji="💩" rain="💩" title={notFinished[0] ? `${notFinished[0]} is the Shithead!` : 'Game over!'} scores={scores} onLeave={onLeave} />
+    return <WinnerScreen emoji="💩" rain="💩" title={notFinished[0] ? `${notFinished[0]} is the Shithead!` : 'Game over!'} scores={scores} />
   }
 
   // Which layer am I playing from, and can I beat the pile?
@@ -335,10 +166,7 @@ export default function ShitheadBoard({ playerName, roomCode, onLeave }) {
   }
 
   return (
-    <div className="game-board shed-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
-      <TurnBanner isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="💩" />
-      <ActionMessage message={actionMsg} />
+    <GameTable className="shed-board" isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="💩">
       <BurnFX burn={shed.lastBurn} />
 
       <div className="table-top">
@@ -444,6 +272,6 @@ export default function ShitheadBoard({ playerName, roomCode, onLeave }) {
         sortWith={sortForShed}
         hint={isMyTurn && myLayer === 'hand' && canBeat ? 'Tap matching cards, then Play\u00a0▶' : undefined}
       />
-    </div>
+    </GameTable>
   )
 }

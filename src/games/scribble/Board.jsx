@@ -1,12 +1,9 @@
+import { useOnce, useTalk } from '../../engine/talkBoard'
 import { useState, useEffect, useRef, useMemo, useCallback, useImperativeHandle } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
-import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
-import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
-import { useInCharge } from '../../engine/inCharge'
-import { useOnline } from '../../engine/players'
-import { hueOf } from '../../lib/looks'
+import { Avatar, WaitingFor, ScoreChips, Clock, TalkLoading, TalkWinner } from '../../components/TalkBits'
 import { playSfx } from '../../lib/sfx'
 import { useSendInk } from '../../lib/liveInk'
 import { useElapsed } from '../../lib/gameClock'
@@ -14,7 +11,7 @@ import { useLaughMic, useNoise } from '../../lib/laughMeter'
 import { suggestions } from './prompts'
 import {
   submitPage, nextStep, fillMissing, showNext, reactPage, setMic, setNoise, nextRound,
-  kindOf, bookOf, workerOf, entryOf, pagesOf, doneThisStep, reactsFor, sameWords, standings,
+  kindOf, bookOf, workerOf, entryOf, pagesOf, doneThisStep, reactsFor, sameWords,
   REACTIONS, TIMERS, MAX_TEXT, MAX_INK, encodeInk, decodeInk,
 } from './rules'
 
@@ -27,12 +24,9 @@ import {
 
 const GRACE = 6 // seconds after the clock hits 0 before the host fills in blank pages
 
-export default function ScribbleBoard({ playerName: me, roomCode, onLeave }) {
+export default function ScribbleBoard({ playerName: me }) {
   const d = useStorage((root) => root.scribble)
-  const seats = useStorage((root) => root.playerOrder) ?? []
-  const online = useOnline(me)
-  const iRun = useInCharge(me, d?.host, seats)
-  const hue = (name) => hueOf(name, seats.indexOf(name))
+  const { online, iRun, hue, hostName } = useTalk(me, d?.host)
   const phase = d?.phase
   const round = d?.round ?? 0
 
@@ -46,37 +40,23 @@ export default function ScribbleBoard({ playerName: me, roomCode, onLeave }) {
   const doNextRound = useMutation(({ storage }) => nextRound(storage, round), [round])
 
   if (!phase) {
-    return (
-      <div className="game-board talk-board">
-        <TopBar roomCode={roomCode} onLeave={onLeave} />
-        <p className="talk-sub" style={{ marginTop: 40 }}>Sharpening the crayons…</p>
-      </div>
-    )
+    return <TalkLoading>Sharpening the crayons…</TalkLoading>
   }
 
   if (phase === 'over') {
-    const order = standings(d)
-    const best = d.scores[order[0]] ?? 0
-    const winners = order.filter((p) => d.scores[p] === best)
     const sum = (p, what) => d.history.reduce((n, h) => n + (h[what]?.[p] ?? 0), 0)
     return (
-      <WinnerScreen
-        className="talk"
-        emoji="🖍️"
-        title={best === 0 ? 'Everyone wins! 🎨' : winners.length > 1 ? `${winners.join(' & ')} win!` : winners[0] === me ? 'You win! 🎉' : `${winners[0]} wins!`}
-        scores={order.map((p) => ({
-          name: p,
-          medal: best > 0 && d.scores[p] === best ? '🥇' : undefined,
-          detail: `${d.scores[p]} pt${d.scores[p] === 1 ? '' : 's'}${sum(p, 'reacts') ? ` · 😂 ${sum(p, 'reacts')}` : ''}${sum(p, 'laughs') ? ` · 🔊 ${sum(p, 'laughs')}` : ''}`,
-        }))}
-        onLeave={onLeave}
+      <TalkWinner
+        s={d} me={me} emoji="🖍️"
+        nobody={'Everyone wins! 🎨'}
+        detail={(p) => `${d.scores[p]} pt${d.scores[p] === 1 ? '' : 's'}${sum(p, 'reacts') ? ` · 😂 ${sum(p, 'reacts')}` : ''}${sum(p, 'laughs') ? ` · 🔊 ${sum(p, 'laughs')}` : ''}`}
       />
     )
   }
 
   return (
     <div className="game-board talk-board scribble-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
+      <TopBar />
       <div className="talk-strip">
         <span className="talk-round">{d.total > 1 ? `Round ${round} of ${d.total}` : 'Scribble Whispers'}</span>
         <span className="talk-cat">
@@ -95,7 +75,7 @@ export default function ScribbleBoard({ playerName: me, roomCode, onLeave }) {
           <ShowPhase d={d} me={me} hue={hue} online={online} iRun={iRun} onNext={doShowNext} onReact={doReact} onMic={doMic} onNoise={doNoise} />
         )}
         {phase === 'scores' && (
-          <RoundScores d={d} me={me} hue={hue} online={online} iRun={iRun} onNext={doNextRound} />
+          <RoundScores d={d} me={me} hue={hue} iRun={iRun} hostName={hostName} onNext={doNextRound} />
         )}
       </div>
     </div>
@@ -178,26 +158,11 @@ function PlayStep({ d, me, hue, online, iRun, onSubmit, onNextStep, onFill }) {
   )
 }
 
-function Clock({ left }) {
-  const s = Math.max(0, left)
-  return <div className={`scrib-clock${s <= 10 ? ' low' : ''}`}>⏱️ {s > 0 ? `${s}s` : "Time's up!"}</div>
-}
-
-// Hand in automatically when the clock runs out (once).
-function useTimeUp(timeUp, fire) {
-  const fired = useRef(false)
-  useEffect(() => {
-    if (!timeUp || fired.current) return
-    fired.current = true
-    fire()
-  }, [timeUp]) // eslint-disable-line react-hooks/exhaustive-deps -- once, with the draft as it is now
-}
-
 // ── ✍️ Step 1: start your chain ─────────────────────────────
 function WritePage({ timeUp, onSubmit }) {
   const [text, setText] = useState('')
   const [ideas, setIdeas] = useState(() => suggestions(3))
-  useTimeUp(timeUp, () => onSubmit(text.trim() || ideas[0]))
+  useOnce(timeUp, () => onSubmit(text.trim() || ideas[0]))
   return (
     <>
       <h2 className="talk-title">✍️ Start your chain</h2>
@@ -217,7 +182,7 @@ function DrawPage({ inkKey, prev, from, me, hue, timeUp, onSubmit }) {
   const pad = useRef(null)
   const [hasInk, setHasInk] = useState(false)
   useSendInk(me, inkKey, useCallback(() => pad.current?.ink(), [])) // 📺 the TV watches you draw
-  useTimeUp(timeUp, () => onSubmit(pad.current?.ink() ?? ''))
+  useOnce(timeUp, () => onSubmit(pad.current?.ink() ?? ''))
   const lost = !prev || prev.skipped || !prev.text || prev.text === '???'
   return (
     <>
@@ -235,7 +200,7 @@ function DrawPage({ inkKey, prev, from, me, hue, timeUp, onSubmit }) {
 // ── 🤔 Say what the drawing is ──────────────────────────────
 function GuessPage({ prev, from, hue, timeUp, onSubmit }) {
   const [text, setText] = useState('')
-  useTimeUp(timeUp, () => onSubmit(text.trim() || '???'))
+  useOnce(timeUp, () => onSubmit(text.trim() || '???'))
   const blank = !prev || prev.skipped || !prev.ink
   return (
     <>
@@ -390,7 +355,7 @@ function ShowPhase({ d, me, hue, online, iRun, onNext, onReact, onMic, onNoise }
       <LaughMeter d={d} me={me} online={online} page={`${book}:${upto}`} onMic={onMic} onNoise={(level) => onNoise(book, upto, level)} />
       <div className="scrib-pages">
         {pages.slice(0, upto + 1).map((p, i) => p && (
-          <Page key={i} page={p} step={i} me={me} hue={hue} reacts={reactsFor(d, book, i)} noise={d[`noise:${book}:${i}`]} onReact={(id) => { onReact(book, i, id); playSfx('pop') }} />
+          <Page key={i} page={p} step={i} playing={d.order.includes(me)} me={me} hue={hue} reacts={reactsFor(d, book, i)} noise={d[`noise:${book}:${i}`]} onReact={(id) => { onReact(book, i, id); playSfx('pop') }} />
         ))}
       </div>
       {lastPage && (
@@ -437,10 +402,10 @@ function LaughMeter({ d, me, online, page, onMic, onNoise }) {
   )
 }
 
-function Page({ page, step, me, hue, reacts, noise, onReact }) {
+function Page({ page, step, playing, me, hue, reacts, noise, onReact }) {
   const kind = kindOf(step)
   const verb = page.skipped ? 'ran out of time ⏰' : page.auto ? 'ran out of time — 🎲 picked' : kind === 'write' ? 'wrote' : kind === 'draw' ? 'drew' : 'guessed'
-  const canReact = page.by !== me && !page.skipped && !page.auto
+  const canReact = playing && page.by !== me && !page.skipped && !page.auto
   const count = (id) => Object.values(reacts).filter((x) => x === id).length
   return (
     <div className={`scrib-page ${kind}`} style={{ '--hue': hue(page.by) }}>
@@ -461,12 +426,11 @@ function Page({ page, step, me, hue, reacts, noise, onReact }) {
 }
 
 // ── 🏆 After the show ───────────────────────────────────────
-function RoundScores({ d, me, hue, online, iRun, onNext }) {
+function RoundScores({ d, me, hue, iRun, hostName, onNext }) {
   const pts = d.roundPts ?? {}
   const tally = d.tally ?? {}
   const rows = Object.keys(pts).sort((a, b) => pts[b] - pts[a])
   const last = d.round >= d.total
-  const hostName = online.has(d.host) ? d.host : d.order.find((p) => online.has(p))
   return (
     <div className="talk-phase">
       <h2 className="talk-title">{d.perfect?.length ? `⭐ ${d.perfect.length} perfect chain${d.perfect.length > 1 ? 's' : ''}!` : '🏆 The favourites'}</h2>

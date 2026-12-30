@@ -11,8 +11,10 @@ import { usePauseActions } from '../engine/pause'
 // button, an animations on/off button (✨ / 🧘 calm mode), a ? help button (which opens the game's instructions),
 // your 💰 chips (tap for everyone's — the chip leaderboard; shows ×stake when playing for chips), and the room code.
 // Leave needs two taps ("Sure?"), so a stray thumb can't drop you out of a game.
-export default function TopBar({ roomCode, onLeave }) {
+// `onLeave` is only for a game with something to do first (poker).
+export default function TopBar({ onLeave }) {
   const ctx = useContext(GameContext)
+  const leave = onLeave ?? ctx.onLeave
   const [muted, setMutedState] = useState(isMuted)
   const [confirmLeave, setConfirmLeave] = useState(false)
   const calm = useCalm()
@@ -38,7 +40,7 @@ export default function TopBar({ roomCode, onLeave }) {
       <button
         className={`leave-btn${confirmLeave ? ' confirm' : ''}`}
         aria-label="Leave the game"
-        onClick={() => (confirmLeave ? onLeave() : setConfirmLeave(true))}
+        onClick={() => (confirmLeave ? leave() : setConfirmLeave(true))}
       >
         {confirmLeave ? 'Tap to leave' : <>←<span className="leave-word"> Leave</span></>}
       </button>
@@ -58,7 +60,7 @@ export default function TopBar({ roomCode, onLeave }) {
             💰{chipText(bankToBring())}{stake > 0 && <span className="chip-pill-stake">×{stake}</span>}
           </button>
         )}
-        <div className="game-code">{roomCode}</div>
+        <div className="game-code">{ctx.roomCode}</div>
       </div>
       <ChipTable myId={ctx?.myId} open={chipsOpen} onClose={() => setChipsOpen(false)} />
     </div>

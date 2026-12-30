@@ -18,6 +18,9 @@ export default defineConfig({
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(commitId()),
     'import.meta.env.VITE_BUILD_TIME': JSON.stringify(new Date().toISOString()),
   },
+  // One file for all the phone screens, on purpose: split up, a phone left open since
+  // last week would ask for pieces a newer version has deleted.
+  build: { chunkSizeWarningLimit: 1000 },
   server: {
     host: true,
   },

@@ -1,18 +1,16 @@
+import { useTalk, usePhaseChange } from '../../engine/talkBoard'
+import { keysOf, standings } from '../../engine/talk'
 import { useState, useEffect, useContext } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
-import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
 import { GameContext } from '../../components/GameContext'
-import { useInCharge } from '../../engine/inCharge'
-import { useOnline } from '../../engine/players'
-import { Avatar } from '../../components/TalkBits'
-import { hueOf } from '../../lib/looks'
+import { Avatar, HoldToPeek, TalkLoading, TalkWinner } from '../../components/TalkBits'
 import { playSfx } from '../../lib/sfx'
 import { useCalm } from '../../lib/motion'
 import {
   markSeen, giveAnswer, startClues, finishClue, skipToVote, moreClues, castVote, countVotes,
-  makeGuess, nextRound, speakerAt, keysOf, secretFor, standings, POINTS, voteSteps, guessSteps,
+  makeGuess, nextRound, speakerAt, secretFor, POINTS, voteSteps, guessSteps,
 } from './rules'
 
 // ── 🕵️ Imposter board ───────────────────────────────────────
@@ -24,16 +22,13 @@ import {
 // does the automatic moves and gets the "skip" / "next round" buttons, so one
 // locked phone can never stall the game.
 
-export default function ImposterBoard({ playerName: me, roomCode, onLeave }) {
+export default function ImposterBoard({ playerName: me }) {
   const imp = useStorage((root) => root.imposter)
-  const seats = useStorage((root) => root.playerOrder) ?? []
-  const online = useOnline(me)
-  const iRun = useInCharge(me, imp?.host, seats)
+  const { online, iRun, hue, hostName } = useTalk(me, imp?.host)
   const phase = imp?.phase
   const round = imp?.round ?? 0
   const players = imp?.speakOrder ?? []
   const isPlayer = players.includes(me)
-  const hue = (name) => hueOf(name, seats.indexOf(name))
 
   const questions = imp?.settings?.mode === 'questions'
   const seen = keysOf(imp, 'seen:') // Questions mode: set when you've answered
@@ -75,54 +70,32 @@ export default function ImposterBoard({ playerName: me, roomCode, onLeave }) {
 
   // ── The big reveals: play the drama when the phase changes WHILE we watch ──
   // (A phone that opens mid-reveal skips straight to the result.)
-  const phaseKey = `${imp?.roundId}:${phase}`
-  const [lastKey, setLastKey] = useState(phaseKey)
-  const [drama, setDrama] = useState(null)
-  if (phaseKey !== lastKey) {
-    const [prevRound, prevPhase] = lastKey.split(':')
-    setLastKey(phaseKey)
-    if (prevRound === imp?.roundId && prevPhase === 'vote' && (phase === 'guess' || phase === 'result')) setDrama({ kind: 'vote', key: phaseKey })
-    else if (prevRound === imp?.roundId && prevPhase === 'guess' && phase === 'result') setDrama({ kind: 'guess', key: phaseKey })
-    else setDrama(null)
-  }
+  const { key: phaseKey, from } = usePhaseChange(imp?.roundId, phase)
+  const [dramaSeen, setDramaSeen] = useState(null)
+  const drama = !from?.sameRound || dramaSeen === phaseKey ? null
+    : from.phase === 'vote' && (phase === 'guess' || phase === 'result') ? 'vote'
+    : from.phase === 'guess' && phase === 'result' ? 'guess' : null
 
   const [scoresOpen, setScoresOpen] = useState(false)
 
   if (!phase) {
-    return (
-      <div className="game-board talk-board">
-        <TopBar roomCode={roomCode} onLeave={onLeave} />
-        <p className="talk-sub" style={{ marginTop: 40 }}>Shuffling the words…</p>
-      </div>
-    )
+    return <TalkLoading>Shuffling the words…</TalkLoading>
   }
 
   if (phase === 'over') {
-    const order = standings(imp)
-    const best = imp.scores[order[0]] ?? 0
-    const winners = order.filter((p) => imp.scores[p] === best)
     const escapes = (p) => (imp.history ?? []).filter((h) => h.imposter === p && (!h.caught || h.guessed)).length
     const times = (p) => (imp.history ?? []).filter((h) => h.imposter === p).length
     return (
-      <WinnerScreen
-        className="talk"
-        emoji="🕵️"
-        title={winners.length > 1 ? `${winners.join(' & ')} win!` : winners[0] === me ? 'You win! 🎉' : `${winners[0]} wins!`}
-        scores={order.map((p) => ({
-          name: p,
-          medal: imp.scores[p] === best ? '🥇' : undefined,
-          detail: `${imp.scores[p]} pt${imp.scores[p] === 1 ? '' : 's'}${times(p) ? ` · 🕵️ ${escapes(p)}/${times(p)} escaped` : ''}`,
-        }))}
-        onLeave={onLeave}
+      <TalkWinner
+        s={imp} me={me} emoji="🕵️"
+        detail={(p) => `${imp.scores[p]} pt${imp.scores[p] === 1 ? '' : 's'}${times(p) ? ` · 🕵️ ${escapes(p)}/${times(p)} escaped` : ''}`}
       />
     )
   }
 
-  const hostName = online.has(imp.host) ? imp.host : seats.find((p) => online.has(p))
-
   return (
     <div className="game-board talk-board imposter-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
+      <TopBar />
 
       <div className="talk-strip">
         <span className="talk-round">Round {round} of {imp.settings.rounds}</span>
@@ -163,7 +136,7 @@ export default function ImposterBoard({ playerName: me, roomCode, onLeave }) {
         )}
       </div>
 
-      {drama && <Drama key={drama.key} kind={drama.kind} imp={imp} me={me} hue={hue} onDone={() => setDrama(null)} />}
+      {drama && <Drama key={phaseKey} kind={drama} imp={imp} me={me} hue={hue} onDone={() => setDramaSeen(phaseKey)} />}
       {scoresOpen && <ScoresModal imp={imp} me={me} hue={hue} onClose={() => setScoresOpen(false)} />}
     </div>
   )
@@ -199,34 +172,12 @@ function SecretContent({ secret, big }) {
   )
 }
 
-// Press and HOLD to see the secret — let go and it hides again, so nobody
-// glancing at your phone can read it.
-function HoldToSee({ children, cover, className = '', onShown }) {
-  const [shown, setShown] = useState(false)
-  const show = (e) => { e.preventDefault(); setShown(true); onShown?.() }
-  const hide = () => setShown(false)
-  return (
-    <div
-      className={`hold-card ${className}${shown ? ' shown' : ''}`}
-      onPointerDown={show}
-      onPointerUp={hide}
-      onPointerLeave={hide}
-      onPointerCancel={hide}
-      onContextMenu={(e) => e.preventDefault()}
-      role="button"
-      aria-label="Hold to see your word"
-    >
-      {shown ? <div className="hold-inside">{children}</div> : cover}
-    </div>
-  )
-}
-
 function PeekBar({ secret }) {
   if (secret.watching) return null
   return (
-    <HoldToSee className="peek-bar" cover={<span>👁️ Hold to peek at your {secret.question ? 'question' : 'word'}</span>}>
+    <HoldToPeek className="peek-bar" cover={<span>👁️ Hold to peek at your {secret.question ? 'question' : 'word'}</span>}>
       <div className="peek-inside"><SecretContent secret={secret} /></div>
-    </HoldToSee>
+    </HoldToPeek>
   )
 }
 
@@ -246,7 +197,7 @@ function RevealPhase({ imp, me, isPlayer, seen, players, hue, onSeen, iRun, onSt
       </p>
 
       {isPlayer ? (
-        <HoldToSee
+        <HoldToPeek
           className="secret-card"
           onShown={() => setPeeked(true)}
           cover={
@@ -258,7 +209,7 @@ function RevealPhase({ imp, me, isPlayer, seen, players, hue, onSeen, iRun, onSt
           }
         >
           <SecretContent secret={secret} big />
-        </HoldToSee>
+        </HoldToPeek>
       ) : (
         <div className="secret-card"><div className="hold-inside"><SecretContent secret={secret} /></div></div>
       )}
@@ -299,7 +250,7 @@ function AnswerPhase({ imp, me, isPlayer, answers, players, hue, onAnswer, iRun,
       <p className="talk-sub">Answer it honestly! One player has a different question… and doesn't know it. Could be you!</p>
 
       {isPlayer ? (
-        <HoldToSee
+        <HoldToPeek
           className="secret-card question"
           cover={
             <div className="hold-cover">
@@ -310,7 +261,7 @@ function AnswerPhase({ imp, me, isPlayer, answers, players, hue, onAnswer, iRun,
           }
         >
           <SecretContent secret={secret} big />
-        </HoldToSee>
+        </HoldToPeek>
       ) : (
         <div className="secret-card question"><div className="hold-inside"><SecretContent secret={secret} /></div></div>
       )}

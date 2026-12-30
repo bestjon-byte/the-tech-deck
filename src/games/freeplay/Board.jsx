@@ -1,5 +1,9 @@
+import { useEffect } from 'react'
 import { useStorage } from '../../liveblocks.config'
-import { useCardTable } from '../../engine/table'
+import { useMove } from '../../engine/moves'
+import { useInCharge } from '../../engine/inCharge'
+import * as rules from './rules'
+import { Dealing } from '../../components/GameTable'
 import TopBar from '../../components/TopBar'
 import CardFace from '../../components/CardFace'
 import CardBack from '../../components/CardBack'
@@ -8,24 +12,35 @@ import { OpponentBacks } from '../../components/Opponent'
 
 // ── Free Play ──────────────────────────────────────────────
 // The open table with no rules: deal, draw, play to the discard pile, undo,
-// shuffle and sort. It's built almost entirely from the shared building blocks.
-export default function FreePlayBoard({ playerName, roomCode, onLeave }) {
+// shuffle and sort.
+export default function FreePlayBoard({ playerName }) {
   const myId = playerName
   const myHand = useStorage((root) => root.hands[myId] ?? [])
   const deck = useStorage((root) => root.deck)
   const discardPile = useStorage((root) => root.discardPile)
 
-  const { drawCard, playCard, undoPlay, shuffleDiscardIntoDeck } = useCardTable()
+  const drawCard = useMove(rules.drawCard)
+  const playCard = useMove(rules.playCard)
+  const undoPlay = useMove(rules.undoPlay)
+  const shuffleDiscardIntoDeck = useMove(rules.shuffleDiscardIntoDeck)
+
+  // Two people drew the same card at once? One phone sorts it out.
+  const hands = useStorage((root) => root.hands)
+  const order = Object.keys(hands ?? {}).sort()
+  const twins = rules.hasTwins(hands)
+  const iFix = useInCharge(myId, order[0], order)
+  const fixTwins = useMove(rules.fixTwins)
+  useEffect(() => { if (twins && iFix) fixTwins(order) })
 
   if (deck === null) {
-    return <div className="lobby"><p className="lobby-sub">Setting up game...</p></div>
+    return <Dealing />
   }
 
   const discardTop = discardPile[0] ?? null
 
   return (
     <div className="game-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
+      <TopBar />
 
       <div className="table-top">
         <OpponentBacks />
@@ -56,14 +71,14 @@ export default function FreePlayBoard({ playerName, roomCode, onLeave }) {
             <button className="action-btn undo-btn" onClick={() => undoPlay(myId)}>Undo</button>
           )}
           {discardPile.length > 1 && (
-            <button className="action-btn shuffle-btn" onClick={shuffleDiscardIntoDeck}>Shuffle</button>
+            <button className="action-btn shuffle-btn" onClick={() => shuffleDiscardIntoDeck()}>Shuffle</button>
           )}
         </div>
       </div>
 
       <Hand
         cards={myHand}
-        onCardClick={(card) => playCard({ id: myId, cardId: card.id })}
+        onCardClick={(card) => playCard(myId, card.id)}
         showSort
       />
     </div>

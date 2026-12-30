@@ -1,18 +1,16 @@
+import { useTalk, usePhaseChange } from '../../engine/talkBoard'
+import { keysOf } from '../../engine/talk'
 import { useState, useEffect, useRef } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
-import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
-import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
-import { useInCharge } from '../../engine/inCharge'
-import { useOnline } from '../../engine/players'
-import { hueOf } from '../../lib/looks'
+import { Avatar, WaitingFor, ScoreChips, TalkLoading, TalkWinner } from '../../components/TalkBits'
 import { playSfx } from '../../lib/sfx'
 import { useCalm } from '../../lib/motion'
 import { DIAL_CARDS } from './cards'
 import {
   pickCard, giveClue, lockGuess, reveal, skipGiver, nextRound,
-  guessersOf, keysOf, standings, pointsFor, BANDS,
+  guessersOf, pointsFor, BANDS,
 } from './rules'
 
 // ── 🎯 Dial It In board ─────────────────────────────────────
@@ -23,12 +21,9 @@ import {
 
 const REVEAL_MS = 1900 // the drumroll before the target appears
 
-export default function DialBoard({ playerName: me, roomCode, onLeave }) {
+export default function DialBoard({ playerName: me }) {
   const d = useStorage((root) => root.dial)
-  const seats = useStorage((root) => root.playerOrder) ?? []
-  const online = useOnline(me)
-  const iRun = useInCharge(me, d?.host, seats)
-  const hue = (name) => hueOf(name, seats.indexOf(name))
+  const { online, iRun, hue, hostName } = useTalk(me, d?.host)
   const phase = d?.phase
   const round = d?.round ?? 0
   const guessers = guessersOf(d)
@@ -54,39 +49,19 @@ export default function DialBoard({ playerName: me, roomCode, onLeave }) {
   useEffect(() => { if (myClueTurn) playSfx('turn') }, [myClueTurn, round])
 
   // The reveal plays out live only if we were watching when it happened.
-  const phaseKey = `${d?.roundId}:${phase}`
-  const [lastKey, setLastKey] = useState(phaseKey)
-  const [liveReveal, setLiveReveal] = useState(null)
-  if (phaseKey !== lastKey) {
-    setLastKey(phaseKey)
-    setLiveReveal(phase === 'reveal' && lastKey === `${d?.roundId}:guess` ? phaseKey : null)
-  }
+  const { from } = usePhaseChange(d?.roundId, phase)
+  const live = phase === 'reveal' && !!from?.sameRound && from.phase === 'guess'
 
   if (!phase) {
-    return (
-      <div className="game-board talk-board">
-        <TopBar roomCode={roomCode} onLeave={onLeave} />
-        <p className="talk-sub" style={{ marginTop: 40 }}>Shuffling the cards…</p>
-      </div>
-    )
+    return <TalkLoading>Shuffling the cards…</TalkLoading>
   }
 
   if (phase === 'over') {
-    const order = standings(d)
-    const best = d.scores[order[0]] ?? 0
-    const winners = order.filter((p) => d.scores[p] === best)
     const bulls = (p) => d.history.filter((h) => h.giver !== p && h.points?.[p] === 4).length
     return (
-      <WinnerScreen
-        className="talk"
-        emoji="🎯"
-        title={winners.length > 1 ? `${winners.join(' & ')} win!` : winners[0] === me ? 'You win! 🎉' : `${winners[0]} wins!`}
-        scores={order.map((p) => ({
-          name: p,
-          medal: d.scores[p] === best ? '🥇' : undefined,
-          detail: `${d.scores[p]} pts${bulls(p) ? ` · 🎯×${bulls(p)}` : ''}`,
-        }))}
-        onLeave={onLeave}
+      <TalkWinner
+        s={d} me={me} emoji="🎯"
+        detail={(p) => `${d.scores[p]} pts${bulls(p) ? ` · 🎯×${bulls(p)}` : ''}`}
       />
     )
   }
@@ -94,11 +69,9 @@ export default function DialBoard({ playerName: me, roomCode, onLeave }) {
   const card = d.card != null ? DIAL_CARDS[d.card] : null
   const isGiver = d.giver === me
   const isGuesser = guessers.includes(me)
-  const hostName = online.has(d.host) ? d.host : seats.find((p) => online.has(p))
-
   return (
     <div className="game-board talk-board dial-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
+      <TopBar />
       <div className="talk-strip">
         <span className="talk-round">Round {round} of {d.total}</span>
         <span className="talk-cat"><Avatar name={d.giver} hue={hue} size="sm" /> {isGiver ? 'You give' : `${d.giver} gives`} the clue</span>
@@ -135,7 +108,7 @@ export default function DialBoard({ playerName: me, roomCode, onLeave }) {
         )}
 
         {phase === 'reveal' && (
-          <RevealPhase key={d.roundId} d={d} me={me} hue={hue} card={card} live={liveReveal === phaseKey} iRun={iRun} hostName={hostName} onNext={doNext} />
+          <RevealPhase key={d.roundId} d={d} me={me} hue={hue} card={card} live={live} iRun={iRun} hostName={hostName} onNext={doNext} />
         )}
       </div>
     </div>

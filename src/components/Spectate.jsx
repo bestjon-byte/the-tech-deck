@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useStorage, useMutation } from '../liveblocks.config'
-import { requestWatch, stopWatching, answerWatch, watchState } from '../engine/spectate'
-import { isOut, isOver } from '../games/spectateRules'
+import { requestWatch, stopWatching, answerWatch, watchState, isOut, isOver } from '../engine/spectate'
 import CardFace from './CardFace'
 
 // 👀 Spectator mode (see engine/spectate.js). Mounted once in GameHost, so it
@@ -10,7 +9,7 @@ import CardFace from './CardFace'
 //   • Asked? A pop-up lets you say "Let them watch" or "No".
 //   • Allowed? Their hand shows live at the bottom of your screen, and their
 //     seat glows. Either of you can stop it any time.
-export default function Spectate({ myId, gameId }) {
+export default function Spectate({ myId, game }) {
   const root = useStorage((r) => r)
   const [picking, setPicking] = useState(false)
 
@@ -22,11 +21,11 @@ export default function Spectate({ myId, gameId }) {
   const order = root.playerOrder ?? []
   const bots = root.bots ?? {}
   const watch = root.watch ?? {}
-  const over = isOver(gameId, root)
+  const over = isOver(game, root)
   if (over || order.length === 0) return null
 
-  const iAmOut = isOut(gameId, root, myId)
-  const targets = order.filter((p) => p !== myId && !isOut(gameId, root, p))
+  const iAmOut = isOut(game, root, myId)
+  const targets = order.filter((p) => p !== myId && !isOut(game, root, p))
   const mine = watchState(watch, myId, bots)
   const watching = mine && targets.includes(mine.target) ? mine : null // they went out too → nothing to show
 

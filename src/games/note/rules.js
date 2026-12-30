@@ -24,8 +24,8 @@
 // Every move re-checks the round + phase it was made for.
 
 import { LiveObject } from '../../liveblocks.config'
-import { beginTurns } from '../../engine/turns'
-import { clearAnnouncements } from '../../engine/announce'
+import { startTalking, zeroScores, addScores, keysOf, newId, keep as keepBits } from '../../engine/talk'
+import { shuffle } from '../../lib/cards'
 import { CORE, EXTRA, deckOf } from './words'
 
 export const DEFAULT_NOTE = { deck: 'innocent', rounds: 5, timer: 120, words: 'fresh' }
@@ -44,15 +44,6 @@ export const KIND_OF_SLOT = LAYOUT.flatMap(({ kind, n }) => Array(n).fill(kind))
 export const TRAY = KIND_OF_SLOT.length
 export const isJuicy = (slot) => !['core', 'extra'].includes(KIND_OF_SLOT[slot])
 
-export function shuffled(list, rnd = Math.random) {
-  const a = [...list]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
-
 // Put new magnets in the given slots — never one that's already on this fridge
 // (or `avoid`: the ones just taken off it).
 export function refill(tray, slots, deckId, avoid = []) {
@@ -66,7 +57,7 @@ export function refill(tray, slots, deckId, avoid = []) {
       for (const i of mine) next[i] = CORE[i - coreStart]
       continue
     }
-    const pool = shuffled(deck[kind].filter((w) => !have.has(w)))
+    const pool = shuffle(deck[kind].filter((w) => !have.has(w)))
     mine.forEach((i, k) => { if (pool[k]) { next[i] = pool[k]; have.add(pool[k]) } })
   }
   return next
@@ -90,15 +81,6 @@ export function noteText(words) {
   return out
 }
 
-export function keysOf(s, prefix) {
-  const out = {}
-  for (const [k, v] of Object.entries(s ?? {})) if (k.startsWith(prefix)) out[k.slice(prefix.length)] = v
-  return out
-}
-export function standings(s) {
-  const scores = s?.scores ?? {}
-  return Object.keys(scores).sort((a, b) => scores[b] - scores[a])
-}
 // Who can vote: anybody with at least one note to choose that isn't their own.
 export const votersOf = (s) => (s?.order ?? []).filter((p) => (s.reel ?? []).some((a) => a !== p))
 // Who reads the note out loud (round the table — it says nothing about who wrote it).
@@ -109,15 +91,13 @@ const PERSIST = ['settings', 'host', 'order', 'total', 'scores', 'used']
 
 export function setupNote({ storage, playerIds, options = {}, host }) {
   const settings = { ...DEFAULT_NOTE, ...options }
-  beginTurns(storage, playerIds)
-  storage.set('currentTurn', '')
-  clearAnnouncements(storage)
+  startTalking(storage, playerIds)
   startRound(storage, {
     settings,
     host: host ?? playerIds[0],
     order: playerIds,
     total: settings.rounds,
-    scores: Object.fromEntries(playerIds.map((p) => [p, 0])),
+    scores: zeroScores(playerIds),
     used: [],
     ...Object.fromEntries(playerIds.map((p) => [`tray:${p}`, newTray(settings.deck)])),
   }, 1)
@@ -132,7 +112,7 @@ function startRound(storage, keep, round) {
     ...keep,
     used: [...keep.used, prompt],
     round,
-    roundId: `${round}-${Date.now().toString(36)}`,
+    roundId: newId(round),
     prompt,
     phase: 'write',
     reel: [],
@@ -172,7 +152,7 @@ export function startShow(storage, round) {
   const o = note(storage)
   if (!at(o, round, 'write')) return
   const notes = keysOf(o.toJSON(), 'note:')
-  const reel = shuffled(Object.keys(notes).filter((p) => notes[p].words.length))
+  const reel = shuffle(Object.keys(notes).filter((p) => notes[p].words.length))
   o.set('reel', reel)
   o.set('upto', 0)
   if (reel.length) o.set('phase', 'show')
@@ -199,8 +179,7 @@ export function countVotes(storage, round) {
   const snap = o.toJSON()
   const gains = {}
   for (const author of Object.values(keysOf(snap, 'vote:'))) gains[author] = (gains[author] ?? 0) + 1
-  const scores = { ...snap.scores }
-  for (const [p, n] of Object.entries(gains)) scores[p] = (scores[p] ?? 0) + n
+  const scores = addScores(snap.scores, gains)
   o.set('gains', gains)
   o.set('scores', scores)
   o.set('phase', 'result')
@@ -211,7 +190,7 @@ export function nextRound(storage, round) {
   if (!at(o, round, 'result')) return
   const s = o.toJSON()
   if (s.round >= s.total) { o.set('phase', 'over'); return }
-  const keep = Object.fromEntries(PERSIST.map((k) => [k, s[k]]))
+  const keep = keepBits(s, PERSIST)
   for (const p of s.order) {
     const tray = s[`tray:${p}`]
     const ids = s[`note:${p}`]?.ids ?? []

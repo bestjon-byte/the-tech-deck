@@ -25,8 +25,8 @@
 // taps and two phones doing the same automatic move are harmless.
 
 import { LiveObject } from '../../liveblocks.config'
-import { readPlayerOrder, beginTurns } from '../../engine/turns'
-import { clearAnnouncements } from '../../engine/announce'
+import { startTalking, zeroScores, newId, keep as keepBits } from '../../engine/talk'
+import { readPlayerOrder } from '../../engine/turns'
 import { PHRASES, phrasesIn } from './phrases'
 
 export const DEFAULT_GOBBLE = { category: 'mixed', laps: 1, timer: 60 }
@@ -54,24 +54,17 @@ export function pickPhrase(category, used = [], rnd = Math.random) {
   return pool[Math.floor(rnd() * pool.length)]
 }
 
-export function standings(g) {
-  const scores = g?.scores ?? {}
-  return Object.keys(scores).sort((a, b) => scores[b] - scores[a])
-}
-
 // ── Moves (run inside a useMutation) ─────────────────────────
 
 const PERSIST = ['settings', 'host', 'scores', 'history', 'used', 'order', 'total']
 
 export function setupGobble({ storage, playerIds, options = {}, host }) {
   const settings = { ...DEFAULT_GOBBLE, ...options }
-  beginTurns(storage, playerIds)
-  storage.set('currentTurn', '')
-  clearAnnouncements(storage)
+  startTalking(storage, playerIds)
   startPhrase(storage, {
     settings,
     host: host ?? playerIds[0],
-    scores: Object.fromEntries(playerIds.map((p) => [p, 0])),
+    scores: zeroScores(playerIds),
     history: [],
     used: [],
     order: playerIds,
@@ -86,7 +79,7 @@ function startPhrase(storage, keep, n) {
     ...keep,
     used: [...keep.used, phrase],
     n,
-    roundId: `${n}-${Date.now().toString(36)}`,
+    roundId: newId(n),
     judge: judgeFor(order, n),
     phrase,
     hint: false,
@@ -151,6 +144,6 @@ export function nextPhrase(storage, n) {
     o.set('phase', 'over')
     return
   }
-  const keep = Object.fromEntries(PERSIST.map((k) => [k, snap[k]]))
+  const keep = keepBits(snap, PERSIST)
   startPhrase(storage, keep, snap.n + 1)
 }

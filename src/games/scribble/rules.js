@@ -36,8 +36,8 @@
 // Every move re-checks the round + phase (+ step) it was made for.
 
 import { LiveObject } from '../../liveblocks.config'
-import { beginTurns } from '../../engine/turns'
-import { clearAnnouncements } from '../../engine/announce'
+import { startTalking, zeroScores, addScores, keysOf, newId, keep as keepBits } from '../../engine/talk'
+import { shuffle } from '../../lib/cards'
 import { suggestions } from './prompts'
 
 export const DEFAULT_SCRIBBLE = { timer: 'quick', rounds: 1 }
@@ -84,11 +84,6 @@ export const doneThisStep = (s) => {
   return out
 }
 
-export function keysOf(s, prefix) {
-  const out = {}
-  for (const [k, v] of Object.entries(s ?? {})) if (k.startsWith(prefix)) out[k.slice(prefix.length)] = v
-  return out
-}
 // Reactions to one page: { voter: 'lol' | 'wow' | 'love' }
 export function reactsFor(s, book, step) {
   const out = {}
@@ -120,20 +115,6 @@ export function sameWords(a, b) {
   return x.length > 0 && x === norm(b)
 }
 
-export function standings(s) {
-  const scores = s?.scores ?? {}
-  return Object.keys(scores).sort((a, b) => scores[b] - scores[a])
-}
-
-const shuffle = (a, rnd = Math.random) => {
-  const out = [...a]
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]]
-  }
-  return out
-}
-
 // A new passing order that never matches last time's. A plain shuffle isn't
 // enough: with 3 players there are only 2 ways round, so half the time you'd
 // pass to the same person again. We try a bunch and keep the one with the
@@ -158,13 +139,11 @@ const PERSIST = ['settings', 'host', 'scores', 'history', 'order', 'total']
 
 export function setupScribble({ storage, playerIds, options = {}, host }) {
   const settings = { ...DEFAULT_SCRIBBLE, ...options }
-  beginTurns(storage, playerIds)
-  storage.set('currentTurn', '')
-  clearAnnouncements(storage)
+  startTalking(storage, playerIds)
   startRound(storage, {
     settings,
     host: host ?? playerIds[0],
-    scores: Object.fromEntries(playerIds.map((p) => [p, 0])),
+    scores: zeroScores(playerIds),
     history: [],
     order: playerIds,
     total: settings.rounds,
@@ -176,7 +155,7 @@ function startRound(storage, keep, round) {
   storage.set('scribble', new LiveObject({
     ...keep,
     round,
-    roundId: `${round}-${Date.now().toString(36)}`,
+    roundId: newId(round),
     chain,
     steps: stepsFor(chain.length),
     step: 0,
@@ -304,8 +283,7 @@ function finishRound(o) {
     }
   }
   const pts = Object.fromEntries(Object.entries(tally).map(([p, t]) => [p, t.reacts + t.laughs + t.perfect]))
-  const scores = { ...s.scores }
-  for (const [p, n] of Object.entries(pts)) scores[p] = (scores[p] ?? 0) + n
+  const scores = addScores(s.scores, pts)
   o.set('roundPts', pts)
   o.set('tally', tally)
   o.set('perfect', perfect)
@@ -327,5 +305,5 @@ export function nextRound(storage, round) {
     o.set('phase', 'over')
     return
   }
-  startRound(storage, Object.fromEntries(PERSIST.map((k) => [k, s[k]])), s.round + 1)
+  startRound(storage, keepBits(s, PERSIST), s.round + 1)
 }

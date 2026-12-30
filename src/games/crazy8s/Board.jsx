@@ -1,50 +1,24 @@
+import { useMove } from '../../engine/moves'
 import { useState } from 'react'
-import { useStorage, useMutation } from '../../liveblocks.config'
-import { SUITS, rankOf, suitOf, nCards, shuffle } from '../../lib/cards'
-import { useTurns, advanceTurn } from '../../engine/turns'
-import { announce, useActionMessage } from '../../engine/announce'
+import { useStorage } from '../../liveblocks.config'
+import { SUITS, rankOf, nCards, isRed } from '../../lib/cards'
+import { useTurns } from '../../engine/turns'
 import { useAutoPass } from '../../engine/autoPass'
 import { isPlayable } from './rules'
-import TopBar from '../../components/TopBar'
-import TurnBanner from '../../components/TurnBanner'
-import ActionMessage from '../../components/ActionMessage'
+import GameTable, { Dealing } from '../../components/GameTable'
 import AutoPassNotice from '../../components/AutoPassNotice'
 import CardFace from '../../components/CardFace'
 import CardBack from '../../components/CardBack'
 import Hand from '../../components/Hand'
 import WinnerScreen from '../../components/WinnerScreen'
 import { Opponent, CardFan } from '../../components/Opponent'
+import * as rules from './rules'
 
-const isRed = (suit) => suit === '♥' || suit === '♦'
-
-// Draw one card (shuffling the discards back in if the deck's run out), then
-// the turn passes. Used by the Draw button AND by auto-draw.
-function doDraw(storage, id, why) {
-  const deckList = storage.get('deck')
-  const discard = storage.get('discardPile')
-  // Out of cards? Shuffle the discard pile (except the top) back into the deck.
-  if (deckList.length === 0 && discard.length > 1) {
-    const recycled = []
-    for (let i = 1; i < discard.length; i++) recycled.push(discard.get(i))
-    while (discard.length > 1) discard.delete(1)
-    shuffle(recycled).forEach((c) => deckList.push(c))
-  }
-  const handsObj = storage.get('hands')
-  if (deckList.length > 0) {
-    const card = deckList.get(0)
-    deckList.delete(0)
-    handsObj.set(id, [...(handsObj.get(id) ?? []), card])
-    announce(storage, `${id} ${why ? `${why} and ` : ''}drew a card`, { kind: 'fly', from: '@deck', to: id })
-  } else {
-    announce(storage, `${id} couldn't move and passed`, { kind: 'bubble', at: id, text: '😶 Pass' })
-  }
-  advanceTurn(storage, id)
-}
 
 // ── Crazy Eights ───────────────────────────────────────────
 // Shed your whole hand by matching the suit or rank of the top card. 8s are
 // wild — play one and pick the suit everyone must follow.
-export default function CrazyEightsBoard({ playerName, roomCode, onLeave }) {
+export default function CrazyEightsBoard({ playerName }) {
   const myId = playerName
   const myHand = useStorage((root) => root.hands?.[myId] ?? [])
   const hands = useStorage((root) => root.hands)
@@ -52,7 +26,6 @@ export default function CrazyEightsBoard({ playerName, roomCode, onLeave }) {
   const discardPile = useStorage((root) => root.discardPile)
   const declaredSuit = useStorage((root) => root.declaredSuit ?? '')
   const lastActionId = useStorage((root) => root.lastAction?.id ?? 0)
-  const actionMsg = useActionMessage(4000)
 
   const { currentTurn, playerOrder, isMyTurn, otherPlayers } = useTurns(myId)
 
@@ -60,64 +33,16 @@ export default function CrazyEightsBoard({ playerName, roomCode, onLeave }) {
 
   const topCard = discardPile?.[0] ?? null
 
-  const playCard = useMutation(({ storage }, { id, cardId, chosenSuit }) => {
-    if (storage.get('currentTurn') !== id) return
-    const handsObj = storage.get('hands')
-    const discard = storage.get('discardPile')
-    const hand = handsObj.get(id) ?? []
-    const card = hand.find((c) => c.id === cardId)
-    const top = discard.length > 0 ? discard.get(0) : null
-    const declared = storage.get('declaredSuit') ?? ''
-    if (!card || !isPlayable(card, top, declared)) return
-
-    handsObj.set(id, hand.filter((c) => c.id !== cardId))
-    discard.insert(card, 0)
-    const isEight = rankOf(card) === '8'
-    const suit = isEight ? (chosenSuit || suitOf(card)) : ''
-    storage.set('declaredSuit', suit)
-
-    const left = (handsObj.get(id) ?? []).length
-    const fx = []
-    if (isEight) {
-      fx.push({
-        kind: 'slam', tone: 'rainbow', title: 'CRAZY 8!', emoji: suit, red: isRed(suit), sound: 'zap',
-        who: id, sub: `${id} changed the suit to ${suit}`, subMe: `You changed the suit to ${suit}`,
-      })
-    }
-    if (left === 1) {
-      fx.push(isEight
-        ? { kind: 'bubble', at: id, text: '☝️ Last card!' }
-        : { kind: 'slam', tone: 'red', title: 'LAST CARD!', emoji: '☝️', burst: false, who: id, sub: `${id} has one card left!`, subMe: 'One more and you win!' })
-    }
-    announce(storage, `${id} played ${card.label}${isEight ? ` and changed the suit to ${suit}` : ''}`, fx.length ? fx : null)
-
-    // The win is detected in the board; only pass the turn if cards remain.
-    if (left > 0) advanceTurn(storage, id)
-  }, [])
-
-  const drawCard = useMutation(({ storage }, id) => {
-    if (storage.get('currentTurn') !== id) return
-    doDraw(storage, id)
-  }, [])
-
-  // ⏭ No card you can play? You'd have to draw anyway — so it happens by itself.
-  const autoDraw = useMutation(({ storage }, id) => {
-    if (storage.get('currentTurn') !== id) return
-    const discard = storage.get('discardPile')
-    const top = discard.length > 0 ? discard.get(0) : null
-    const declared = storage.get('declaredSuit') ?? ''
-    const hand = storage.get('hands').get(id) ?? []
-    if (hand.length === 0 || hand.some((c) => isPlayable(c, top, declared))) return
-    doDraw(storage, id, 'had no match')
-  }, [])
-
+  const playCard = useMove(rules.playCard)
+  const drawCard = useMove(rules.drawCard)
+  const autoDraw = useMove(rules.autoDraw)
   const turnHand = hands?.[currentTurn] ?? []
   const winner = playerOrder.find((p) => (hands?.[p] ?? []).length === 0)
   const turnIsStuck = !!hands && !winner && turnHand.length > 0 && !turnHand.some((c) => isPlayable(c, topCard, declaredSuit))
   useAutoPass({ myId, currentTurn, order: playerOrder, stuck: turnIsStuck, act: autoDraw, watch: lastActionId })
 
   if (deck === null || !hands) {
-    return <div className="lobby"><p className="lobby-sub">Setting up game...</p></div>
+    return <Dealing />
   }
 
   // Someone empties their hand → game over.
@@ -126,7 +51,7 @@ export default function CrazyEightsBoard({ playerName, roomCode, onLeave }) {
       .map((p) => ({ name: p, count: (hands[p] ?? []).length }))
       .sort((a, b) => a.count - b.count)
       .map((s) => ({ name: s.name, detail: `${nCards(s.count)} left` }))
-    return <WinnerScreen emoji="🎵" title={`${winner} wins Crazy Eights!`} scores={scores} onLeave={onLeave} />
+    return <WinnerScreen emoji="🎵" title={`${winner} wins Crazy Eights!`} scores={scores} />
   }
 
   function handleCardClick(card) {
@@ -140,11 +65,7 @@ export default function CrazyEightsBoard({ playerName, roomCode, onLeave }) {
   }
 
   return (
-    <div className="game-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
-      <TurnBanner isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="🎵" />
-      <ActionMessage message={actionMsg} />
-
+    <GameTable isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="🎵" hideAfter={4000}>
       <div className="table-top">
         <div className="opponents">
           {otherPlayers.map((p) => (
@@ -211,6 +132,6 @@ export default function CrazyEightsBoard({ playerName, roomCode, onLeave }) {
         showSort
         hint={isMyTurn ? 'Tap a glowing card to play it' : undefined}
       />
-    </div>
+    </GameTable>
   )
 }

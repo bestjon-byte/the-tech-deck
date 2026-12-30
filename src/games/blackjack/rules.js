@@ -1,5 +1,5 @@
 import { LiveObject } from '../../liveblocks.config'
-import { SUITS, rankOf, suitOf, nCards, shuffle } from '../../lib/cards'
+import { SUITS, rankOf, suitOf, nCards, shuffle, isRed } from '../../lib/cards'
 import { dealToPlayers } from '../../engine/table'
 import { beginTurns, readPlayerOrder } from '../../engine/turns'
 import { announce, clearAnnouncements } from '../../engine/announce'
@@ -133,7 +133,6 @@ export function drawCards(storage, id, n) {
 }
 
 // ── Moves (run inside mutations — by players AND bots) ─────
-const isRed = (suit) => suit === '♥' || suit === '♦'
 
 // Read the table inside a mutation: the pile (top first) and what's waiting.
 export function readTable(storage) {

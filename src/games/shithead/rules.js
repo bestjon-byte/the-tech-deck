@@ -1,6 +1,6 @@
-import { rankOf, buildShuffledDeck } from '../../lib/cards'
-import { beginTurns } from '../../engine/turns'
-import { clearAnnouncements } from '../../engine/announce'
+import { rankOf, buildShuffledDeck, nCards } from '../../lib/cards'
+import { beginTurns, advanceTurnWhile } from '../../engine/turns'
+import { clearAnnouncements, announce } from '../../engine/announce'
 
 // ── Shithead ───────────────────────────────────────────────
 // A "beating" game: get rid of all your cards (hand, then your 3 face-up, then
@@ -120,4 +120,174 @@ export function findStarter(storage, playerIds) {
     }
   }
   return best ? best.p : (playerIds[0] ?? '')
+}
+
+// Which cards is this player playing from right now: hand, then face-up, then
+// the blind face-down ones.
+export function layerOf(hand, faceUp) {
+  return hand.length > 0 ? 'hand' : (faceUp.length > 0 ? 'faceUp' : 'faceDown')
+}
+
+// Pick up the whole pile (used by the button AND by auto pick-up).
+export function doPickUp(storage, id, why = '') {
+  const sh = storage.get('shed')
+  const discardList = storage.get('discardPile')
+  const pile = readPile(storage)
+  if (pile.length === 0) return
+  const handsObj = storage.get('hands')
+  while (discardList.length > 0) discardList.delete(0)
+  handsObj.set(id, [...(handsObj.get(id) ?? []), ...pile])
+  announce(storage, `😤 ${id} ${why}picked up ${nCards(pile.length)}`, [
+    { kind: 'slam', tone: 'brown', emoji: '😤', title: 'PICK UP!', burst: false, sound: 'sad', who: id, sub: `${id} takes ${pile.length} card${pile.length === 1 ? '' : 's'}`, subMe: `You take ${pile.length} card${pile.length === 1 ? '' : 's'}` },
+    { kind: 'fly', from: '@pile', to: id, count: pile.length, sound: null },
+  ])
+  advanceTurnWhile(storage, id, (p) => (sh.get('finished') ?? []).includes(p))
+}
+
+export function swap(storage, { id, handId, fuId }) {
+  const sh = storage.get('shed')
+  const handsObj = storage.get('hands')
+  const hand = [...(handsObj.get(id) ?? [])]
+  const fu = [...(sh.get(`fu:${id}`) ?? [])]
+  const hi = hand.findIndex((c) => c.id === handId)
+  const fi = fu.findIndex((c) => c.id === fuId)
+  if (hi < 0 || fi < 0) return
+  const tmp = hand[hi]; hand[hi] = fu[fi]; fu[fi] = tmp
+  handsObj.set(id, hand)
+  sh.set(`fu:${id}`, fu)
+}
+
+export function setReady(storage, { id }) {
+  storage.get('shed').set(`ready:${id}`, true)
+}
+
+// Once everyone's ready, exactly one client (the first player) flips the game
+// into play and picks the starter — avoids a race where two ready-ups collide.
+export function startPlay(storage) {
+  const sh = storage.get('shed')
+  if (sh.get('phase') !== 'swap') return
+  const list = storage.get('playerOrder')
+  const ids = []
+  for (let i = 0; i < list.length; i++) ids.push(list.get(i))
+  if (ids.length === 0 || !ids.every((p) => sh.get(`ready:${p}`))) return
+  sh.set('phase', 'play')
+  storage.set('currentTurn', findStarter(storage, ids))
+  announce(storage, `${storage.get('currentTurn')} has the lowest card and starts`)
+}
+
+// Play one card OR several of the SAME rank at once. `keys` is an array of
+// card ids for hand/faceUp, or a single [index] for a blind face-down flip.
+export function play(storage, { id, source, keys }) {
+  const sh = storage.get('shed')
+  if (sh.get('phase') !== 'play') return
+  if (storage.get('currentTurn') !== id) return
+  const handsObj = storage.get('hands')
+  const discardList = storage.get('discardPile')
+  const drawPile = storage.get('deck')
+  const pile = readPile(storage)
+  const top = effectiveTop(pile) // see through any glass 3s on top
+  const hand = handsObj.get(id) ?? []
+  const faceDown = { ...sh.get('faceDown') }
+  const fu = sh.get(`fu:${id}`) ?? []
+  const fd = faceDown[id] ?? []
+  const finishedList = sh.get('finished') ?? []
+
+  let cards
+  if (source === 'hand' || source === 'faceUp') {
+    if (source === 'faceUp' && (hand.length > 0 || drawPile.length > 0)) return
+    const pool = source === 'hand' ? hand : fu
+    cards = (keys ?? []).map((k) => pool.find((c) => c.id === k)).filter(Boolean)
+    if (cards.length === 0) return
+    const r0 = rankOf(cards[0])
+    if (!cards.every((c) => rankOf(c) === r0)) return // multiples must match rank
+    if (!canPlay(cards[0], top)) return
+    const playedIds = new Set(cards.map((c) => c.id))
+    if (source === 'hand') handsObj.set(id, hand.filter((c) => !playedIds.has(c.id)))
+    else sh.set(`fu:${id}`, fu.filter((c) => !playedIds.has(c.id)))
+  } else { // faceDown — single blind flip
+    if (hand.length > 0 || fu.length > 0) return
+    const idx = (keys ?? [])[0]
+    const card = fd[idx]
+    if (!card) return
+    faceDown[id] = fd.filter((_, i) => i !== idx)
+    sh.set('faceDown', faceDown)
+    if (!canPlay(card, top)) {
+      const taken = [...pile, card]
+      while (discardList.length > 0) discardList.delete(0)
+      handsObj.set(id, [...(handsObj.get(id) ?? []), ...taken])
+      announce(storage, `🙈 ${id} flipped ${card.label} — couldn't play, picked up ${taken.length}`, [
+        { kind: 'slam', tone: 'purple', emoji: '🙈', title: 'OOPS!', cards: [card], burst: false, sound: 'sad', who: id, sub: `${id}'s blind card can't go — picks up ${taken.length}`, subMe: `Can't play that — you pick up ${taken.length}` },
+        { kind: 'fly', from: '@pile', to: id, count: taken.length, sound: null },
+      ])
+      advanceTurnWhile(storage, id, (p) => finishedList.includes(p))
+      return
+    }
+    cards = [card]
+  }
+
+  cards.forEach((c) => discardList.push(c))
+  if (source === 'hand') {
+    while ((handsObj.get(id) ?? []).length < 3 && drawPile.length > 0) {
+      const c = drawPile.get(0); drawPile.delete(0)
+      handsObj.set(id, [...(handsObj.get(id) ?? []), c])
+    }
+  }
+
+  const r = rankOf(cards[0])
+  const after = readPile(storage)
+  const burned = r === '10' || topRankRun(after) >= 4
+  const label = cards.length > 1 ? `${cards.length}× ${r}` : cards[0].label
+  const handLeft = (handsObj.get(id) ?? []).length
+  const fuLeft = (sh.get(`fu:${id}`) ?? []).length
+  const fdLeft = (sh.get('faceDown')[id] ?? []).length
+  const done = handLeft === 0 && fuLeft === 0 && fdLeft === 0
+  if (done && !finishedList.includes(id)) {
+    sh.set('finished', [...finishedList, id])
+    sh.set(`outWith:${id}`, cards) // the card(s) they went out with — shown on the winner screen
+  }
+
+  // Little effects for the magic cards; a big one for getting out.
+  const fx = []
+  if (!burned && r === '2') fx.push({ kind: 'bubble', at: '@pile', text: '🔄 Reset!' })
+  if (!burned && r === '7') fx.push({ kind: 'bubble', at: '@pile', text: '⬇️ 7 or lower!' })
+  if (!burned && r === '3') fx.push({ kind: 'bubble', at: '@pile', text: '👻 Invisible!' })
+  if (done) fx.push({ kind: 'slam', tone: 'green', emoji: '🎉', title: "I'M OUT!", cards, confetti: true, sound: 'fanfare', who: id, sub: `${id} went out with ${label} — safe!`, subMe: `You went out with ${label} — safe! 🎉` })
+
+  if (burned) {
+    const count = discardList.length
+    while (discardList.length > 0) discardList.delete(0)
+    sh.set('burned', (sh.get('burned') ?? 0) + count)
+    // Every phone watches this to play the fire animation 🔥
+    sh.set('lastBurn', { at: Date.now(), by: id, count, why: r === '10' ? 'ten' : 'four', cards: after.slice(-4) })
+    announce(storage, `🔥 ${id} played ${label} — pile burned, go again!`, fx.length ? fx : null)
+  } else {
+    announce(storage, `${id} played ${label}`, fx.length ? fx : null)
+  }
+  const finishedNow = sh.get('finished') ?? []
+  if (burned && !finishedNow.includes(id)) {
+    storage.set('currentTurn', id)
+  } else {
+    advanceTurnWhile(storage, id, (p) => finishedNow.includes(p))
+  }
+}
+
+export function pickUp(storage, { id }) {
+  if (storage.get('shed').get('phase') !== 'play') return
+  if (storage.get('currentTurn') !== id) return
+  doPickUp(storage, id)
+}
+
+// ⏭ Nothing in your hand (or face-up cards) can beat the pile? Then you have
+// to pick it up — so after a short countdown it happens by itself.
+export function autoPickUp(storage, id) {
+  const sh = storage.get('shed')
+  if (sh.get('phase') !== 'play') return
+  if (storage.get('currentTurn') !== id) return
+  const hand = storage.get('hands').get(id) ?? []
+  const fu = sh.get(`fu:${id}`) ?? []
+  const layer = layerOf(hand, fu)
+  if (layer === 'faceDown') return // blind cards are always a gamble — you flip one
+  const pile = readPile(storage)
+  if (pile.length === 0 || canPlayAny(layer === 'hand' ? hand : fu, effectiveTop(pile))) return
+  doPickUp(storage, id, "couldn't beat the pile and ")
 }

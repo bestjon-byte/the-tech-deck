@@ -39,8 +39,9 @@
 // two phones doing the same automatic move can't do it twice.
 
 import { LiveObject } from '../../liveblocks.config'
-import { readPlayerOrder, beginTurns } from '../../engine/turns'
-import { clearAnnouncements } from '../../engine/announce'
+import { startTalking, zeroScores, addScores, keysOf, newId, keep as keepBits } from '../../engine/talk'
+import { shuffle } from '../../lib/cards'
+import { readPlayerOrder } from '../../engine/turns'
 import { CATEGORIES, getCategory } from './words'
 import { QUESTIONS, QUESTION_CATEGORY } from './questions'
 
@@ -59,15 +60,6 @@ export const DEFAULT_SETTINGS = {
 export const POINTS = { caughtVote: 1, escape: 2 }
 
 // ── Pure helpers (no storage — easy to test) ────────────────
-
-const shuffle = (list, rnd = Math.random) => {
-  const a = [...list]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
 
 // Pick the Imposter. Truly random would sometimes pick the same person three
 // times running (the No.1 complaint about Imposter apps), but taking strict
@@ -147,13 +139,6 @@ export function scoreRound({ order, imposter, votes, caught, guessed }) {
 // Whose turn is it to give a clue?
 export const speakerAt = (imp) => (imp?.speakOrder?.length ? imp.speakOrder[(imp.turn ?? 0) % imp.speakOrder.length] : '')
 
-// Every per-player key of one kind, as { name: value } (e.g. 'vote:').
-export function keysOf(imp, prefix) {
-  const out = {}
-  for (const [k, v] of Object.entries(imp ?? {})) if (k.startsWith(prefix)) out[k.slice(prefix.length)] = v
-  return out
-}
-
 // What THIS player sees on their secret card.
 export function secretFor(imp, me) {
   if (!imp?.speakOrder?.includes(me)) return { watching: true, catName: imp?.catName, catEmoji: imp?.catEmoji }
@@ -171,13 +156,11 @@ const PERSIST = ['settings', 'host', 'scores', 'counts', 'used', 'history', 'las
 // Start (or restart) a whole game.
 export function setupImposter({ storage, playerIds, options = {}, host }) {
   const settings = { ...DEFAULT_SETTINGS, ...options }
-  beginTurns(storage, playerIds) // playerOrder = the seats (currentTurn isn't used)
-  storage.set('currentTurn', '')
-  clearAnnouncements(storage)
+  startTalking(storage, playerIds)
   startRound(storage, {
     settings,
     host: host ?? playerIds[0],
-    scores: Object.fromEntries(playerIds.map((p) => [p, 0])),
+    scores: zeroScores(playerIds),
     counts: {},
     used: [],
     history: [],
@@ -197,7 +180,7 @@ function startRound(storage, keep, round) {
     used: [...keep.used, pick.word],
     lastImposter: imposter,
     round,
-    roundId: `${round}-${Date.now().toString(36)}`,
+    roundId: newId(round),
     phase: 'reveal',
     imposter,
     word: pick.word,
@@ -320,8 +303,7 @@ export function makeGuess(storage, me, word, round) {
 function finish(o, guessed) {
   const snap = o.toJSON()
   const points = scoreRound({ order: snap.speakOrder, imposter: snap.imposter, votes: snap.votes ?? {}, caught: snap.caught, guessed })
-  const scores = { ...snap.scores }
-  for (const [p, n] of Object.entries(points)) scores[p] = (scores[p] ?? 0) + n
+  const scores = addScores(snap.scores, points)
   o.set('guessed', guessed)
   o.set('points', points)
   o.set('scores', scores)
@@ -340,14 +322,8 @@ export function nextRound(storage, round) {
     o.set('phase', 'over')
     return
   }
-  const keep = Object.fromEntries(PERSIST.map((k) => [k, snap[k]]))
+  const keep = keepBits(snap, PERSIST)
   startRound(storage, keep, round + 1)
-}
-
-// Final standings, best first (ties share a place).
-export function standings(imp) {
-  const scores = imp?.scores ?? {}
-  return Object.keys(scores).sort((a, b) => scores[b] - scores[a])
 }
 
 // ── 🥁 The beats of the big reveal (phones and the 📺 TV play the same ones) ──

@@ -26,8 +26,8 @@
 // Every move re-checks the round + phase it was made for.
 
 import { LiveObject } from '../../liveblocks.config'
-import { readPlayerOrder, beginTurns } from '../../engine/turns'
-import { clearAnnouncements } from '../../engine/announce'
+import { startTalking, zeroScores, addScores, keysOf, newId, keep as keepBits } from '../../engine/talk'
+import { readPlayerOrder } from '../../engine/turns'
 import { DIAL_CARDS } from './cards'
 
 export const DEFAULT_DIAL = { laps: 2 }
@@ -64,30 +64,17 @@ export const randomTarget = (rnd = Math.random) => Math.round(6 + rnd() * 88)
 
 export const guessersOf = (d) => (d?.order ?? []).filter((p) => p !== d?.giver)
 
-export function keysOf(d, prefix) {
-  const out = {}
-  for (const [k, v] of Object.entries(d ?? {})) if (k.startsWith(prefix)) out[k.slice(prefix.length)] = v
-  return out
-}
-
-export function standings(d) {
-  const scores = d?.scores ?? {}
-  return Object.keys(scores).sort((a, b) => scores[b] - scores[a])
-}
-
 // ── Moves (run inside a useMutation) ─────────────────────────
 
 const PERSIST = ['settings', 'host', 'scores', 'history', 'used', 'order', 'total']
 
 export function setupDial({ storage, playerIds, options = {}, host }) {
   const settings = { ...DEFAULT_DIAL, ...options }
-  beginTurns(storage, playerIds)
-  storage.set('currentTurn', '')
-  clearAnnouncements(storage)
+  startTalking(storage, playerIds)
   startRound(storage, {
     settings,
     host: host ?? playerIds[0],
-    scores: Object.fromEntries(playerIds.map((p) => [p, 0])),
+    scores: zeroScores(playerIds),
     history: [],
     used: [],
     order: playerIds,
@@ -101,7 +88,7 @@ function startRound(storage, keep, round) {
   storage.set('dial', new LiveObject({
     ...keep,
     round,
-    roundId: `${round}-${Date.now().toString(36)}`,
+    roundId: newId(round),
     giver: order[(round - 1) % order.length],
     choices,
     card: null,
@@ -147,8 +134,7 @@ export function reveal(storage, round) {
   const points = {}
   for (const [p, g] of Object.entries(guesses)) points[p] = pointsFor(g, snap.target)
   points[snap.giver] = giverPoints(points)
-  const scores = { ...snap.scores }
-  for (const [p, n] of Object.entries(points)) scores[p] = (scores[p] ?? 0) + n
+  const scores = addScores(snap.scores, points)
   o.set('points', points)
   o.set('scores', scores)
   o.set('history', [...snap.history, {
@@ -177,6 +163,6 @@ function advance(storage, o) {
     o.set('phase', 'over')
     return
   }
-  const keep = Object.fromEntries(PERSIST.map((k) => [k, snap[k]]))
+  const keep = keepBits(snap, PERSIST)
   startRound(storage, keep, snap.round + 1)
 }

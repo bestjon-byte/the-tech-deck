@@ -1,12 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
+import { GameContext } from '../../components/GameContext'
+import { useState, useEffect, useMemo, useContext } from 'react'
 import { seatsAfter } from '../../engine/turns'
 import { useStorage, useMutation } from '../../liveblocks.config'
-import { useActionMessage } from '../../engine/announce'
 import { useInCharge } from '../../engine/inCharge'
 import { useBotTurn } from '../../engine/bots'
-import TopBar from '../../components/TopBar'
-import TurnBanner from '../../components/TurnBanner'
-import ActionMessage from '../../components/ActionMessage'
+import GameTable from '../../components/GameTable'
 import CardFace from '../../components/CardFace'
 import CardBack from '../../components/CardBack'
 import WinnerScreen from '../../components/WinnerScreen'
@@ -39,14 +37,13 @@ function RoleChips({ pk, p }) {
 // ── Texas Hold'em ──────────────────────────────────────────
 // 2 secret cards each + 5 shared cards. Bet, call, raise or fold over four
 // rounds; best 5-card hand at the end (or the last one not folded) wins the pot.
-export default function PokerBoard({ playerName, roomCode, onLeave }) {
+export default function PokerBoard({ playerName }) {
   const myId = playerName
   const pk = useStorage((root) => root.poker)
   const hands = useStorage((root) => root.hands)
   const currentTurn = useStorage((root) => root.currentTurn ?? '')
   const playerOrder = useStorage((root) => root.playerOrder ?? [])
   const lastActionId = useStorage((root) => root.lastAction?.id ?? 0)
-  const actionMsg = useActionMessage(3500)
   const [raiseTo, setRaiseTo] = useState(null) // null = raise panel closed
   const [confirmFold, setConfirmFold] = useState(false) // folding when checking is free needs a 2nd tap
 
@@ -61,6 +58,7 @@ export default function PokerBoard({ playerName, roomCode, onLeave }) {
     // Folding can end the hand but never pays me, so what I had is what I take.
     bankFromTable(before.table, before.bought?.[myId], before.chips[myId])
   }, [myId])
+  const { onLeave } = useContext(GameContext)
   const leave = () => { standUp(); onLeave() }
   const takeSeat = useMutation(({ storage }) => {
     const table = storage.get('poker').get('table')
@@ -197,11 +195,7 @@ export default function PokerBoard({ playerName, roomCode, onLeave }) {
   else if (iFolded && !isMyTurn) banner = `🏳️ You folded · ${currentTurn ? `${currentTurn}'s turn…` : ''}`
 
   return (
-    <div className="game-board poker-board">
-      <TopBar roomCode={roomCode} onLeave={leave} />
-      <TurnBanner isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="🤠" text={banner} />
-      <ActionMessage message={actionMsg} />
-
+    <GameTable className="poker-board" isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="🤠" text={banner} onLeave={leave}>
       <div className="table-top">
         <div className="opponents">
           {others.map((p) => {
@@ -335,6 +329,6 @@ export default function PokerBoard({ playerName, roomCode, onLeave }) {
           </div>
         )}
       </div>
-    </div>
+    </GameTable>
   )
 }

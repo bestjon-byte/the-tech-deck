@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 
-// Lets any part of a game board reach the "How to play" pop-up without every
-// board having to wire it up. GameHost provides { openHelp }; TopBar uses it to
-// show the ? button.
+// What the shared parts of a game screen (the top bar, the winner screen, spectating)
+// need, so no board has to pass it along: { myId, roomCode, game, isHost, onLeave,
+// openHelp, playAgain, playAgainProblem, chooseGame, takeOver }. Set by GameHost in App.jsx.
 export const GameContext = createContext(null)

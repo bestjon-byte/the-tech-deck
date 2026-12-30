@@ -1,3 +1,4 @@
+import { usePhaseChange } from '../../engine/talkBoard'
 import { useState, useEffect } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
 import { useTurns } from '../../engine/turns'
@@ -23,7 +24,7 @@ import { pickStat, finishRound, pileOf, suddenDeath } from './rules'
 const REVEAL_MS = 6500 // how long the result stays up before the next round starts by itself
 const FLIP_GAP = 0.45 // seconds between each card turning over (matches the CSS)
 
-export default function StatAttackBoard({ playerName: me, roomCode, onLeave }) {
+export default function StatAttackBoard({ playerName: me }) {
   const sa = useStorage((root) => root.statAttack)
   const { playerOrder, otherPlayers } = useTurns(me)
   const bots = useBots()
@@ -60,13 +61,8 @@ export default function StatAttackBoard({ playerName: me, roomCode, onLeave }) {
   }, [iFinish, phase, round, doFinish])
 
   // The flip-over only plays if we were watching when the stat was picked.
-  const key = `${round}:${phase}`
-  const [lastKey, setLastKey] = useState(key)
-  const [live, setLive] = useState(false)
-  if (key !== lastKey) {
-    setLastKey(key)
-    setLive(phase === 'reveal' && lastKey === `${round}:pick`)
-  }
+  const { from } = usePhaseChange(round, phase)
+  const live = phase === 'reveal' && !!from?.sameRound && from.phase === 'pick'
 
   // Sounds for the reveal: a flip per card, then the verdict.
   useEffect(() => {
@@ -84,7 +80,7 @@ export default function StatAttackBoard({ playerName: me, roomCode, onLeave }) {
   if (!phase) {
     return (
       <div className="game-board sa-board">
-        <TopBar roomCode={roomCode} onLeave={onLeave} />
+        <TopBar />
         <p className="lobby-sub" style={{ marginTop: 40 }}>Shuffling the pack…</p>
       </div>
     )
@@ -101,7 +97,7 @@ export default function StatAttackBoard({ playerName: me, roomCode, onLeave }) {
         emoji={pack.emoji}
         title={sa.endedBy === 'all' ? `${sa.winner} won every card!` : `${sa.winner} wins Stat Attack!`}
         scores={scores}
-        onLeave={onLeave}
+       
       />
     )
   }
@@ -116,7 +112,7 @@ export default function StatAttackBoard({ playerName: me, roomCode, onLeave }) {
 
   return (
     <div className={`game-board sa-board pack-${pack.id}`}>
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
+      <TopBar />
       <TurnBanner
         isMyTurn={myGo}
         currentTurn={chooser}

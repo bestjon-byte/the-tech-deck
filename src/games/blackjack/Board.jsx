@@ -1,17 +1,14 @@
 import { useState } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
-import { SUITS, rankOf, nCards } from '../../lib/cards'
+import { SUITS, rankOf, nCards, isRed } from '../../lib/cards'
 import { useTurns, readPlayerOrder } from '../../engine/turns'
-import { useActionMessage } from '../../engine/announce'
 import { useAutoPass } from '../../engine/autoPass'
 import { useBotTurn, useBots } from '../../engine/bots'
 import { chooseBlackJackMove } from './bot'
 import {
   canStart, isLegalPlay, effectiveTop, seatAfter, isInvisible, readTable, gameOver, doPlay, doTake,
 } from './rules'
-import TopBar from '../../components/TopBar'
-import TurnBanner from '../../components/TurnBanner'
-import ActionMessage from '../../components/ActionMessage'
+import GameTable, { Dealing } from '../../components/GameTable'
 import AutoPassNotice from '../../components/AutoPassNotice'
 import CardFace from '../../components/CardFace'
 import CardBack from '../../components/CardBack'
@@ -19,12 +16,11 @@ import Hand from '../../components/Hand'
 import WinnerScreen from '../../components/WinnerScreen'
 import { Opponent, CardFan } from '../../components/Opponent'
 
-const isRed = (suit) => suit === '♥' || suit === '♦'
 
 // ── Black Jack ─────────────────────────────────────────────
 // Uno with a normal deck: match the suit or number, dodge the pick-ups, and
 // be the first to empty your hand.
-export default function BlackJackBoard({ playerName, roomCode, onLeave }) {
+export default function BlackJackBoard({ playerName }) {
   const myId = playerName
   const myHand = useStorage((root) => root.hands?.[myId] ?? [])
   const hands = useStorage((root) => root.hands)
@@ -32,7 +28,6 @@ export default function BlackJackBoard({ playerName, roomCode, onLeave }) {
   const discard = useStorage((root) => root.discardPile ?? [])
   const bj = useStorage((root) => root.blackJack)
   const lastActionId = useStorage((root) => root.lastAction?.id ?? 0)
-  const actionMsg = useActionMessage(4000)
   const bots = useBots()
 
   const { currentTurn, playerOrder, isMyTurn, otherPlayers } = useTurns(myId)
@@ -75,7 +70,7 @@ export default function BlackJackBoard({ playerName, roomCode, onLeave }) {
   useAutoPass({ myId, currentTurn, order: playerOrder, stuck: turnIsStuck, act: autoTake, watch: lastActionId })
 
   if (!bj || !hands || bj.dir === undefined) {
-    return <div className="lobby"><p className="lobby-sub">Setting up game...</p></div>
+    return <Dealing />
   }
 
   if (winner) {
@@ -83,7 +78,7 @@ export default function BlackJackBoard({ playerName, roomCode, onLeave }) {
       .map((p) => ({ name: p, count: (hands[p] ?? []).length }))
       .sort((a, b) => a.count - b.count)
       .map((s) => ({ name: s.name, detail: `${nCards(s.count)} left` }))
-    return <WinnerScreen emoji="🖤" title={`${winner} wins Black Jack!`} scores={scores} onLeave={onLeave} />
+    return <WinnerScreen emoji="🖤" title={`${winner} wins Black Jack!`} scores={scores} />
   }
 
   // Selection: the first card must be playable; more cards must be the same number.
@@ -125,11 +120,7 @@ export default function BlackJackBoard({ playerName, roomCode, onLeave }) {
   const answerHint = 'pass it on with a 2 or Black Jack · a Red Jack cancels it'
 
   return (
-    <div className="game-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
-      <TurnBanner isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="🖤" />
-      <ActionMessage message={actionMsg} />
-
+    <GameTable isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="🖤" hideAfter={4000}>
       <div className="table-top">
         <div className="opponents">
           {otherPlayers.map((p) => (
@@ -230,6 +221,6 @@ export default function BlackJackBoard({ playerName, roomCode, onLeave }) {
         showSort
         hint={!isMyTurn ? undefined : validPicked.length ? `Add more ${pickedRank}s, or Play\u00a0▶` : 'Tap a glowing card, then Play\u00a0▶'}
       />
-    </div>
+    </GameTable>
   )
 }

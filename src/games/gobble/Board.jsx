@@ -1,18 +1,15 @@
+import { useTalk, usePhaseChange } from '../../engine/talkBoard'
 import { useState, useEffect, useRef } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
-import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
-import { Avatar, ScoreChips } from '../../components/TalkBits'
-import { useInCharge } from '../../engine/inCharge'
-import { useOnline } from '../../engine/players'
+import { Avatar, ScoreChips, Clock, HoldToPeek, TalkLoading, TalkWinner } from '../../components/TalkBits'
 import { useElapsed } from '../../lib/gameClock'
-import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
 import { getCategory } from './phrases'
 import {
   giveHint, award, changeWinner, nextPhrase,
-  phraseOf, guessersOf, judgeFor, hintFor, standings, POINTS, PER_TURN,
+  phraseOf, guessersOf, judgeFor, hintFor, POINTS, PER_TURN,
 } from './rules'
 
 // ── 🤪 Gobbledygook board ───────────────────────────────────
@@ -23,12 +20,9 @@ import {
 
 const GRACE = 10 // seconds after time's up before the in-charge phone says "nobody"
 
-export default function GobbleBoard({ playerName: me, roomCode, onLeave }) {
+export default function GobbleBoard({ playerName: me }) {
   const g = useStorage((root) => root.gobble)
-  const seats = useStorage((root) => root.playerOrder) ?? []
-  const online = useOnline(me)
-  const iRun = useInCharge(me, g?.host, seats)
-  const hue = (name) => hueOf(name, seats.indexOf(name))
+  const { online, iRun, hue } = useTalk(me, g?.host)
   const phase = g?.phase
   const n = g?.n ?? 0
 
@@ -43,39 +37,20 @@ export default function GobbleBoard({ playerName: me, roomCode, onLeave }) {
   useEffect(() => { if (myFirst) playSfx('turn') }, [myFirst, n])
 
   // The result plays its sound + confetti only if we were watching when it happened.
-  const phaseKey = `${g?.roundId}:${phase}`
-  const [lastKey, setLastKey] = useState(phaseKey)
-  const [live, setLive] = useState(null)
-  if (phaseKey !== lastKey) {
-    setLastKey(phaseKey)
-    setLive(phase === 'result' && lastKey === `${g?.roundId}:play` ? phaseKey : null)
-  }
+  const { from } = usePhaseChange(g?.roundId, phase)
+  const live = phase === 'result' && !!from?.sameRound && from.phase === 'play'
 
   if (!phase) {
-    return (
-      <div className="game-board talk-board">
-        <TopBar roomCode={roomCode} onLeave={onLeave} />
-        <p className="talk-sub" style={{ marginTop: 40 }}>Shuffling the phrases…</p>
-      </div>
-    )
+    return <TalkLoading>Shuffling the phrases…</TalkLoading>
   }
 
   if (phase === 'over') {
-    const order = standings(g)
-    const best = g.scores[order[0]] ?? 0
-    const winners = order.filter((p) => g.scores[p] === best)
     const got = (p) => g.history.filter((h) => h.winner === p).length
     return (
-      <WinnerScreen
-        className="talk"
-        emoji="🤪"
-        title={best === 0 ? 'Nobody got a single one! 🤪' : winners.length > 1 ? `${winners.join(' & ')} win!` : winners[0] === me ? 'You win! 🎉' : `${winners[0]} wins!`}
-        scores={order.map((p) => ({
-          name: p,
-          medal: best > 0 && g.scores[p] === best ? '🥇' : undefined,
-          detail: `${g.scores[p]} pts · got ${got(p)}`,
-        }))}
-        onLeave={onLeave}
+      <TalkWinner
+        s={g} me={me} emoji="🤪"
+        nobody={'Nobody got a single one! 🤪'}
+        detail={(p) => `${g.scores[p]} pts · got ${got(p)}`}
       />
     )
   }
@@ -85,7 +60,7 @@ export default function GobbleBoard({ playerName: me, roomCode, onLeave }) {
 
   return (
     <div className="game-board talk-board gob-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
+      <TopBar />
       <div className="talk-strip">
         <span className="talk-round">{g.n} of {g.total}</span>
         <span className="talk-cat"><Avatar name={g.judge} hue={hue} size="sm" /> {isJudge ? "You're" : `${g.judge} is`} the judge</span>
@@ -102,18 +77,12 @@ export default function GobbleBoard({ playerName: me, roomCode, onLeave }) {
         {phase === 'result' && (
           <ResultPhase
             key={g.roundId} g={g} me={me} hue={hue} online={online} iRun={iRun}
-            live={live === phaseKey} onChange={doChange} onNext={doNext}
+            live={live} onChange={doChange} onNext={doNext}
           />
         )}
       </div>
     </div>
   )
-}
-
-function Clock({ left }) {
-  if (left == null) return null
-  const t = Math.max(0, left)
-  return <div className={`scrib-clock${t <= 10 ? ' low' : ''}`}>⏱️ {t > 0 ? `${t}s` : "Time's up!"}</div>
 }
 
 // The nonsense words, nice and big.
@@ -129,28 +98,19 @@ function GobCard({ g, small }) {
 
 // The judge's secret: the real phrase shows only while you press and hold.
 function HoldAnswer({ real }) {
-  const [shown, setShown] = useState(false)
-  const show = (e) => { e.preventDefault(); setShown(true) }
-  const hide = () => setShown(false)
   return (
-    <div
-      className={`hold-card secret-card gob-secret${shown ? ' shown' : ''}`}
-      onPointerDown={show} onPointerUp={hide} onPointerLeave={hide} onPointerCancel={hide}
-      onContextMenu={(e) => e.preventDefault()}
-      role="button" aria-label="Hold to see the answer"
-    >
-      {shown ? (
-        <div className="hold-inside">
-          <div className="secret-label">The answer</div>
-          <div className="secret-word">{real}</div>
-        </div>
-      ) : (
+    <HoldToPeek
+      className="secret-card gob-secret" label="Hold to see the answer"
+      cover={
         <div className="hold-cover">
           <div className="hold-text">👆 Hold to see the answer</div>
           <div className="hold-small">Keep it hidden — it's YOUR secret!</div>
         </div>
-      )}
-    </div>
+      }
+    >
+      <div className="secret-label">The answer</div>
+      <div className="secret-word">{real}</div>
+    </HoldToPeek>
   )
 }
 

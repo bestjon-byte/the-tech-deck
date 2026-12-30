@@ -13,8 +13,9 @@ import { useHostMissing } from '../engine/host'
 // round can start without making a new room.
 //   rain — an emoji to rain down instead of confetti (Shithead rains 💩)
 //   className — e.g. 'talk' for the purple talking-game look
-export default function WinnerScreen({ emoji = '🏆', title, scores, onLeave, rain, className = '' }) {
+export default function WinnerScreen({ emoji = '🏆', title, scores, onLeave: leave, rain, className = '' }) {
   const ctx = useContext(GameContext)
+  const onLeave = leave ?? ctx.onLeave
   const calm = useCalm()
   const hostMissing = useHostMissing(ctx?.isHost)
   useEffect(() => { playSfx('winner') }, []) // 🎙️ "We have a winner!" + fanfare

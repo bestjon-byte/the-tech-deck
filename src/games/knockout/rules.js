@@ -1,6 +1,6 @@
-import { SUITS, rankOf, suitOf, buildShuffledDeck } from '../../lib/cards'
+import { SUITS, rankOf, suitOf, buildShuffledDeck, isRed } from '../../lib/cards'
 import { beginTurns } from '../../engine/turns'
-import { clearAnnouncements } from '../../engine/announce'
+import { clearAnnouncements, announce } from '../../engine/announce'
 
 // ── Knockout Whist ─────────────────────────────────────────
 // A trick-taking elimination game. Each round, everyone is dealt a hand and
@@ -182,4 +182,139 @@ export function endWhistRound(storage) {
   whist.set('trumpPicker', picker)
   whist.set('round', round)
   whist.set('phase', 'pickTrump')
+}
+
+export function playCard(storage, { id, cardId }) {
+  const w = storage.get('whist')
+  if (w.get('phase') !== 'play') return
+  if (w.get('trickWinner')) return // a completed trick is still being shown
+  if (storage.get('currentTurn') !== id) return
+  const handsObj = storage.get('hands')
+  const hand = handsObj.get(id) ?? []
+  const card = hand.find((c) => c.id === cardId)
+  if (!card) return
+  const leadSuit = w.get('leadSuit') || ''
+  if (!legalWhistPlay(card, hand, leadSuit)) return
+
+  handsObj.set(id, hand.filter((c) => c.id !== cardId))
+  const trick = [...(w.get('trick') ?? []), { player: id, label: card.label, red: card.red }]
+  w.set('trick', trick)
+  const lead = leadSuit || suitOf(card)
+  if (!leadSuit) w.set('leadSuit', lead)
+
+  // ⚡ Trumping a trick you couldn't follow gets the lightning treatment.
+  const trump = w.get('trump')
+  const trumped = leadSuit && leadSuit !== trump && suitOf(card) === trump
+  announce(storage, `${id} played ${card.label}${trumped ? ' — TRUMPED! ⚡' : ''}`, trumped
+    ? { kind: 'slam', tone: 'electric', title: 'TRUMPED!', emoji: '⚡', cards: [card], sound: 'zap', shake: true, who: id, sub: `${id} played a trump!`, subMe: 'You played a trump!' }
+    : null)
+
+  const alive = w.get('alive') ?? []
+  const skips = w.get('trickSkips') ?? []
+  const skipSet = new Set(skips)
+  const played = new Set(trick.map((t) => t.player))
+  const complete = alive.every((p) => played.has(p) || (handsObj.get(p) ?? []).length === 0 || skipSet.has(p))
+  if (complete) {
+    w.set('trickWinner', whistTrickWinner(trick, lead, w.get('trump')))
+  } else {
+    const seating = w.get('seating') ?? []
+    const next = nextWhistActor(seating, alive, id, new Set([...played, ...skips]), handsObj)
+    if (next) storage.set('currentTurn', next)
+  }
+}
+
+// The dog (on a dog's life) holds their single card, passing this trick to
+// save it for a later one. They can hold any trick — but not start an empty
+// one with nobody else to play, and if they never commit it they're knocked
+// out at round's end.
+export function holdCard(storage, { id }) {
+  const w = storage.get('whist')
+  if (w.get('phase') !== 'play') return
+  if (w.get('trickWinner')) return
+  if (storage.get('currentTurn') !== id) return
+  if (!(w.get('dogs') ?? []).includes(id)) return
+  const handsObj = storage.get('hands')
+  const alive = w.get('alive') ?? []
+  const seating = w.get('seating') ?? []
+  const trick = w.get('trick') ?? []
+  const skips = [...(w.get('trickSkips') ?? [])]
+  const played = new Set(trick.map((t) => t.player))
+  const otherActors = alive.filter((p) => p !== id && !played.has(p) && !skips.includes(p) && (handsObj.get(p) ?? []).length > 0)
+  if (trick.length === 0 && otherActors.length === 0) return // nobody else to play — you must lay it down
+  skips.push(id)
+  w.set('trickSkips', skips)
+  announce(storage, `🐶 ${id} saved their card`, { kind: 'bubble', at: id, text: '🐶 Saving it!' })
+  const skipSet = new Set(skips)
+  const complete = alive.every((p) => played.has(p) || (handsObj.get(p) ?? []).length === 0 || skipSet.has(p))
+  if (complete) {
+    w.set('trickWinner', whistTrickWinner(trick, w.get('leadSuit') || '', w.get('trump')))
+  } else {
+    const next = nextWhistActor(seating, alive, id, new Set([...played, ...skips]), handsObj)
+    if (next) storage.set('currentTurn', next)
+  }
+}
+
+// Completed tricks linger for a beat so everyone can see them, then the trick
+// winner's client clears the table (one client only, so it happens once).
+// Which trick this is, so a phone with old news can't clear the next one by mistake.
+export const trickId = (whist) => `${whist?.round}:${Object.values(whist?.tricksWon ?? {}).reduce((a, b) => a + b, 0)}`
+
+export function resolveTrick(storage, id) {
+  const w = storage.get('whist')
+  const winner = w.get('trickWinner')
+  if (!winner || trickId(w.toJSON()) !== id) return
+  const trickSize = (w.get('trick') ?? []).length
+  const tricksWon = { ...(w.get('tricksWon') ?? {}) }
+  tricksWon[winner] = (tricksWon[winner] ?? 0) + 1
+  w.set('tricksWon', tricksWon)
+  w.set('trick', [])
+  w.set('leadSuit', '')
+  w.set('trickWinner', '')
+  w.set('trickSkips', [])
+  w.set('leader', winner)
+
+  const wonTrick = { kind: 'fly', from: '@pile', to: winner, count: trickSize }
+
+  // The round is over once every regular player is out of cards. A dog that
+  // never committed its held card simply wins no trick and drops out — there's
+  // no free solo trick for it.
+  const handsObj = storage.get('hands')
+  const alive = w.get('alive') ?? []
+  const dogs = w.get('dogs') ?? []
+  const roundOver = alive.every((p) => dogs.includes(p) || (handsObj.get(p) ?? []).length === 0)
+  if (roundOver) {
+    endWhistRound(storage)
+    const stillAlive = w.get('alive') ?? []
+    const out = alive.filter((p) => !stillAlive.includes(p))
+    const newDogs = w.get('dogs') ?? []
+    let roundFx = null
+    if (w.get('phase') === 'gameOver') roundFx = null // the winner screen takes over
+    else if (out.length) roundFx = { kind: 'slam', tone: 'red', emoji: '🥊', title: 'KNOCKED OUT!', sub: out.join(' & '), sound: 'sad', shake: true, who: out.length === 1 ? out[0] : '', subMe: "That's you! 😭" }
+    else if (newDogs.length) roundFx = { kind: 'slam', tone: 'gold', emoji: '🐶', title: "DOG'S LIFE!", sub: `${newDogs.join(' & ')} clings on with one card`, sound: 'pop' }
+    announce(storage, `🏅 ${winner} won the trick. ${w.get('lastResult') ?? ''}`, roundFx ? [wonTrick, roundFx] : wonTrick)
+    return
+  }
+  announce(storage, `🏅 ${winner} won the trick`, wonTrick)
+  const seating = w.get('seating') ?? []
+  storage.set('currentTurn', nextLeaderAfter(seating, alive, winner, handsObj))
+}
+
+export function pickTrump(storage, { id, suit }) {
+  const w = storage.get('whist')
+  if (w.get('phase') !== 'pickTrump') return
+  if (w.get('trumpPicker') !== id) return
+  // The hands were already dealt at the end of the last round (so the picker
+  // could see theirs) — just set trumps and start play.
+  const seating = w.get('seating') ?? []
+  w.set('trump', suit)
+  w.set('leader', id)
+  w.set('phase', 'play')
+  const order = storage.get('playerOrder')
+  while (order.length > 0) order.delete(0)
+  seating.forEach((p) => order.push(p))
+  storage.set('currentTurn', id)
+  announce(storage, `${id} chose ${suit} as trumps`, {
+    kind: 'slam', tone: 'gold', title: 'TRUMPS!', emoji: suit, red: isRed(suit), sound: 'zap',
+    who: id, sub: `${id} chose ${suit}`, subMe: `You chose ${suit}`,
+  })
 }

@@ -41,8 +41,8 @@
 // Every move re-checks the question + phase it was made for.
 
 import { LiveObject } from '../../liveblocks.config'
-import { beginTurns } from '../../engine/turns'
-import { clearAnnouncements } from '../../engine/announce'
+import { startTalking, zeroScores, keysOf, newId, keep as keepBits } from '../../engine/talk'
+import { shuffle } from '../../lib/cards'
 import { QUESTIONS } from './questions'
 import { ABOUT_PROMPTS, MIXED, aboutText, pickAbout } from './aboutQuestions'
 import { seenList } from '../../lib/seen'
@@ -164,29 +164,9 @@ export function fibIdeas(item, me, qid, taken = []) {
   return [...ok.slice(start), ...ok.slice(0, start)]
 }
 
-export function keysOf(s, prefix) {
-  const out = {}
-  for (const [k, v] of Object.entries(s ?? {})) if (k.startsWith(prefix)) out[k.slice(prefix.length)] = v
-  return out
-}
-
 export const subjectOf = (s) => s?.item?.subject ?? null
 export const liarsOf = (s) => (s?.order ?? []).filter((p) => p !== subjectOf(s))
 export const votersOf = liarsOf
-
-export function standings(s) {
-  const scores = s?.scores ?? {}
-  return Object.keys(scores).sort((a, b) => scores[b] - scores[a])
-}
-
-function shuffle(list, rnd = Math.random) {
-  const a = [...list]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
 
 // Every lie (merged when two people wrote the same thing), the truth, and
 // Joshage's own fibs to make up the numbers — shuffled.
@@ -266,15 +246,13 @@ const PERSIST = ['settings', 'host', 'order', 'total', 'scores', 'stats', 'histo
 
 export function setupJoshage({ storage, playerIds, options = {}, host }) {
   const settings = { ...DEFAULT_JOSHAGE, ...options }
-  beginTurns(storage, playerIds)
-  storage.set('currentTurn', '')
-  clearAnnouncements(storage)
+  startTalking(storage, playerIds)
   const keep = {
     settings,
     host: host ?? playerIds[0],
     order: playerIds,
     total: settings.length,
-    scores: Object.fromEntries(playerIds.map((p) => [p, 0])),
+    scores: zeroScores(playerIds),
     stats: Object.fromEntries(playerIds.map((p) => [p, { found: 0, fooled: 0, likes: 0 }])),
     history: [],
     used: seenList('trivia').map((t) => QUESTIONS.findIndex((x) => x.text === t)).filter((i) => i >= 0),
@@ -287,7 +265,7 @@ export function setupJoshage({ storage, playerIds, options = {}, host }) {
   // 👨‍👩‍👧 First everyone answers questions about themselves.
   const perPlayer = settings.laps
   const deck = pickAbout(playerIds.length * perPlayer, { cat: settings.about, seen: seenList('about') })
-  const state = { ...keep, total: playerIds.length * perPlayer, q: 0, qid: `t-${Date.now().toString(36)}`, phase: 'truths' }
+  const state = { ...keep, total: playerIds.length * perPlayer, q: 0, qid: newId('t'), phase: 'truths' }
   playerIds.forEach((p, i) => {
     state[`pr:${p}`] = Array.from({ length: perPlayer }, (_, k) => deck[(i * perPlayer + k) % deck.length])
   })
@@ -295,7 +273,7 @@ export function setupJoshage({ storage, playerIds, options = {}, host }) {
 }
 
 function startQuestion(storage, keep, q) {
-  const s = { ...keep, q, qid: `${q}-${Date.now().toString(36)}`, mult: multFor(q, keep.total) }
+  const s = { ...keep, q, qid: newId(q), mult: multFor(q, keep.total) }
   if (keep.settings.mode === 'us') {
     const it = keep.queue[q - 1]
     s.item = { about: it.about, topic: `All about ${it.subject}`, text: it.text, answer: it.truth, alts: [], fibs: it.fibs, subject: it.subject }
@@ -359,7 +337,7 @@ export function startQuestions(storage) {
       queue.push({ about: idx, subject: p, text: aboutText(ABOUT_PROMPTS[idx], p), truth, fibs: ABOUT_PROMPTS[idx].fibs })
     }
   }
-  const keep = Object.fromEntries(PERSIST.map((k) => [k, s[k]]))
+  const keep = keepBits(s, PERSIST)
   keep.queue = queue
   keep.total = queue.length
   if (!queue.length) {
@@ -470,5 +448,5 @@ export function nextQuestion(storage, q) {
     o.set('phase', 'over')
     return
   }
-  startQuestion(storage, Object.fromEntries(PERSIST.map((k) => [k, s[k]])), q + 1)
+  startQuestion(storage, keepBits(s, PERSIST), q + 1)
 }

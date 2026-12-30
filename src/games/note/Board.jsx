@@ -1,17 +1,16 @@
+import { useOnce, useTalk } from '../../engine/talkBoard'
+import { keysOf } from '../../engine/talk'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
-import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
-import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
-import { useInCharge } from '../../engine/inCharge'
-import { useOnline } from '../../engine/players'
+import { Avatar, WaitingFor, ScoreChips, TalkLoading, TalkWinner } from '../../components/TalkBits'
 import { useElapsed } from '../../lib/gameClock'
-import { hueOf, rand } from '../../lib/looks'
+import { rand } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
 import { deckOf } from './words'
 import {
-  MAX_WORDS, KIND_OF_SLOT, isJuicy, snapsOn, face, noteText, keysOf, standings, votersOf, readerOf,
+  MAX_WORDS, KIND_OF_SLOT, isJuicy, snapsOn, face, noteText, votersOf, readerOf,
   submitNote, takeBackNote, swapTray, startShow, showNext, castVote, countVotes, nextRound,
 } from './rules'
 
@@ -24,21 +23,9 @@ import {
 
 const GRACE = 5 // seconds after the clock hits 0 before the host's phone moves on anyway
 
-function useOnce(when, fire) {
-  const done = useRef(false)
-  useEffect(() => {
-    if (!when || done.current) return
-    done.current = true
-    fire()
-  }, [when]) // eslint-disable-line react-hooks/exhaustive-deps -- once, with things as they are now
-}
-
-export default function NoteBoard({ playerName: me, roomCode, onLeave }) {
+export default function NoteBoard({ playerName: me }) {
   const s = useStorage((root) => root.note)
-  const seats = useStorage((root) => root.playerOrder) ?? []
-  const online = useOnline(me)
-  const iRun = useInCharge(me, s?.host, seats)
-  const hue = (name) => hueOf(name, seats.indexOf(name))
+  const { online, iRun, hue, hostName } = useTalk(me, s?.host)
   const phase = s?.phase
   const round = s?.round ?? 0
 
@@ -52,29 +39,14 @@ export default function NoteBoard({ playerName: me, roomCode, onLeave }) {
   const doNext = useMutation(({ storage }) => nextRound(storage, round), [round])
 
   if (!phase) {
-    return (
-      <div className="game-board talk-board dn-board">
-        <TopBar roomCode={roomCode} onLeave={onLeave} />
-        <p className="talk-sub" style={{ marginTop: 40 }}>Cutting up the newspaper…</p>
-      </div>
-    )
+    return <TalkLoading>Cutting up the newspaper…</TalkLoading>
   }
 
   if (phase === 'over') {
-    const order = standings(s)
-    const best = s.scores[order[0]] ?? 0
-    const winners = order.filter((p) => s.scores[p] === best)
     return (
-      <WinnerScreen
-        className="talk"
-        emoji="✂️"
-        title={winners.length > 1 ? `${winners.join(' & ')} win!` : winners[0] === me ? 'You win! 🎉' : `${winners[0]} wins!`}
-        scores={order.map((p) => ({
-          name: p,
-          medal: s.scores[p] === best ? '🥇' : undefined,
-          detail: `${s.scores[p]} vote${s.scores[p] === 1 ? '' : 's'}`,
-        }))}
-        onLeave={onLeave}
+      <TalkWinner
+        s={s} me={me} emoji="✂️"
+        detail={(p) => `${s.scores[p]} vote${s.scores[p] === 1 ? '' : 's'}`}
       />
     )
   }
@@ -86,16 +58,15 @@ export default function NoteBoard({ playerName: me, roomCode, onLeave }) {
   if (phase === 'write' && playing) {
     return (
       <div className="game-board talk-board dn-board dn-writing">
-        <TopBar roomCode={roomCode} onLeave={onLeave} />
+        <TopBar />
         <WritePhase key={s.roundId} {...common} onSubmit={doSubmit} onTakeBack={doTakeBack} onSwap={doSwap} onShow={doShow} />
       </div>
     )
   }
 
-  const hostName = online.has(s.host) ? s.host : seats.find((p) => online.has(p))
   return (
     <div className="game-board talk-board dn-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
+      <TopBar />
       <div className="talk-strip">
         <span className="talk-round">Round {round} of {s.total}</span>
         <span className="talk-cat">{phase === 'show' ? `Note ${s.upto + 1} of ${s.reel.length}` : phase === 'vote' ? '🗳️ Vote' : phase === 'result' ? '🏆 Results' : '👀 Watching'}</span>

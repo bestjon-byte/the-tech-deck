@@ -1,13 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
+import { useOnce, useTalk, usePhaseChange } from '../../engine/talkBoard'
+import { keysOf } from '../../engine/talk'
+import { useState, useEffect } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
-import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
-import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
-import { useInCharge } from '../../engine/inCharge'
-import { useOnline } from '../../engine/players'
+import { Avatar, WaitingFor, ScoreChips, Clock, HoldToPeek, TalkLoading, TalkWinner } from '../../components/TalkBits'
 import { useElapsed } from '../../lib/gameClock'
-import { hueOf } from '../../lib/looks'
 import { playSfx, playVoice, preloadVoice, stopVoice } from '../../lib/sfx'
 import { useCalm } from '../../lib/motion'
 import { questionClips, truthClip, stockClip } from './voice'
@@ -15,7 +13,7 @@ import { QUESTIONS } from './questions'
 import { ABOUT_PROMPTS, aboutText } from './aboutQuestions'
 import { markSeen } from '../../lib/seen'
 import {
-  TIMERS, POINTS, MAX_LIE, keysOf, liarsOf, votersOf, standings, checkLie, fibIdeas, showText,
+  TIMERS, POINTS, MAX_LIE, liarsOf, votersOf, checkLie, fibIdeas, showText,
   rerollPrompt, submitTruths, editTruths, startQuestions, pickTopic, autoPick,
   submitLie, takeBackLie, startVote, castPick, toggleLike, reveal, nextQuestion,
 } from './rules'
@@ -29,22 +27,9 @@ import {
 const GRACE = 5 // seconds after a clock hits 0 before the host's phone moves on anyway
 const BEAT = { pickers: 700, stamp: 2100, lie: 3900, truth: 5200 } // the reveal, per option (ms)
 
-// Run `fire` once when `when` becomes true.
-function useOnce(when, fire) {
-  const done = useRef(false)
-  useEffect(() => {
-    if (!when || done.current) return
-    done.current = true
-    fire()
-  }, [when]) // eslint-disable-line react-hooks/exhaustive-deps -- once, with things as they are now
-}
-
-export default function JoshageBoard({ playerName: me, roomCode, onLeave }) {
+export default function JoshageBoard({ playerName: me }) {
   const s = useStorage((root) => root.joshage)
-  const seats = useStorage((root) => root.playerOrder) ?? []
-  const online = useOnline(me)
-  const iRun = useInCharge(me, s?.host, seats)
-  const hue = (name) => hueOf(name, seats.indexOf(name))
+  const { online, iRun, hue, hostName } = useTalk(me, s?.host)
   const phase = s?.phase
   const q = s?.q ?? 0
 
@@ -63,14 +48,8 @@ export default function JoshageBoard({ playerName: me, roomCode, onLeave }) {
   const doNext = useMutation(({ storage }) => nextQuestion(storage, q), [q])
 
   // Big moments play out live only if we were watching when they happened.
-  const phaseKey = `${s?.qid}:${phase}`
-  const [lastKey, setLastKey] = useState(phaseKey)
-  const [liveKey, setLiveKey] = useState(null)
-  if (phaseKey !== lastKey) {
-    setLastKey(phaseKey)
-    setLiveKey(phaseKey)
-  }
-  const live = liveKey === phaseKey
+  const { key: phaseKey, from } = usePhaseChange(s?.qid, phase)
+  const live = !!from
 
   // A new question → a ping, and the host's phone reads it out (🎙️ recorded
   // clips — see rules/joshageVoice.js). Clips are fetched a phase early.
@@ -99,41 +78,25 @@ export default function JoshageBoard({ playerName: me, roomCode, onLeave }) {
   useEffect(() => { if (about != null) markSeen('about', [ABOUT_PROMPTS[about].text], ABOUT_PROMPTS.length) }, [about])
 
   if (!phase) {
-    return (
-      <div className="game-board talk-board">
-        <TopBar roomCode={roomCode} onLeave={onLeave} />
-        <p className="talk-sub" style={{ marginTop: 40 }}>Warming up the fib machine…</p>
-      </div>
-    )
+    return <TalkLoading>Warming up the fib machine…</TalkLoading>
   }
 
   if (phase === 'over') {
-    const order = standings(s)
-    const best = s.scores[order[0]] ?? 0
-    const winners = order.filter((p) => s.scores[p] === best)
     const st = (p) => s.stats?.[p] ?? {}
     return (
-      <WinnerScreen
-        className="talk"
-        emoji="🤥"
-        title={winners.length > 1 ? `${winners.join(' & ')} win!` : winners[0] === me ? 'You win! 🎉' : `${winners[0]} wins!`}
-        scores={order.map((p) => ({
-          name: p,
-          medal: s.scores[p] === best ? '🥇' : undefined,
-          detail: `${s.scores[p].toLocaleString()} · ✅${st(p).found ?? 0} 🤥${st(p).fooled ?? 0}${st(p).likes ? ` ❤️${st(p).likes}` : ''}`,
-        }))}
-        onLeave={onLeave}
+      <TalkWinner
+        s={s} me={me} emoji="🤥"
+        detail={(p) => `${s.scores[p].toLocaleString()} · ✅${st(p).found ?? 0} 🤥${st(p).fooled ?? 0}${st(p).likes ? ` ❤️${st(p).likes}` : ''}`}
       />
     )
   }
 
-  const hostName = online.has(s.host) ? s.host : seats.find((p) => online.has(p))
   const topic = phase === 'truths' ? '👨‍👩‍👧 All about us' : phase === 'pick' ? '🎭 Choosing a topic' : s.item?.topic
   const common = { s, me, hue, online, iRun }
 
   return (
     <div className="game-board talk-board jo-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
+      <TopBar />
       <div className="talk-strip">
         <span className="talk-round">{q ? `Question ${q} of ${s.total}` : 'Getting ready'}</span>
         <span className="talk-cat">{topic}</span>
@@ -175,12 +138,6 @@ function QuestionCard({ s, fill, big }) {
   )
 }
 
-function Clock({ left }) {
-  if (left == null) return null
-  const n = Math.max(0, left)
-  return <div className={`scrib-clock${n <= 10 ? ' low' : ''}`}>⏱️ {n > 0 ? `${n}s` : "Time's up!"}</div>
-}
-
 // "⏭ Move on without Sam" — for the host, when someone's away or taking ages.
 function HurryUp({ waiting, all, online, iRun, secs, elapsed, onGo }) {
   if (!iRun || waiting.length === 0 || waiting.length === all.length) return null
@@ -200,23 +157,6 @@ function Watching({ s, children }) {
       <p className="talk-sub">You joined after this game started — you're in from the next one!</p>
       {s.item && <QuestionCard s={s} />}
       {children}
-    </div>
-  )
-}
-
-// Press and hold to peek (so the people next to you can't see).
-function HoldToPeek({ label, children }) {
-  const [shown, setShown] = useState(false)
-  const show = (e) => { e.preventDefault(); setShown(true) }
-  const hide = () => setShown(false)
-  return (
-    <div
-      className={`hold-card jo-peek${shown ? ' shown' : ''}`}
-      onPointerDown={show} onPointerUp={hide} onPointerLeave={hide} onPointerCancel={hide}
-      onContextMenu={(e) => e.preventDefault()}
-      role="button"
-    >
-      {shown ? children : <span>👁️ {label}</span>}
     </div>
   )
 }
@@ -392,7 +332,7 @@ function LiePhase({ s, me, hue, online, iRun, onLie, onTakeBack, onVote }) {
         <h2 className="talk-title">😈 It's all about you!</h2>
         <p className="talk-sub">Everyone's making up fibs about you. Sit tight — and no faces when the answers come up!</p>
         <QuestionCard s={s} big />
-        <HoldToPeek label="Hold to peek at your answer"><b>{showText(s.item.answer)}</b></HoldToPeek>
+        <HoldToPeek className="jo-peek" label="Hold to peek at your answer" cover={<span>👁️ Hold to peek at your answer</span>}><b>{showText(s.item.answer)}</b></HoldToPeek>
         <Clock left={left} />
         {waiting}
         {hurry}

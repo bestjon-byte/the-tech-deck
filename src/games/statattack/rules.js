@@ -1,5 +1,6 @@
 import { LiveObject } from '../../liveblocks.config'
 import { beginTurns, readPlayerOrder } from '../../engine/turns'
+import { shuffle } from '../../lib/cards'
 import { clearAnnouncements } from '../../engine/announce'
 import { getPack, statOf, strength } from './packs'
 
@@ -29,15 +30,6 @@ import { getPack, statOf, strength } from './packs'
 
 export const DEFAULT_STAT_ATTACK = { pack: 'cars', limit: 'all' }
 export const MAX_PLAYERS = 6
-
-const shuffle = (list) => {
-  const a = [...list]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
 
 export function setupStatAttack({ storage, playerIds, options = {} }) {
   const pack = getPack(options.pack ?? DEFAULT_STAT_ATTACK.pack)

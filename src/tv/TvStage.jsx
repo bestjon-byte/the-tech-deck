@@ -1,3 +1,4 @@
+import { isRed } from '../lib/cards'
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import CardFace from '../components/CardFace'
 import CardBack from '../components/CardBack'
@@ -39,7 +40,6 @@ export function FitBox({ children }) {
 }
 
 const Card = ({ c, ...rest }) => <CardFace label={c.label} red={c.red} {...rest} />
-const isRed = (suit) => suit === '♥' || suit === '♦'
 const Suit = ({ s }) => <b className={`tv-suit${isRed(s) ? ' red' : ''}`}>{s}</b>
 
 function Waiting({ list, hue }) {

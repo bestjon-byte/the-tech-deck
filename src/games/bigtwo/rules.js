@@ -1,6 +1,6 @@
 import { rankOf, suitOf, buildShuffledDeck } from '../../lib/cards'
-import { beginTurns } from '../../engine/turns'
-import { clearAnnouncements } from '../../engine/announce'
+import { beginTurns, advanceTurnWhile, readPlayerOrder } from '../../engine/turns'
+import { clearAnnouncements, announce } from '../../engine/announce'
 
 // ── Big Two (a.k.a. Big 2 / Deuces) ───────────────────────────
 // A climbing game: empty your hand first to win. Ranks run 3 (lowest) up to
@@ -231,4 +231,108 @@ export function setupBigTwo({ storage, playerIds }) {
   bt.set('mustStartWith3D', holder !== null)
 
   clearAnnouncements(storage, holder ? `${starter} holds the 3♦ and leads first` : `${starter} leads first`)
+}
+
+// The big plays get a big moment.
+const COMBO_SLAM = {
+  straight: { title: 'STRAIGHT!', emoji: '📏', tone: 'blue' },
+  flush: { title: 'FLUSH!', emoji: '🌊', tone: 'blue' },
+  fullhouse: { title: 'FULL HOUSE!', emoji: '🏠', tone: 'gold' },
+  quad: { title: 'FOUR OF A KIND!', emoji: '💣', tone: 'fire', shake: true },
+  straightflush: { title: 'STRAIGHT FLUSH!!!', emoji: '💣💣', tone: 'rainbow', shake: true, big: true },
+}
+
+export function playFx(id, combo, cards, cardsLeft, place) {
+  const fx = []
+  const look = COMBO_SLAM[combo.type]
+  const allTwos = cards.every((c) => rankOf(c) === '2')
+  if (look) fx.push({ kind: 'slam', ...look, cards, who: id, sub: `${id} played it!`, subMe: 'Boom! 💥', sound: look.shake ? 'zap' : 'slam' })
+  else if (allTwos && cards.length === 1) fx.push({ kind: 'slam', tone: 'fire', title: 'BIG TWO!', emoji: '2️⃣', cards, who: id, sub: `${id} played a 2!`, subMe: 'Top card! 🔥' })
+  else if (allTwos) fx.push({ kind: 'slam', tone: 'fire', title: 'DOUBLE TWOS!', emoji: '😱', cards, shake: true, who: id, sub: `${id} played ${cards.length} twos!` })
+  if (cardsLeft === 0) {
+    fx.push({ kind: 'slam', tone: 'green', emoji: place === 1 ? '🏆' : '🎉', title: place === 1 ? 'WINNER!' : "I'M OUT!", confetti: true, sound: 'fanfare', who: id, sub: `${id} finished #${place}`, subMe: `You finished #${place}!` })
+  } else if (cardsLeft === 1) {
+    fx.push({ kind: 'bubble', at: id, text: '☝️ Last card!' })
+  }
+  return fx.length ? fx : null
+}
+
+// Play cards / pass — plain functions so a human tap and a bot's move follow
+// exactly the same rules. Both refuse unless it's `id`'s turn.
+export function doPlay(storage, { id, cardIds }) {
+  const bt = storage.get('bigTwo')
+  if (storage.get('currentTurn') !== id) return
+  const handsObj = storage.get('hands')
+  const hand = handsObj.get(id) ?? []
+  const cards = cardIds.map((cid) => hand.find((c) => c.id === cid)).filter(Boolean)
+  if (cards.length !== cardIds.length) return
+  const trickType = bt.get('trickType')
+  const mustStart = bt.get('mustStartWith3D')
+  if (!isLegalPlay(cards, trickType, mustStart)) return
+  const combo = identifyCombo(cards)
+
+  const playedIds = new Set(cardIds)
+  const newHand = hand.filter((c) => !playedIds.has(c.id))
+  handsObj.set(id, newHand)
+  bt.set('currentTrick', cards)
+  bt.set('trickType', combo)
+  bt.set('leader', id)
+  bt.set('passCount', 0)
+  if (mustStart) bt.set('mustStartWith3D', false)
+
+  const finishedList = bt.get('finished') ?? []
+  if (newHand.length === 0 && !finishedList.includes(id)) {
+    bt.set('finished', [...finishedList, id])
+    // 💰 First out? Remember what everyone's stuck with — that's what they pay for.
+    if (finishedList.length === 0) {
+      const left = {}
+      for (const p of readPlayerOrder(storage)) {
+        const h = p === id ? [] : (handsObj.get(p) ?? [])
+        left[p] = { n: h.length, twos: h.filter((c) => rankOf(c) === '2').length }
+      }
+      bt.set('leftAtWin', left)
+    }
+  }
+
+  const finishedNow = bt.get('finished') ?? []
+  announce(storage, `${id} played ${describeCombo(combo, cards)}`, playFx(id, combo, cards, newHand.length, finishedNow.indexOf(id) + 1))
+
+  advanceTurnWhile(storage, id, (p) => finishedNow.includes(p))
+}
+
+export function doPass(storage, { id }) {
+  const bt = storage.get('bigTwo')
+  if (storage.get('currentTurn') !== id) return
+  if (!bt.get('trickType')) return // can't pass while leading — you must play
+  const finished = bt.get('finished') ?? []
+  const leader = bt.get('leader')
+  const order = readPlayerOrder(storage)
+  const activeOthers = order.filter((p) => p !== leader && !finished.includes(p)).length
+  const newPassCount = (bt.get('passCount') ?? 0) + 1
+
+  if (newPassCount >= activeOthers) {
+    announce(storage, `${id} passed — ${leader} leads again`, [
+      { kind: 'bubble', at: id, text: '😶 Pass' },
+      { kind: 'bubble', at: leader, text: '👑 My lead!', sound: null },
+    ])
+    bt.set('currentTrick', [])
+    bt.set('trickType', null)
+    bt.set('leader', '')
+    bt.set('passCount', 0)
+  } else {
+    announce(storage, `${id} passed`, { kind: 'bubble', at: id, text: '😶 Pass' })
+    bt.set('passCount', newPassCount)
+  }
+  advanceTurnWhile(storage, id, (p) => finished.includes(p))
+}
+
+// ⏭ Can't beat what's on the table? Pass by itself after a countdown.
+// (Bots decide for themselves, and you can never pass when leading.)
+export function autoPass(storage, id) {
+  if (storage.get('currentTurn') !== id) return
+  const bt = storage.get('bigTwo')
+  const trick = bt.get('trickType')
+  if (!trick) return
+  if (legalPlays(storage.get('hands').get(id) ?? [], trick, bt.get('mustStartWith3D')).length > 0) return
+  doPass(storage, { id })
 }

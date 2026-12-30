@@ -1,18 +1,17 @@
+import { listOf, plural } from '../../lib/text'
+import { useMove } from '../../engine/moves'
 import { useState } from 'react'
-import { useStorage, useMutation } from '../../liveblocks.config'
+import { useStorage } from '../../liveblocks.config'
 import { rankOf, nCards } from '../../lib/cards'
-import { useTurns, advanceTurn } from '../../engine/turns'
-import { announce, useActionMessage } from '../../engine/announce'
+import { useTurns } from '../../engine/turns'
 import { useAutoPass } from '../../engine/autoPass'
-import { extractBooks } from './rules'
-import TopBar from '../../components/TopBar'
-import TurnBanner from '../../components/TurnBanner'
-import ActionMessage from '../../components/ActionMessage'
+import GameTable, { Dealing } from '../../components/GameTable'
 import AutoPassNotice from '../../components/AutoPassNotice'
 import CardBack from '../../components/CardBack'
 import Hand from '../../components/Hand'
 import WinnerScreen from '../../components/WinnerScreen'
 import { Opponent, CardFan } from '../../components/Opponent'
+import * as rules from './rules'
 
 // ── Go Fish ────────────────────────────────────────────────
 // A turn-based game. Notice it doesn't manage turns itself — it asks the
@@ -20,14 +19,13 @@ import { Opponent, CardFan } from '../../components/Opponent'
 // over" (advanceTurn). The Go-Fish-specific bit is only the asking/books rules.
 // Every ask is announced with an 'ask' effect, so the whole table SEES
 // "Joshua asks Dad: got any 7s?" and the answer — no shouting needed.
-export default function GoFishBoard({ playerName, roomCode, onLeave }) {
+export default function GoFishBoard({ playerName }) {
   const myId = playerName
   const myHand = useStorage((root) => root.hands?.[myId] ?? [])
   const hands = useStorage((root) => root.hands)
   const deck = useStorage((root) => root.deck)
   const books = useStorage((root) => root.books)
   const lastActionId = useStorage((root) => root.lastAction?.id ?? 0)
-  const actionMsg = useActionMessage(4000)
 
   const { currentTurn, playerOrder, isMyTurn, otherPlayers } = useTurns(myId)
 
@@ -40,83 +38,8 @@ export default function GoFishBoard({ playerName, roomCode, onLeave }) {
   const totalBooks = playerOrder.reduce((sum, p) => sum + (books?.[p] ?? []).length, 0)
   const gameOver = totalBooks >= 13
 
-  // Ask another player for a rank — the heart of Go Fish.
-  const askForRank = useMutation(({ storage }, { askerId, targetId, rank }) => {
-    if (storage.get('currentTurn') !== askerId) return
-    const handsObj = storage.get('hands')
-    const booksObj = storage.get('books')
-    const deckList = storage.get('deck')
-
-    const askerHand = handsObj.get(askerId) ?? []
-    if (!askerHand.some((c) => rankOf(c) === rank)) return // you must hold the rank you ask for
-    const targetHand = handsObj.get(targetId) ?? []
-    const matching = targetHand.filter((c) => rankOf(c) === rank)
-    let goAgain = false
-    let msg
-    let result
-    let newBooks = []
-
-    if (matching.length > 0) {
-      // Target had the cards — they come across to the asker.
-      handsObj.set(targetId, targetHand.filter((c) => rankOf(c) !== rank))
-      const { newHand, bookRanks } = extractBooks([...askerHand, ...matching])
-      handsObj.set(askerId, newHand)
-      newBooks = bookRanks
-      msg = bookRanks.length > 0
-        ? `${askerId} got ${matching.length} ${rank}(s) from ${targetId} and laid down a book! 📚`
-        : `${askerId} got ${matching.length} ${rank}(s) from ${targetId}! Go again ↩`
-      result = 'got'
-      goAgain = true
-    } else if (deckList.length > 0) {
-      // Go Fish — draw from the deck.
-      const drawnCard = deckList.get(0)
-      deckList.delete(0)
-      const { newHand, bookRanks } = extractBooks([...askerHand, drawnCard])
-      handsObj.set(askerId, newHand)
-      newBooks = bookRanks
-      if (rankOf(drawnCard) === rank) {
-        goAgain = true
-        result = 'lucky'
-        msg = `${askerId} asked for ${rank}s — Go Fish! But drew a ${rank}! Go again! 🎣`
-      } else {
-        result = 'fish'
-        msg = `${askerId} asked ${targetId} for ${rank}s — Go Fish! 🎣`
-      }
-    } else {
-      result = 'empty'
-      msg = `${askerId} asked ${targetId} for ${rank}s — Go Fish! Deck is empty. 🎣`
-    }
-    if (newBooks.length > 0) booksObj.set(askerId, [...(booksObj.get(askerId) ?? []), ...newBooks])
-
-    announce(storage, msg, {
-      kind: 'ask', asker: askerId, target: targetId, rank, result, books: newBooks,
-      cards: matching.map(({ id, label, red }) => ({ id, label, red })),
-    })
-
-    if (!goAgain) advanceTurn(storage, askerId)
-  }, [])
-
-  // ⏭ Out of cards on your turn? Draw one from the pond — or, if the pond is
-  // empty too, the turn passes. Happens by itself (see useAutoPass below).
-  const emptyHandMove = useMutation(({ storage }, playerId) => {
-    if (storage.get('currentTurn') !== playerId) return
-    const handsObj = storage.get('hands')
-    if ((handsObj.get(playerId) ?? []).length > 0) return
-    const deckList = storage.get('deck')
-    if (deckList.length === 0) {
-      announce(storage, `${playerId} has no cards left — turn passes`)
-      advanceTurn(storage, playerId)
-      return
-    }
-    const drawnCard = deckList.get(0)
-    deckList.delete(0)
-    const booksObj = storage.get('books')
-    const { newHand, bookRanks } = extractBooks([drawnCard])
-    handsObj.set(playerId, newHand)
-    if (bookRanks.length > 0) booksObj.set(playerId, [...(booksObj.get(playerId) ?? []), ...bookRanks])
-    announce(storage, `${playerId} ran out of cards and fished one from the pond 🎣`, { kind: 'fly', from: '@pond', to: playerId })
-  }, [])
-
+  const askForRank = useMove(rules.askForRank)
+  const emptyHandMove = useMove(rules.emptyHandMove)
   const turnHand = hands?.[currentTurn] ?? []
   useAutoPass({
     myId,
@@ -135,14 +58,15 @@ export default function GoFishBoard({ playerName, roomCode, onLeave }) {
   }
 
   if (deck === null || books === null || !hands) {
-    return <div className="lobby"><p className="lobby-sub">Setting up game...</p></div>
+    return <Dealing />
   }
 
   if (gameOver) {
-    const scores = playerOrder
-      .map((p) => ({ name: p, detail: `${(books?.[p] ?? []).length} books` }))
-      .sort((a, b) => (books?.[b.name] ?? []).length - (books?.[a.name] ?? []).length)
-    return <WinnerScreen emoji="🎣" title={`${scores[0]?.name} wins Go Fish!`} scores={scores} onLeave={onLeave} />
+    const count = (p) => (books?.[p] ?? []).length
+    const order = [...playerOrder].sort((a, b) => count(b) - count(a))
+    const winners = order.filter((p) => count(p) === count(order[0]))
+    const scores = order.map((p) => ({ name: p, detail: plural(count(p), 'book'), medal: winners.includes(p) ? '🥇' : undefined }))
+    return <WinnerScreen emoji="🎣" title={winners.length > 1 ? `It's a tie! ${listOf(winners)} win!` : `${winners[0]} wins Go Fish!`} scores={scores} />
   }
 
   const myBooks = books?.[myId] ?? []
@@ -150,11 +74,7 @@ export default function GoFishBoard({ playerName, roomCode, onLeave }) {
   const turnIsStuck = turnHand.length === 0
 
   return (
-    <div className="game-board">
-      <TopBar roomCode={roomCode} onLeave={onLeave} />
-      <TurnBanner isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="🎣" />
-      <ActionMessage message={actionMsg} />
-
+    <GameTable isMyTurn={isMyTurn} currentTurn={currentTurn} emoji="🎣" hideAfter={4000}>
       {/* Opponents — on your turn, tap one to choose who to ask */}
       <div className="table-top">
         <div className="opponents">
@@ -258,6 +178,6 @@ export default function GoFishBoard({ playerName, roomCode, onLeave }) {
         showSort
         hint={canAsk ? 'Tap a card to ask for that number' : undefined}
       />
-    </div>
+    </GameTable>
   )
 }

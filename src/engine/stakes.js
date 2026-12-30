@@ -3,7 +3,7 @@
 // Any game (except poker, which IS chips) can be played for chips from
 // everyone's bank (lib/bank.js). The host picks a stake in the lobby —
 // Off, or 1 / 5 / 10 / 25 chips per "point" — and each game decides what a
-// point is in its registry entry:
+// point is in its stakes.js:
 //
 //   stakes: {
 //     summary: ['Losers pay 1 point per card left', '…'],  // shown in the lobby + winner screen
@@ -41,6 +41,10 @@ export function tallyStake(storage, key, by = 1) {
   if (!st || !(st.get('unit') > 0)) return
   st.set(key, (st.get(key) ?? 0) + by)
 }
+
+// Who's playing, and what they're holding, from a plain storage snapshot.
+export const seatsOf = (root) => root.playerOrder ?? []
+export const handOf = (root, p) => root.hands?.[p] ?? []
 
 // Read a tally from a plain storage snapshot (in a settle function).
 export const tallyOf = (root, key) => root.stakes?.[key] ?? 0
