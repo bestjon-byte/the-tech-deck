@@ -3,6 +3,8 @@ import { useOthers, useStorage, useMutation, useUpdateMyPresence } from '../live
 import { resetTable } from '../engine/table'
 import { GAMES, KINDS, kindOf, getGame, dealCountFor, optionsFor } from '../games/registry'
 import HowToPlay from '../components/HowToPlay'
+import CallTv from '../components/CallTv'
+import { useHostMissing } from '../engine/host'
 import { useKeepAwake } from '../lib/keepAwake'
 import { useBots, BOT_LEVELS, BOT_NAMES, levelEmoji } from '../engine/bots'
 import { LiveObject } from '../liveblocks.config'
@@ -13,10 +15,10 @@ import { STAKE_LEVELS, resetStakes } from '../engine/stakes'
 // Shows the room code, who's here, and (for the host only) the game picker and
 // Start button. The picker and the start logic are driven entirely by the game
 // registry, so new games appear here automatically.
-export default function Lobby({ roomCode, playerName, isCreator, onChangeName, onLeave, onStart }) {
+export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onChangeName, onLeave, onStart }) {
   const everyone = useOthers()
   const others = everyone.filter((o) => !o.presence.tv) // the 📺 TV is in the room, but it isn't a player
-  const tvOn = everyone.length > others.length
+  const hostMissing = useHostMissing(isCreator)
   useBank() // my chips next to my name stay up to date
   const updateMyPresence = useUpdateMyPresence()
   useKeepAwake() // don't let the screen lock while waiting for the host
@@ -173,7 +175,7 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
         ))}
       </div>
 
-      <p className="lobby-sub tv-hint">{tvOn ? '📺 The TV is on!' : <>📺 Got a TV? Open <b>{location.host}/tv</b> on it</>}</p>
+      <CallTv roomCode={roomCode} me={playerName} />
 
       {isCreator ? (
         <>
@@ -294,6 +296,7 @@ export default function Lobby({ roomCode, playerName, isCreator, onChangeName, o
       ) : (
         <div className="lobby-actions">
           <p className="lobby-sub">Waiting for the host to start...</p>
+          {hostMissing && others.length > 0 && <button className="big-btn join-btn" onClick={onTakeOver}>👑 The host's gone. Take over</button>}
           <button className="big-btn back-btn" onClick={onLeave}>Leave Room</button>
         </div>
       )}

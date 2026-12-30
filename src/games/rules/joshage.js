@@ -23,14 +23,15 @@
 //
 // Everything lives in storage `joshage` (a LiveObject), REPLACED every
 // question so last question's per-player keys vanish (same trick as Imposter):
-//   settings — { mode, length, laps, timer, voice }
+//   settings — { mode, length, about (us-mode category), laps, timer, voice }
 //   host, order, total, scores { name: pts }, stats { name: { found, fooled, likes } }
 //   history  — [{ q, text, answer, gains }],  used — trivia question indexes
-//   queue    — (us mode) [{ subject, text, truth, fibs }] built after the truths
+//              (starts with ones the host's phone has seen lately: lib/seen.js)
+//   queue    — (us mode) [{ about, subject, text, truth, fibs }] built after the truths
 //   q, qid, mult — question number (1…total), its id, points ×1/×2/×3
 //   phase    — truths → pick → lie → vote → reveal → … → over
 //   picker, choices — (trivia) who picks, and 4 question indexes to pick from
-//   item     — the question: { idx?, topic, text, answer, alts, fibs, subject? }
+//   item     — the question: { idx?, about?, topic, text, answer, alts, fibs, subject? }
 //   'pr:Name' / 't:Name' — (truths phase) your questions / your true answers
 //   'lie:Name'  — your fib,  'pick:Name' — the option you think is true,
 //   'like:Name' — [option ids] you ❤️'d
@@ -42,9 +43,11 @@
 import { LiveObject } from '../../liveblocks.config'
 import { beginTurns } from '../../engine/turns'
 import { clearAnnouncements } from '../../engine/announce'
-import { QUESTIONS, ABOUT_PROMPTS, aboutText } from '../words/joshageQuestions'
+import { QUESTIONS } from '../words/joshageQuestions'
+import { ABOUT_PROMPTS, MIXED, aboutText, pickAbout } from '../words/aboutQuestions'
+import { seenList } from '../../lib/seen'
 
-export const DEFAULT_JOSHAGE = { mode: 'trivia', length: 7, laps: 1, timer: 'chill', voice: 'on' }
+export const DEFAULT_JOSHAGE = { mode: 'trivia', length: 7, about: MIXED, laps: 1, timer: 'chill', voice: 'on' }
 
 export const POINTS = { truth: 1000, fool: 500, like: 100, hotSeat: 500 }
 export const MAX_LIE = 40
@@ -274,7 +277,7 @@ export function setupJoshage({ storage, playerIds, options = {}, host }) {
     scores: Object.fromEntries(playerIds.map((p) => [p, 0])),
     stats: Object.fromEntries(playerIds.map((p) => [p, { found: 0, fooled: 0, likes: 0 }])),
     history: [],
-    used: [],
+    used: seenList('trivia').map((t) => QUESTIONS.findIndex((x) => x.text === t)).filter((i) => i >= 0),
     queue: [],
   }
   if (settings.mode !== 'us') {
@@ -282,8 +285,8 @@ export function setupJoshage({ storage, playerIds, options = {}, host }) {
     return
   }
   // 👨‍👩‍👧 First everyone answers questions about themselves.
-  const deck = shuffle(ABOUT_PROMPTS.map((_, i) => i))
   const perPlayer = settings.laps
+  const deck = pickAbout(playerIds.length * perPlayer, { cat: settings.about, seen: seenList('about') })
   const state = { ...keep, total: playerIds.length * perPlayer, q: 0, qid: `t-${Date.now().toString(36)}`, phase: 'truths' }
   playerIds.forEach((p, i) => {
     state[`pr:${p}`] = Array.from({ length: perPlayer }, (_, k) => deck[(i * perPlayer + k) % deck.length])
@@ -295,7 +298,7 @@ function startQuestion(storage, keep, q) {
   const s = { ...keep, q, qid: `${q}-${Date.now().toString(36)}`, mult: multFor(q, keep.total) }
   if (keep.settings.mode === 'us') {
     const it = keep.queue[q - 1]
-    s.item = { topic: `All about ${it.subject}`, text: it.text, answer: it.truth, alts: [], fibs: it.fibs, subject: it.subject }
+    s.item = { about: it.about, topic: `All about ${it.subject}`, text: it.text, answer: it.truth, alts: [], fibs: it.fibs, subject: it.subject }
     s.phase = 'lie'
   } else if (q >= keep.total) {
     // THE BIG FIB: no choosing — a surprise question.
@@ -319,11 +322,11 @@ export function rerollPrompt(storage, me, slot) {
   const mine = o.get(`pr:${me}`)
   if (!mine || slot < 0 || slot >= mine.length) return
   const s = o.toJSON()
-  const taken = new Set(Object.values(keysOf(s, 'pr:')).flat())
-  const free = ABOUT_PROMPTS.map((_, i) => i).filter((i) => !taken.has(i))
-  if (!free.length) return
+  const taken = Object.values(keysOf(s, 'pr:')).flat()
+  const [fresh] = pickAbout(1, { cat: s.settings.about, seen: seenList('about'), skip: taken })
+  if (fresh == null) return
   const next = [...mine]
-  next[slot] = free[Math.floor(Math.random() * free.length)]
+  next[slot] = fresh
   o.set(`pr:${me}`, next)
 }
 
@@ -353,7 +356,7 @@ export function startQuestions(storage) {
       const truth = s[`t:${p}`]?.[lap]
       const idx = s[`pr:${p}`]?.[lap]
       if (!truth || idx == null) continue
-      queue.push({ subject: p, text: aboutText(ABOUT_PROMPTS[idx], p), truth, fibs: ABOUT_PROMPTS[idx].fibs })
+      queue.push({ about: idx, subject: p, text: aboutText(ABOUT_PROMPTS[idx], p), truth, fibs: ABOUT_PROMPTS[idx].fibs })
     }
   }
   const keep = Object.fromEntries(PERSIST.map((k) => [k, s[k]]))

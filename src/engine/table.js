@@ -17,6 +17,7 @@ export function resetTable(storage) {
   while (deck.length > 0) deck.delete(0)
   while (discard.length > 0) discard.delete(0)
   while (order.length > 0) order.delete(0)
+  storage.set('paused', null)
   clearAnnouncements(storage) // no leftover message or effect from the last game
   resetWatch(storage) // nobody's still watching anybody from last game
 }

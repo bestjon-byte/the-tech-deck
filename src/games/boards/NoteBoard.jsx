@@ -5,6 +5,7 @@ import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
 import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
 import { useInCharge } from '../../engine/inCharge'
+import { useElapsed } from '../../lib/gameClock'
 import { hueOf, rand } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
 import { deckOf } from '../words/noteWords'
@@ -21,16 +22,6 @@ import {
 // automatic moves. Clocks are counted on each phone (no clock sync).
 
 const GRACE = 5 // seconds after the clock hits 0 before the host's phone moves on anyway
-
-function useElapsed() {
-  const [elapsed, setElapsed] = useState(0)
-  useEffect(() => {
-    const t0 = Date.now()
-    const id = setInterval(() => setElapsed(Math.floor((Date.now() - t0) / 1000)), 250)
-    return () => clearInterval(id)
-  }, [])
-  return elapsed
-}
 
 function useOnce(when, fire) {
   const done = useRef(false)

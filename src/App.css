@@ -1362,6 +1362,31 @@ h1, h2 {
   justify-content: center;
   transition: background 0.14s, transform 0.12s;
 }
+/* ⏸️ (drawn, because the emoji is a blue square on iPhones) */
+.pause-btn { gap: 4px; }
+.pause-btn span { width: 4px; height: 14px; border-radius: 2px; background: white; }
+.pause-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 8500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  overflow: auto;
+  text-align: center;
+  color: white;
+  background: rgba(8, 6, 20, 0.96);
+}
+.pause-screen h2 { margin: 0; font-size: 2rem; color: white; }
+.pause-icon { font-size: 3.6rem; }
+.pause-screen .big-btn { width: 100%; max-width: 320px; }
+.danger-btn { background: #ff375f; color: white; }
+.call-tv { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
+.call-tv-btn { min-height: 44px; padding: 8px 18px; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; background: rgba(255,255,255,0.1); color: white; font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.call-tv-btn:disabled { opacity: 0.6; }
 .help-btn:hover { background: rgba(255,255,255,0.22); transform: scale(1.08); }
 
 /* ─── How-to-play modal ───────────────────────────────────── */
@@ -2756,6 +2781,20 @@ body.fx-shake .game-board {
   .game-code { padding: 7px 7px; letter-spacing: 0.04em; }
 }
 
+/* Card games have the chips pill too: on phones, Leave is just the arrow… */
+@media (max-width: 459px) {
+  .top-bar { padding-left: 10px; padding-right: 10px; }
+  .top-bar-right { gap: 5px; }
+  .with-chips .leave-word { display: none; }
+  .with-chips .help-btn { width: 32px; height: 32px; }
+  .with-chips .chip-pill-stake { display: none; }
+  .leaving .chip-pill, .leaving .game-code { display: none; } /* room for "Tap to leave" */
+}
+/* …and on the tiniest, the room code is on the ⏸️ screen instead */
+@media (max-width: 359px) {
+  .with-chips .game-code { display: none; }
+}
+
 /* 🧘 Calm mode (✨ button in the top bar): nothing moves, flashes or shakes.
    Effects still show their words and cards, they just appear and disappear. */
 html.calm *, html.calm *::before, html.calm *::after {
@@ -3008,6 +3047,9 @@ html.calm .burn-fx.calm { background: rgba(40,10,0,0.55); }
   font-weight: 700;
 }
 .bank-pill b { color: #FFD60A; }
+.bank-row { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bank-reset { min-height: 36px; padding: 6px 14px; border: none; border-radius: 999px; background: none; color: rgba(255,255,255,0.65); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.bank-reset.sure { background: #ff375f; color: white; }
 .bank-pill.broke { background: rgba(255,55,95,0.14); border-color: rgba(255,55,95,0.4); color: #ffb3c1; }
 .bank-tag {
   margin-left: auto;
@@ -4045,22 +4087,21 @@ html.calm .dial-needle.other { animation: none; }
 .scrib-page-who { align-self: flex-start; display: flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 800; color: rgba(255,255,255,0.75); }
 .scrib-page-text { font-size: 1.35rem; font-weight: 900; text-align: center; line-height: 1.2; overflow-wrap: anywhere; padding: 4px 30px 6px; }
 .scrib-page .scrib-canvas { width: min(100%, 300px); }
-.scrib-heart {
-  position: absolute;
-  right: 8px; bottom: 8px;
-  min-width: 42px; height: 42px;
-  border-radius: 999px;
-  border: none;
-  background: rgba(0,0,0,0.35);
-  font-size: 1.3rem;
-  display: flex; align-items: center; justify-content: center; gap: 3px;
-  padding: 0 8px;
-  cursor: pointer;
-  color: white;
-}
-.scrib-heart b { font-size: 0.8rem; }
-.scrib-heart.on { background: rgba(255,55,95,0.35); animation: scribPop 0.35s; }
-.scrib-heart:disabled { cursor: default; }
+.scrib-reacts { display: flex; align-items: center; gap: 8px; }
+.scrib-react { min-width: 54px; height: 44px; padding: 0 10px; border: 2px solid transparent; border-radius: 999px; background: rgba(0,0,0,0.35); color: white; font-size: 1.35rem; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+.scrib-react b { font-size: 0.85rem; }
+.scrib-react.on { border-color: #ffd60a; background: rgba(255,214,10,0.25); animation: scribPop 0.35s; }
+.scrib-react:disabled { cursor: default; opacity: 0.75; }
+.scrib-noise { font-size: 0.85rem; font-weight: 800; color: #ffd60a; }
+/* 🔊 Laugh-o-meter */
+.laugh-off { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 360px; }
+.laugh-start { min-height: 44px; padding: 8px 18px; border: none; border-radius: 999px; background: #ffd60a; color: #2a1a00; font-size: 0.95rem; font-weight: 800; cursor: pointer; }
+.laugh-start:disabled { opacity: 0.5; }
+.laugh-meter { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 360px; font-weight: 800; }
+.laugh-meter small { white-space: nowrap; opacity: 0.8; }
+.laugh-bar { position: relative; flex: 1; height: 16px; border-radius: 99px; background: rgba(0,0,0,0.4); overflow: hidden; }
+.laugh-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #30d158, #ffd60a 55%, #ff375f); background-size: 340px 100%; transition: width 0.15s linear; }
+.laugh-bar b { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -4px; background: white; transition: left 0.2s; }
 .scrib-verdict {
   max-width: 360px;
   text-align: center;
@@ -4999,15 +5040,33 @@ html.tv-mode body { overflow: hidden; }
 .tv-slam { animation: fxPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .tv-dial .dial-wrap { max-width: min(78vh, 70vw); }
 .tv-dial .dial-end { font-size: 1.6rem; }
-.tv-page .scrib-canvas { width: 46vh; height: 46vh; max-width: none; }
+.tv-page .scrib-canvas { width: 42vh; height: 42vh; max-width: none; }
 .tv-drawings { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: 1.2rem 1.8rem; }
 .tv-drawings > div { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
 .tv-drawings .scrib-canvas { width: var(--size); height: var(--size); max-width: none; }
-.tv-notes { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1.4rem; width: 86vw; }
-.tv-notes .dn-paper { box-sizing: border-box; font-size: 1.9rem; }
-.tv-notes .dn-paper.big { font-size: 3.6rem; padding: 3rem; }
+/* Dodgy Note: TvStage picks the columns and font size so the notes fill the screen */
+.tv-notes { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; }
+.tv-notes h1 { padding: 0 7rem; font-size: 2.6rem; }
+.tv-notes-grid { flex: 1; min-height: 0; width: 100%; display: grid; grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); gap: 1.4vh; }
+.tv-notes-grid > div { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0.4rem; }
+.tv-notes .dn-paper, .tv-notes .dn-paper.big { flex: 1 0 auto; box-sizing: border-box; align-content: center; font-size: 1em; padding: 0.4em; gap: 0.35em 0.3em; }
+.tv-notes .dn-cut { max-width: none; }
+.tv-notes .measuring .dn-cut { animation: none; transform: none; }
+.tv-notes .dn-cut.snap { margin-left: -0.45em; }
 .tv-notes .best .dn-paper { outline: 0.4rem solid #ffd60a; }
-.tv-notes p { font-size: 1.4rem; margin-top: 0.5rem; }
+.tv .tv-notes-grid p { flex-shrink: 0; font-size: 1.7rem; margin-top: 0.4rem; }
+.tv-reacts { display: flex; gap: 1.6rem; min-height: 2.6rem; font-size: 2.2rem; font-weight: 800; }
+.tv .laugh-meter { max-width: none; width: 60vw; font-size: 2rem; }
+.tv .laugh-bar { height: 2.4rem; }
+.tv .laugh-bar i { background-size: 56vw 100%; }
+.tv .laugh-bar b { width: 0.5rem; margin-left: -0.5rem; }
+
+/* ⏸️ + moving rooms on the TV */
+.tv-pause { position: absolute; inset: 0; z-index: 8500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; background: rgba(8, 6, 20, 0.88); }
+.tv-move { position: absolute; left: 50%; bottom: 4vh; z-index: 8600; transform: translateX(-50%); display: flex; align-items: center; gap: 1.4rem; padding: 1.4rem 2rem; border-radius: 1.6rem; background: #1c1030; box-shadow: 0 0 0 0.3rem #FF9F0A, 0 2rem 5rem rgba(0,0,0,0.6); font-size: 1.9rem; white-space: nowrap; }
+.tv-move span { display: block; font-size: 1.4rem; opacity: 0.8; }
+.tv-mini:focus-visible { outline: 0.25rem solid white; }
+.tv-unlock { background: #FF9F0A; color: white; letter-spacing: 0; }
 
 /* Effects: big enough to see from the sofa */
 .tv .fx-title { font-size: min(9rem, 12vw); }

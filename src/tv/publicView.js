@@ -21,7 +21,9 @@
 //            reveal STARTS, so showing them straight away would give it away!)
 //   clock  — seconds on this phase's clock (or null)
 //   seats  — [{ name, sub, tags, backs, up, out, done }]
-//   stage  — { kind, … } what's in the middle (drawn by TvStage.jsx)
+//   stage  — { kind, … } what's in the middle (drawn by TvStage.jsx). `full` = hide the seats, it needs the room
+//   paused — who paused the game (or null)
+//   sfx    — a sound when this phase starts, say — voice clips to play
 //   over   — { title, emoji, rows } when the game's finished
 // }
 import { getGame, kindOf } from '../games/registry'
@@ -35,9 +37,10 @@ import { suddenDeath } from '../games/rules/statAttack'
 import { getPack, statOf, showValue, unitOf } from '../games/packs'
 import { voteSteps, guessSteps, speakerAt } from '../games/rules/imposter'
 import { DIAL_CARDS } from '../games/words/dialCards'
-import { kindOf as stepKind, doneThisStep, pagesOf, likesFor, TIMERS as SCRIB_TIMERS } from '../games/rules/scribble'
+import { kindOf as stepKind, doneThisStep, pagesOf, reactCounts, TIMERS as SCRIB_TIMERS } from '../games/rules/scribble'
 import { TIMERS as JO_TIMERS, liarsOf, showText } from '../games/rules/joshage'
 import { QUESTIONS } from '../games/words/joshageQuestions'
+import { questionClips, truthClip } from '../games/rules/joshageVoice'
 import { phraseOf, hintFor } from '../games/rules/gobbledygook'
 import { deckOf } from '../games/words/noteWords'
 import { readerOf } from '../games/rules/dodgyNote'
@@ -58,7 +61,7 @@ export function publicView(root) {
   if (!root?.gameStarted) return null
   const game = getGame(root.gameMode)
   const order = root.playerOrder ?? []
-  const base = { gameId: game.id, name: game.name, emoji: game.emoji, talk: kindOf(game) === 'talk', key: '', round: '', turn: '', hold: 0, clock: null, over: null, seats: order.map((name) => ({ name })), stage: { kind: 'wait' } }
+  const base = { gameId: game.id, name: game.name, emoji: game.emoji, talk: kindOf(game) === 'talk', key: '', round: '', turn: '', hold: 0, clock: null, over: null, paused: root.paused?.by ?? null, seats: order.map((name) => ({ name })), stage: { kind: 'wait' } }
   const view = VIEWS[game.id]?.(root, order)
   return view ? { ...base, ...view } : base
 }
@@ -335,7 +338,6 @@ const VIEWS = {
     }
     if (s.phase === 'show') {
       const { book, upto } = s.show
-      const likes = Object.values(likesFor(s, book))
       const pages = pagesOf(s, book).slice(0, upto + 1).filter(Boolean)
       const p = pages.at(-1)
       const say = (x) => (x?.text ? `“${x.text}”` : '😶 (nothing)')
@@ -344,12 +346,12 @@ const VIEWS = {
         stage: {
           kind: 'page', page: upto, of: s.steps, by: p?.by ?? '', ink: p && 'ink' in p ? p.ink : null, draw: stepKind(upto) === 'draw', text: say(p),
           verb: p?.skipped ? 'ran out of time ⏰' : { write: 'wrote', draw: 'drew', guess: 'guessed' }[stepKind(upto)],
-          before: upto > 0 && stepKind(upto) === 'draw' ? say(pages.at(-2)) : '', hearts: likes.filter((x) => x === upto).length,
+          before: upto > 0 && stepKind(upto) === 'draw' ? say(pages.at(-2)) : '', reacts: reactCounts(s, book, upto), noise: s[`noise:${book}:${upto}`] ?? 0, mic: !!s.mic,
           started: upto === s.steps - 1 ? say(pages[0]) : '',
         },
       }
     }
-    if (s.phase === 'scores') return { ...talk, stage: { kind: 'facts', title: '❤️ The hearts are in!', facts: (s.perfect ?? []).map((b) => ({ label: '⭐ Perfect chain', text: s[`e:${b}:0`]?.text ?? '' })), gains: gainsOf(s.roundPts) } }
+    if (s.phase === 'scores') return { ...talk, sfx: 'fanfare', stage: { kind: 'facts', title: '🏆 The scores are in!', facts: [...(s.loudest ? [{ label: '🔊 Loudest laugh of the round', text: `${s.loudest.by} · ${s.loudest.level}/100` }] : []), ...(s.perfect ?? []).map((b) => ({ label: '⭐ Perfect chain', text: s[`e:${b}:0`]?.text ?? '' }))], gains: gainsOf(s.roundPts) } }
     return talk
   },
 
@@ -360,7 +362,7 @@ const VIEWS = {
     const q = { question: s.item?.text ?? '', topic: s.item?.topic ?? '', final: s.mult === 3 }
     if (s.phase === 'truths') return { ...talk, stage: waiting('🔒', 'Answer truthfully… and secretly', 'Soon everyone will fib about you', s.order, whoHas(s, 't:')) }
     if (s.phase === 'pick') return { ...talk, turn: s.picker, clock: clocks.pick ?? null, stage: { kind: 'grid', title: `🎭 ${s.picker} is picking the topic`, words: (s.choices ?? []).map((i) => QUESTIONS[i].topic) } }
-    if (s.phase === 'lie') return { ...talk, clock: clocks.lie ?? null, stage: { ...waiting('', '', '🤥 Write a fib to fill the blank', liarsOf(s), whoHas(s, 'lie:')), kind: 'question', ...q } }
+    if (s.phase === 'lie') return { ...talk, clock: clocks.lie ?? null, sfx: 'turn', say: s.settings?.voice === 'on' ? questionClips(s.item, { q: s.q, total: s.total }) : null, stage: { ...waiting('', '', '🤥 Write a fib to fill the blank', liarsOf(s), whoHas(s, 'lie:')), kind: 'question', ...q } }
     if (s.phase === 'vote') return { ...talk, clock: clocks.vote ?? null, stage: { ...waiting('', '', 'Which one is TRUE?', liarsOf(s), whoHas(s, 'pick:')), kind: 'question', ...q, options: (s.opts ?? []).map((o) => ({ id: o.id, text: showText(o.text) })).sort((a, b) => a.text.localeCompare(b.text)).map((o) => o.text) } }
     if (s.phase === 'reveal') {
       const picks = keysOf(s, 'pick:')
@@ -368,7 +370,7 @@ const VIEWS = {
         const o = s.opts.find((x) => x.id === id)
         return { text: showText(o.text), kind: o.kind, by: o.by ?? [], pickers: Object.keys(picks).filter((p) => picks[p] === id) }
       })
-      return { ...talk, hold: (steps.length - 1) * DRAMA_JO.lie + DRAMA_JO.truth, stage: { kind: 'josh', ...q, steps, gains: gainsOf(s.gains) } }
+      return { ...talk, hold: (steps.length - 1) * DRAMA_JO.lie + DRAMA_JO.truth, stage: { kind: 'josh', ...q, steps, voice: s.settings?.voice === 'on', truthClip: truthClip(s.item), gains: gainsOf(s.gains) } }
     }
     return talk
   },
@@ -380,7 +382,7 @@ const VIEWS = {
     if (!p || g.phase === 'over') return talk
     const nonsense = p.gob
     if (g.phase === 'play') return { ...talk, clock: g.settings?.timer || null, stage: { kind: 'gobble', text: nonsense, hint: g.hint ? hintFor(p.real) : '', judge: g.judge } }
-    return { ...talk, stage: { kind: 'gobble', text: nonsense, answer: p.real, winner: g.winner ?? '', pts: g.pts ?? 0 } }
+    return { ...talk, sfx: g.winner ? 'fanfare' : 'sad', stage: { kind: 'gobble', text: nonsense, answer: p.real, winner: g.winner ?? '', pts: g.pts ?? 0 } }
   },
 
   note(root) {
@@ -391,11 +393,11 @@ const VIEWS = {
     const seed = (i) => (s.round ?? 0) * 7 + i
     if (s.phase === 'write') return { ...talk, clock: s.settings?.timer || null, stage: waiting('✂️', prompt, 'Build your note!', s.order, whoHas(s, 'note:')) }
     // No names on the notes until the votes are in.
-    if (s.phase === 'show') return { ...talk, stage: { kind: 'notes', prompt, big: true, notes: [{ words: words(s.reel[s.upto]), seed: seed(s.upto) }], sub: `📢 ${readerOf(s)} reads it OUT LOUD · note ${s.upto + 1} of ${s.reel.length}` } }
-    if (s.phase === 'vote') return { ...talk, stage: { ...waiting('', '', '🗳️ Vote for the best!', s.order.filter((p) => s.reel.some((a) => a !== p)), whoHas(s, 'vote:')), kind: 'notes', prompt, notes: s.reel.map((a, i) => ({ words: words(a), seed: seed(i) })) } }
+    if (s.phase === 'show') return { ...talk, key: `${talk.key}:${s.upto}`, sfx: 'slam', stage: { kind: 'notes', full: true, prompt, big: true, notes: [{ words: words(s.reel[s.upto]), seed: seed(s.upto) }], sub: `📢 ${readerOf(s)} reads it OUT LOUD · note ${s.upto + 1} of ${s.reel.length}` } }
+    if (s.phase === 'vote') return { ...talk, stage: { ...waiting('', '', '🗳️ Vote for the best!', s.order.filter((p) => s.reel.some((a) => a !== p)), whoHas(s, 'vote:')), kind: 'notes', full: true, prompt, notes: s.reel.map((a, i) => ({ words: words(a), seed: seed(i) })) } }
     if (s.phase === 'result') {
       const best = Math.max(0, ...Object.values(s.gains ?? {}))
-      return { ...talk, stage: { kind: 'notes', prompt, notes: s.reel.map((a, i) => ({ words: words(a), seed: seed(i), by: a, votes: s.gains?.[a] ?? 0, best: best > 0 && s.gains?.[a] === best })).sort((a, b) => b.votes - a.votes) } }
+      return { ...talk, sfx: 'fanfare', stage: { kind: 'notes', prompt, notes: s.reel.map((a, i) => ({ words: words(a), seed: seed(i), by: a, votes: s.gains?.[a] ?? 0, best: best > 0 && s.gains?.[a] === best })).sort((a, b) => b.votes - a.votes) } }
     }
     return talk
   },

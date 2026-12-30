@@ -8,11 +8,13 @@ import { useInCharge } from '../../engine/inCharge'
 import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
 import { useSendInk } from '../../lib/liveInk'
+import { useElapsed } from '../../lib/gameClock'
+import { useLaughMic, useNoise } from '../../lib/laughMeter'
 import { suggestions } from '../words/scribblePrompts'
 import {
-  submitPage, nextStep, fillMissing, showNext, likePage, nextRound,
-  kindOf, bookOf, workerOf, entryOf, pagesOf, doneThisStep, likesFor, sameWords, standings,
-  TIMERS, MAX_TEXT, MAX_INK, encodeInk, decodeInk,
+  submitPage, nextStep, fillMissing, showNext, reactPage, setMic, setNoise, nextRound,
+  kindOf, bookOf, workerOf, entryOf, pagesOf, doneThisStep, reactsFor, sameWords, standings,
+  REACTIONS, TIMERS, MAX_TEXT, MAX_INK, encodeInk, decodeInk,
 } from '../rules/scribble'
 
 // ── 🖍️ Scribble Whispers board ──────────────────────────────
@@ -38,7 +40,9 @@ export default function ScribbleBoard({ playerName: me, roomCode, onLeave }) {
   const doNextStep = useMutation(({ storage }, step) => nextStep(storage, round, step), [round])
   const doFill = useMutation(({ storage }, step) => fillMissing(storage, round, step), [round])
   const doShowNext = useMutation(({ storage }, book, upto) => showNext(storage, round, book, upto), [round])
-  const doLike = useMutation(({ storage }, book, step) => likePage(storage, me, round, book, step), [me, round])
+  const doReact = useMutation(({ storage }, book, step, id) => reactPage(storage, me, round, book, step, id), [me, round])
+  const doMic = useMutation(({ storage }, on) => setMic(storage, me, round, on), [me, round])
+  const doNoise = useMutation(({ storage }, book, step, level) => setNoise(storage, me, round, book, step, level), [me, round])
   const doNextRound = useMutation(({ storage }) => nextRound(storage, round), [round])
 
   if (!phase) {
@@ -54,7 +58,7 @@ export default function ScribbleBoard({ playerName: me, roomCode, onLeave }) {
     const order = standings(d)
     const best = d.scores[order[0]] ?? 0
     const winners = order.filter((p) => d.scores[p] === best)
-    const hearts = (p) => d.history.reduce((n, h) => n + (h.likes?.[p] ?? 0), 0)
+    const sum = (p, what) => d.history.reduce((n, h) => n + (h[what]?.[p] ?? 0), 0)
     return (
       <WinnerScreen
         className="talk"
@@ -63,7 +67,7 @@ export default function ScribbleBoard({ playerName: me, roomCode, onLeave }) {
         scores={order.map((p) => ({
           name: p,
           medal: best > 0 && d.scores[p] === best ? '🥇' : undefined,
-          detail: `${d.scores[p]} pt${d.scores[p] === 1 ? '' : 's'}${hearts(p) ? ` · ❤️×${hearts(p)}` : ''}`,
+          detail: `${d.scores[p]} pt${d.scores[p] === 1 ? '' : 's'}${sum(p, 'reacts') ? ` · 😂 ${sum(p, 'reacts')}` : ''}${sum(p, 'laughs') ? ` · 🔊 ${sum(p, 'laughs')}` : ''}`,
         }))}
         onLeave={onLeave}
       />
@@ -88,7 +92,7 @@ export default function ScribbleBoard({ playerName: me, roomCode, onLeave }) {
           />
         )}
         {phase === 'show' && (
-          <ShowPhase d={d} me={me} hue={hue} online={online} iRun={iRun} onNext={doShowNext} onLike={doLike} />
+          <ShowPhase d={d} me={me} hue={hue} online={online} iRun={iRun} onNext={doShowNext} onReact={doReact} onMic={doMic} onNoise={doNoise} />
         )}
         {phase === 'scores' && (
           <RoundScores d={d} me={me} hue={hue} online={online} iRun={iRun} onNext={doNextRound} />
@@ -105,12 +109,7 @@ function PlayStep({ d, me, hue, online, iRun, onSubmit, onNextStep, onFill }) {
   const step = d.step
   const kind = kindOf(step)
   const secs = TIMERS[d.settings?.timer]?.[kind] ?? null
-  const [elapsed, setElapsed] = useState(0)
-  useEffect(() => {
-    const t0 = Date.now()
-    const id = setInterval(() => setElapsed(Math.floor((Date.now() - t0) / 1000)), 250)
-    return () => clearInterval(id)
-  }, [])
+  const elapsed = useElapsed()
   const left = secs == null ? null : secs - elapsed
 
   const done = doneThisStep(d)
@@ -365,12 +364,10 @@ function DrawPad({ ref, onInk }) {
 }
 
 // ── 🎬 The show ─────────────────────────────────────────────
-function ShowPhase({ d, me, hue, online, iRun, onNext, onLike }) {
+function ShowPhase({ d, me, hue, online, iRun, onNext, onReact, onMic, onNoise }) {
   const { book, upto } = d.show
   const owner = d.chain[book]
   const pages = pagesOf(d, book)
-  const myLike = likesFor(d, book)[me]
-  const likes = likesFor(d, book)
   const lastPage = upto === d.steps - 1
   const perfect = lastPage && !pages[upto]?.skipped && sameWords(pages[0]?.text, pages[upto]?.text)
   const end = useRef(null)
@@ -384,20 +381,21 @@ function ShowPhase({ d, me, hue, online, iRun, onNext, onLike }) {
 
   const iDrive = owner === me || (iRun && !online.has(owner))
   const lastBook = book === d.chain.length - 1
-  const label = !lastPage ? '▶ Next page' : lastBook ? '🏆 Add up the ❤️s' : `▶ Next chain (${d.chain[book + 1]}'s)`
+  const label = !lastPage ? '▶ Next page' : lastBook ? '🏆 Add up the scores' : `▶ Next chain (${d.chain[book + 1]}'s)`
   return (
     <div className="talk-phase">
       {perfect && <Confetti count={50} />}
       <h2 className="talk-title small">📖 {owner === me ? 'Your' : `${owner}'s`} chain <span className="scrib-of">({book + 1} of {d.chain.length})</span></h2>
-      <p className="talk-sub small">{owner === me ? 'Read it out loud as each page appears!' : `${owner} reads it out… tap ❤️ on your favourite page`}</p>
+      <p className="talk-sub small">{owner === me ? 'Read it out loud as each page appears!' : `${owner} reads it out. Tap 😂 🤩 ❤️ on every page you like!`}</p>
+      <LaughMeter d={d} me={me} online={online} page={`${book}:${upto}`} onMic={onMic} onNoise={(level) => onNoise(book, upto, level)} />
       <div className="scrib-pages">
         {pages.slice(0, upto + 1).map((p, i) => p && (
-          <Page key={i} page={p} step={i} me={me} hue={hue} liked={myLike === i} hearts={Object.values(likes).filter((s) => s === i).length} onLike={() => { onLike(book, i); playSfx('pop') }} />
+          <Page key={i} page={p} step={i} me={me} hue={hue} reacts={reactsFor(d, book, i)} noise={d[`noise:${book}:${i}`]} onReact={(id) => { onReact(book, i, id); playSfx('pop') }} />
         ))}
       </div>
       {lastPage && (
         <div className={`scrib-verdict${perfect ? ' perfect' : ''}`}>
-          {perfect ? '⭐ PERFECT CHAIN! It came back the same — +1 for everyone on it!' : `From “${pages[0]?.text}” to “${pages[upto]?.text}” 😂`}
+          {perfect ? '⭐ PERFECT CHAIN! It came back the same — +3 for everyone on it!' : `From “${pages[0]?.text}” to “${pages[upto]?.text}” 😂`}
         </div>
       )}
       <div ref={end} />
@@ -413,21 +411,51 @@ function ShowPhase({ d, me, hue, online, iRun, onNext, onLike }) {
   )
 }
 
-function Page({ page, step, me, hue, liked, hearts, onLike }) {
+// 🔊 How loud is the room? One phone listens, everybody sees the needle.
+function LaughMeter({ d, me, online, page, onMic, onNoise }) {
+  const mic = useLaughMic({ page, onBest: onNoise, onStart: () => onMic(true), onStop: () => onMic(false) })
+  const heard = useNoise()
+  const mine = d.mic === me && mic.state === 'on'
+  const working = mine || (d.mic && d.mic !== me && online.has(d.mic))
+  if (!working) {
+    return (
+      <div className="laugh-off">
+        <button className="laugh-start" disabled={mic.state === 'asking'} onClick={mic.start}>🎤 Turn on the laugh-o-meter</button>
+        <p className="talk-sub small">{mic.state === 'blocked'
+          ? "This phone won't let us use the microphone. Check Safari's settings, or try someone else's phone."
+          : 'One phone listens to how loud the room laughs: +5 for the loudest page of each chain. It never records anything.'}</p>
+      </div>
+    )
+  }
+  const level = mine ? mic.level : heard
+  return (
+    <div className="laugh-meter" aria-label="Laugh-o-meter">
+      <span>🔊</span>
+      <div className="laugh-bar"><i style={{ width: `${level}%` }} /><b style={{ left: `${d[`noise:${page}`] ?? 0}%` }} /></div>
+      <small>{mine ? '🎤 this phone' : `🎤 ${d.mic}`}</small>
+    </div>
+  )
+}
+
+function Page({ page, step, me, hue, reacts, noise, onReact }) {
   const kind = kindOf(step)
   const verb = page.skipped ? 'ran out of time ⏰' : page.auto ? 'ran out of time — 🎲 picked' : kind === 'write' ? 'wrote' : kind === 'draw' ? 'drew' : 'guessed'
-  const canLike = page.by !== me && !page.skipped && !page.auto
+  const canReact = page.by !== me && !page.skipped && !page.auto
+  const count = (id) => Object.values(reacts).filter((x) => x === id).length
   return (
     <div className={`scrib-page ${kind}`} style={{ '--hue': hue(page.by) }}>
       <div className="scrib-page-who"><Avatar name={page.by} hue={hue} size="sm" /> {page.by === me ? 'You' : page.by} {verb}</div>
       {kind === 'draw'
         ? (page.ink ? <Ink ink={page.ink} /> : <div className="scrib-blank">😶 (nothing)</div>)
         : <div className="scrib-page-text">“{page.text}”</div>}
-      {(canLike || hearts > 0) && (
-        <button className={`scrib-heart${liked ? ' on' : ''}`} disabled={!canLike} onClick={onLike} aria-label="Favourite">
-          {liked ? '❤️' : '🤍'}{hearts > 0 && <b>{hearts}</b>}
-        </button>
-      )}
+      <div className="scrib-reacts">
+        {(canReact || Object.keys(reacts).length > 0) && REACTIONS.map(({ id, emoji }) => (
+          <button key={id} className={`scrib-react${reacts[me] === id ? ' on' : ''}`} disabled={!canReact} onClick={() => onReact(id)} aria-label={`React ${emoji}`} aria-pressed={reacts[me] === id}>
+            {emoji}{count(id) > 0 && <b>{count(id)}</b>}
+          </button>
+        ))}
+        {noise > 0 && <span className="scrib-noise">🔊 {noise}</span>}
+      </div>
     </div>
   )
 }
@@ -435,19 +463,20 @@ function Page({ page, step, me, hue, liked, hearts, onLike }) {
 // ── 🏆 After the show ───────────────────────────────────────
 function RoundScores({ d, me, hue, online, iRun, onNext }) {
   const pts = d.roundPts ?? {}
-  const likes = d.history[d.history.length - 1]?.likes ?? {}
+  const tally = d.tally ?? {}
   const rows = Object.keys(pts).sort((a, b) => pts[b] - pts[a])
   const last = d.round >= d.total
   const hostName = online.has(d.host) ? d.host : d.order.find((p) => online.has(p))
   return (
     <div className="talk-phase">
-      <h2 className="talk-title">{d.perfect?.length ? `⭐ ${d.perfect.length} perfect chain${d.perfect.length > 1 ? 's' : ''}!` : '❤️ The favourites'}</h2>
+      <h2 className="talk-title">{d.perfect?.length ? `⭐ ${d.perfect.length} perfect chain${d.perfect.length > 1 ? 's' : ''}!` : '🏆 The favourites'}</h2>
+      {d.loudest && <p className="talk-sub">🔊 Loudest laugh of the round: <b>{d.loudest.by === me ? 'YOU' : d.loudest.by}</b> with {d.loudest.level}/100!</p>}
       <div className="vote-results">
         {rows.map((p) => (
           <div key={p} className="vote-result" style={{ '--hue': hue(p) }}>
             <Avatar name={p} hue={hue} size="sm" />
             <span className="vr-name">{p === me ? 'You' : p}</span>
-            <span className="vr-voted">{likes[p] ? `❤️×${likes[p]}` : ''}{pts[p] - (likes[p] ?? 0) > 0 ? ` ⭐×${pts[p] - (likes[p] ?? 0)}` : ''}</span>
+            <span className="vr-voted">{[['😂', 'reacts'], ['🔊', 'laughs'], ['⭐', 'perfect']].map(([e, k]) => (tally[p]?.[k] ? `${e} ${tally[p][k]}` : '')).filter(Boolean).join('  ')}</span>
             <span className={`vr-pts${pts[p] ? ' plus' : ''}`}>{pts[p] ? `+${pts[p]}` : '0'}</span>
           </div>
         ))}

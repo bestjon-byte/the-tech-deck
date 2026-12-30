@@ -32,7 +32,10 @@ src/
   lib/
     cards.js            ← SUITS/VALUES, buildShuffledDeck, sortCards, rankOf/suitOf
     identity.js         ← localStorage name + last room, makeRoomCode
-    noticeboard.js      ← 📌 shared Liveblocks room `windy-noticeboard`: pinNewRoom(code, by) on Create; useLatestRoom() → { code, by, ago } for the Join screen (hidden after 12h)
+    noticeboard.js      ← 📌 shared Liveblocks room `windy-noticeboard`: pinNewRoom(code, by) on Create; useLatestRoom() → { code, by, ago } for the Join screen (hidden after 12h); callTv(code, by) = "📺 Bring the TV here"
+    gameClock.js        ← ⏱️ gameNow() / useElapsed(): clocks that stop while the game's paused. NEVER use Date.now() for a countdown
+    laughMeter.js       ← 🔊 laugh-o-meter: useLaughMic (the phone that listens), useNoise (everyone else's needle), createMeter (the sums)
+    seen.js             ← questions this phone has already had (localStorage), so Joshage doesn't repeat itself between games
     keepAwake.js        ← useKeepAwake(): screen wake lock in lobby + games
     sfx.js              ← playSfx('snap') — synthesised sounds (Web Audio) + mute (top bar 🔊). One recorded clip: playSfx('winner') = 🎙️ British "We have a winner!" (public/sounds, made with Piper TTS) + fanfare, on every WinnerScreen. playVoice([urls]) / preloadVoice / stopVoice play spoken clips one after another (Joshage's voice)
     looks.js            ← rand(i) (stable "random"), hueOf(name, seat) seat colours
@@ -41,6 +44,8 @@ src/
   engine/
     turns.js            ← useTurns, beginTurns, advanceTurn, advanceTurnWhile, readPlayerOrder, seatsAfter(order, me)
     table.js            ← useCardTable (draw/play/undo/shuffle), dealToPlayers, dealAll, resetTable
+    pause.js            ← ⏸️ usePaused, usePauseActions, useClockPause (storage `paused` = { by, at } or null)
+    host.js             ← 👑 useHostMissing(): no host here for 5s → "Take over" buttons
     inCharge.js         ← useInCharge(): which ONE phone does an automatic move (see Multiplayer rules)
     bots.js             ← 🤖 computer players: useBots, useBotTurn (one human phone moves for the bots), BOT_LEVELS
     announce.js         ← announce(storage, message, fx) — the toast + special effect for a move; useActionMessage()
@@ -66,6 +71,11 @@ src/
   assets/todo.md        ← Joshua's todo list
 ```
 `src/assets/hero.png`, `react.svg`, `vite.svg` are unused Vite leftovers.
+
+## ⏸️ Pausing, ending early, and who's host
+- **Pause** (⏸️ in every top bar): anyone can pause, anyone can carry on. `PauseScreen` (in GameHost, over the board, which stays mounted so drafts survive) + the TV's overlay. `useInCharge` is false on every phone while paused, so bots and automatic moves wait. Clocks use `lib/gameClock.js`. A reveal animation that's already playing isn't frozen.
+- **End this game** (host, on the pause screen, two taps) = `chooseGame` → everyone's back in the lobby. Nobody wins and no chips are paid.
+- **Host** = whoever made the room; their phone remembers (`windy-my-room`), so a reload + Rejoin keeps the job. Presence `host: true`. If no host's been there for 5s, anyone can take over (lobby, pause screen, winner screen).
 
 ## 🎮 Card games (12)
 | Game | Players' cards | Notes |
@@ -121,20 +131,24 @@ Our own game in the draw-and-guess "telephone" genre (Telestrations / Gartic Pho
 - **Pages** are `e:Book:Step` = a NESTED `LiveObject` `{ by, text }` or `{ by, ink }`, so a round full of drawings never hits Liveblocks' 128 kB-per-LiveObject limit. One go per page, no take-backs.
 - **Drawings:** SVG pad on a 300×300 grid (`DrawPad`, `touch-action: none`, one finger at a time), 10 colours incl. 🧽 rubber, 3 sizes, undo, clear. Stored as `"colour,width,x,y,x,y…;…"` (`encodeInk`/`decodeInk` in the rules), points closer than 3 units dropped, capped at `MAX_INK` (40k chars, ~5k points — "Out of ink!").
 - **Clock** (lobby: ⏱️ Quick 60s draw / 40s guess, 🐢 Chill 100/60, ♾️ No clock) is counted on each phone from when IT saw the step (no clock-sync needed). At 0 your phone hands in what you've got (empty guess → "???", empty start → your first 🎲 idea). `GRACE` (6s) later the host phone fills blanks for anyone still missing (`fillMissing`: a 🎲 idea marked `auto`, a `skipped` blank drawing, or "???"). With no clock the host gets "⏭ Move on without X" after 45s, or straight away if X's phone has gone.
-- **The show** (`show: { book, upto }`): the chain's owner taps through their chain page by page on everyone's phone while reading it out (the host can "Turn it for them"). `showNext` takes the position it expects, so double taps move one page. Tap ❤️ on one page per chain (not your own, not blanks/auto) → `like:Voter:Book`.
-- **Points** (`finishRound`, phase `scores`): each ❤️ = 1 point to that page's maker; a chain whose last guess matches its first line (`sameWords`: ignores case, punctuation, little words, -s/-ing/-es) is a ⭐ perfect chain: +1 to everyone who worked on it. 1–3 rounds, most points wins.
+- **The show** (`show: { book, upto }`): the chain's owner taps through their chain page by page on everyone's phone while reading it out (the host can "Turn it for them"). `showNext` takes the position it expects, so double taps move one page.
+- **Points** (`POINTS`, `finishRound`, phase `scores`, breakdown in `tally`). One ❤️ per chain was the v1 rule and it didn't work at the table (Jon, Dec 2026: everyone was screaming with laughter and it scored nothing). Now:
+  - 😂🤩❤️ one reaction per person on EVERY page (`react:Voter:Book:Step`), +1 each to its maker.
+  - 🔊 **Laugh-o-meter**: any one phone taps "Turn on" (needs that tap + microphone permission) and listens (`mic`). Each page's score is its loudest whole second compared with how loud the room normally is (`noise:Book:Step`, 0–100). Loudest page of a chain +5, second +2, nothing under `MIN_NOISE` (reading aloud ≈ 25, chuckle ≈ 50, roar 70+). Only a number leaves the phone, never sound. Not tuned in a real room yet.
+  - ⭐ perfect chain (`sameWords`: ignores case, punctuation, little words, -s/-ing/-es): +3 to everyone on it.
 
 ### 🤥 Joshage (2–10 players) — `rules/joshage.js`, `boards/JoshageBoard.jsx`, storage `joshage`
 Our own game in the "bluff the answer" genre (the old dictionary game / Balderdash family — own name, questions and look). Named after Joshua. Made because the big commercial one is very American: our questions are mostly British.
 - A weird-but-TRUE fact with a blank → everyone types a **fib** (`lie:Name`) → the fibs + the truth + **🤖 Joshage's own fibs** (padding to `MIN_OPTIONS` = 5, always at least 1) are shuffled into `opts` → everyone picks what they think is true (`pick:Name`, not their own fib, changeable) and can ❤️ fibs (`like:Name` = [ids]) → reveal → next.
 - **Points** (`POINTS`): find the truth +1000, each player fooled by your fib +500, each ❤️ +100. `multFor(q, total)`: ×1 first half, ×2 second half, the last question is **🔥 THE BIG FIB** ×3 (a surprise question, no picking).
+- **No repeats:** every phone remembers the questions it's seen (`lib/seen.js`), and the next game picks unseen ones first.
 - **Modes** (lobby): `trivia` — each question a player (round the table) picks from 4 topics (`choices`, different topic names), questions never repeat in a game (`used`). `us` — 👨‍👩‍👧 "All about us": phase `truths` first, everyone answers `laps` questions about THEMSELVES (`pr:Name` prompt indexes, 🎲 reroll; `t:Name` answers), then `startQuestions` builds `queue`; each question has a `subject` (hot seat) who doesn't fib or pick, and scores +500 for every player who picks a wrong answer.
 - **Fib checks** (`checkLie` → `sameAnswer`, `norm`): your phone refuses a fib that IS the truth ("😱 That's actually the TRUE answer! Shh…") — case, punctuation, a/an/the, plurals, number words ("eight" = 8), one typo per word ("Unicron") and "contains the answer" ("a bell tower", "8 mph") all count. A fib someone else already wrote is refused too; two identical ones that slip through at once are merged (`by` lists both writers). Options are shown UPPERCASE with no "a/the"/full stop (`showText`) so the truth can't be spotted by its style.
 - **🎲 Lie for me** = `fibIdeas()` (that question's fibs, a different order per player). Clock runs out → your phone hands in your draft (or an idea).
 - **Clock** (⏱️ Quick 15/45/25s pick/fib/pick-the-truth, 🐢 Chill 25/90/45, ♾️ none), counted per phone; the host's phone moves on `GRACE` (5s) after 0, or offers "⏭ Move on without X" when they're away (or after 45s with no clock). Picker away → random topic.
 - **Reveal** (each phone animates locally, `BEAT` timings in the board): only the options someone fell for, fewest pickers first, then the truth (`steps`), each with who picked it and a stamp (🤥 FIB! by X / 🤖 JOSHAGE'S FIB! / ✅ THE TRUTH!). Tap to skip. Then a results table + "fibs nobody fell for".
-- **🎙️ Voice** (lobby option, default on): the host's phone (only — no echo) reads each question out, says "The truth is… X!", gloats when someone falls for a 🤖 fib, and does a welcome / "points doubled" / "THE BIG FIB" line. All PRE-RECORDED (the phones' own text-to-speech sounded awful — Jon: "my god that voice is awful"): ~380 MP3s in `public/sounds/joshage/`, named by a hash of the exact words (`rules/joshageVoice.js`: `forSpeech` fixes years → "nineteen sixty-six", "St" → "Saint" etc., `allLines()`, `clipUrl()`). Voice = **Kokoro-82M, `bm_fable`** (British male, Jon's pick; free, Apache 2.0). "All about us" questions are recorded with "they/their" in place of the name. **After adding/changing a question, run `node scripts/joshage-voice.mjs`** — it records missing clips and deletes unused ones (setup steps at the top of that file). A missing clip just stays silent. Like every game sound, the iPhone's silent switch mutes it.
-- **Questions:** `words/joshageQuestions.js` — ~165 lines of `Topic|Question with ____|Answer/alt/alt|fib;fib;fib;fib` (all checked true; the sim test checks no fib counts as the answer) + 45 "about us" prompts written with `{name}` and no he/she. Add more there — then run `node scripts/joshage-voice.mjs` so Joshage can read them!
+- **🎙️ Voice** (lobby option, default on): the TV if it's in the room with sound on, otherwise the host's phone (only one of them — no echo) reads each question out, says "The truth is… X!", gloats when someone falls for a 🤖 fib, and does a welcome / "points doubled" / "THE BIG FIB" line. All PRE-RECORDED (the phones' own text-to-speech sounded awful — Jon: "my god that voice is awful"): ~570 MP3s in `public/sounds/joshage/`, named by a hash of the exact words (`rules/joshageVoice.js`: `forSpeech` fixes years → "nineteen sixty-six", "St" → "Saint" etc., `allLines()`, `clipUrl()`). Voice = **Kokoro-82M, `bm_fable`** (British male, Jon's pick; free, Apache 2.0). "All about us" questions are recorded with "they/their" in place of the name. **After adding/changing a question, run `node scripts/joshage-voice.mjs`** — it records missing clips and deletes unused ones (setup steps at the top of that file). A missing clip just stays silent. Like every game sound, the iPhone's silent switch mutes it.
+- **Questions:** `words/joshageQuestions.js` — ~165 lines of `Topic|Question with ____|Answer/alt/alt|fib;fib;fib;fib` (all checked true; the sim test checks no fib counts as the answer) + `words/aboutQuestions.js`: 234 "about us" prompts in 10 categories (lobby option `about`), written with `{name}` and no he/she; `pickAbout` deals them. Add more there — then run `node scripts/joshage-voice.mjs` so Joshage can read them!
 
 ### 🤪 Gobbledygook (3+ players) — `rules/gobbledygook.js`, `boards/GobbleBoard.jsx`, storage `gobble`
 Our own game in the "sounds-like phrase" genre (Mad Gab / Incohearent / the 2020 "Guess the Gibberish" filter — own name, phrases and look). Jon saw ads for it; his twist: one player knows the answer and judges.
@@ -179,13 +193,14 @@ The lobby button, deal picker, game screen, help pop-up and Play Again all pick 
 
 ## 📺 The TV (`/tv`)
 A screen everyone can see. It shows the table, whose turn, scores and reveals, but **never a secret**.
-- **Open** `the-tech-deck.vercel.app/tv` (= `/?tv=ABCD`; `vercel.json` sends every unknown address to the app instead of a 404, and `isTvPage.js` accepts /TV, /tv. etc.). No typing needed: it jumps into the next game anyone creates (noticeboard), and follows to the newest room if everyone's left for 8s.
+- **Open** `the-tech-deck.vercel.app/tv` (= `/?tv=ABCD`; `vercel.json` sends every unknown address to the app instead of a 404, and `isTvPage.js` accepts /TV, /tv. etc.). No typing needed: from its first screen it jumps into the next game anyone creates (noticeboard). Already in a room? When someone who's played on this TV before (names in localStorage `tech-deck-tv-family`) makes a new one, it counts down 8s and moves ("Stay here" stops it); "📺 Bring the TV here" on a phone moves it at once; a name it doesn't know only gets asked about. It also follows if everyone's left for 8s.
+- **Sound:** the TV does the voice and the big shared sounds, and phones only keep little personal ones (`JUST_FOR_ME` in sfx.js). It says so in its presence (`sound: true`) only when sound really works; browsers need one press first, so it shows "Press OK for sound", and until then the host's phone talks. A view's `sfx` / `say` play when its phase starts, so new shared sounds must be added there too.
 - It joins the room with presence `{ tv: true }` and **no `playerId`**, so it isn't a player. It never writes to storage and must never use `useInCharge`. Anything on phones that counts `useOthers()` must skip people without a `playerId`.
 - **`src/tv/publicView.js` is the spoiler wall.** It copies the public bits out of storage; `TvApp.jsx` / `TvStage.jsx` draw ONLY that. Never read game storage in those two.
 - **Scores change in storage the moment a reveal STARTS**, while phones are still drumrolling. So a view with a build-up gives `hold` (ms) + `before` (the old scores). If you change reveal timings on the phones, change them there too.
 - **`node scripts/tv-spoiler-check.mjs`** (~12s) plays every game, scrambles every secret and fails if the TV's view changes at all. Run it after touching `publicView.js` or adding a secret to a game.
 - **Live drawings (Scribble Whispers):** `src/lib/liveInk.js`. While a TV's in the room, phones send it new bits of line ~8×/s as Liveblocks *events* (never saved). Lines + artist's name only, NEVER the words. Finished drawings come from storage via `publicView`, only during that draw step.
-- Sizes: `html.tv-mode` sets the font size from the screen, cards scale from `--c`, and `FitBox` shrinks the middle until it fits.
+- Sizes: `html.tv-mode` sets the font size from the screen, cards scale from `--c`, and `FitBox` shrinks the middle until it fits. Dodgy Note (`Notes`) instead GROWS its notes to fill the screen.
 
 ## 💰 Playing for chips (stakes)
 Host picks Off / 1 / 5 / 10 / 25 chips per point in the lobby (games with `stakes` in the registry; not Free Play or poker). Each game's payout rules are in `games/stakesRules.js` — `settle(root)` returns null until the game is over, then `{ points, lines }` (points must sum to zero). `StakesKeeper` (in GameHost): one phone saves `stakes.result`, then every phone adds its own share to its bank once (game id remembered in localStorage `tech-deck-settled`). `WinnerScreen` shows the payout. Losses are capped at each loser's bank (`capToBanks` in `engine/stakes.js`) and the winners share only what was really paid, so chips are never made from nothing (bots pay in full). **Where chips show:** home screen (yours), lobby (everyone's, every game — from presence `bank`), top bar 💰 pill in every game (yours; gold with ×stake when playing for chips; tap → leaderboard of everyone in the room), opponent seats when playing for chips (Hold'em seats show table stacks instead), winner screen (payout + your new total). `chipText()` in lib/bank.js shortens big numbers (12.3k). Big Two records `bigTwo.leftAtWin` when the first player goes out; Snap/Sevens count `miss:Name` / `pass:Name` with `tallyStake`.
@@ -237,20 +252,21 @@ Room id: `windy-<CODE>`. Defined in `src/lib/roomStorage.js`:
 - `gameOptions` — the host's lobby settings for the current game (talking games; Play Again reuses them)
 - `watch` — `LiveObject` of spectator requests/answers (see 👀 Spectator mode)
 - `stakes` — `LiveObject { unit, id, result, …tallies }`: playing for chips (`resetStakes` replaces it at every start / Play Again)
-- Presence: `{ playerId, bank }` — `bank` = what that phone would sit down with (kept fresh by `BankPresence` in App.jsx)
+- `paused` — `{ by, at }` or null
+- Presence: `{ playerId, bank, host }` (TV: `{ tv, sound }`) — `bank` = what that phone would sit down with (kept fresh by `BankPresence` in App.jsx)
 
 ## Screens / Flow
 1. **Name screen** — first launch; name saved as `windy-player-name` (editable later on landing + lobby ✏️)
 2. **Landing** — Create / Join / Rejoin last game (`windy-last-room`); the Join form shows a one-tap **📌 Newest game ABCD · made by Dad · 3 min ago** from the noticeboard room (Create pins it); 💰 bank pill ("Your chips: 3,450" / bust notice); small version tag, e.g. **"Updated 18 Oct, 13:51 · v5c6b488"** at the bottom
 3. **Lobby** — room code, players, 🃏/🗣️ switch + swipeable game picker + the game's own settings + Start (host only; it reopens on the last game played); joiners wait. "Room not found" shows if a joiner sees nobody after 4s. Host also gets bot buttons (games with `bots`) and **💰 Play for chips? Off/1/5/10/25 per point** (games with `stakes`; resets to Off each time the lobby opens); players' banks show beside names when chips are in play
 4. **Game board** — from the registry; WinnerScreen gives the host Play Again / Choose Game
-- `isCreator` is local App state (`true` from Create). Rejoining via the Rejoin button makes you a non-host, even if you created the room.
+- `isCreator` is local App state (`true` from Create, or from rejoining the room this phone made).
 - Screen changes are driven by `useEffect` watching `gameStarted` in storage, so everyone moves together.
 
 ## Player Identity
 - The player's **name is their ID** (hand keys, turn order, presence `{ playerId: name }`) — two players with the same name would share a hand
 - Survives disconnects: rejoining with the same name gets your cards back
-- 💰 The chip bank belongs to the **phone**, not the name (Jon chose this): renaming keeps it, another device starts fresh at 1,000, clearing Safari website data wipes it
+- 💰 The chip bank belongs to the **phone**, not the name (Jon chose this): renaming keeps it, another device starts fresh at 1,000, clearing Safari website data wipes it. "↺ Reset to 1,000" on the home screen (two taps)
 
 ## 📶 Bad-signal features
 - `ConnectionBanner` (inside RoomProvider): red **"No signal — moves will send when you're back"** while reconnecting; orange **"Sending…"** if a move takes >~1s to sync. Moves made offline are kept on the phone and sent on reconnect.

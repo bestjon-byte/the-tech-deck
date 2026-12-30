@@ -12,6 +12,7 @@
 //             "🎲 Lie for me" and to pad out the choices (Joshage's own fibs).
 //             Double-check they really are wrong!
 //
+// ("All about us" questions are in aboutQuestions.js.)
 // Only add facts you've checked. A wrong "truth" ruins the round.
 // After changing anything here, run  node scripts/joshage-voice.mjs  so the
 // 🎙️ voice clips get recorded (see the top of that file).
@@ -201,63 +202,3 @@ export const QUESTIONS = LINES.map((line) => {
   const [answer, ...alts] = answers.split('/').map((s) => s.trim())
   return { topic, text, answer, alts, fibs: fibs.split(';').map((s) => s.trim()) }
 })
-
-// ── 👨‍👩‍👧 "All about us" mode: questions about the people playing ──
-// {name} is swapped for the player in the hot seat. Write them so they never
-// need he/she/they (use the name again, or "'s"). Each has a few fibs for
-// "🎲 Lie for me" and padding.
-const ABOUT_LINES = [
-  "{name}'s secret talent is ____.|juggling oranges;burping the alphabet;talking backwards;wiggling both ears",
-  'The weirdest thing {name} has ever eaten is ____.|a raw onion;a dog biscuit;a cold fish finger sandwich;a jelly baby dipped in ketchup',
-  'If {name} could have any animal as a pet, it would be a ____.|giraffe;sloth;penguin;tiny horse',
-  "{name}'s dream job is ____.|astronaut;chocolate taster;zookeeper;professional napper",
-  "{name}'s favourite smell is ____.|petrol;freshly cut grass;burnt toast;new trainers",
-  'The worst present {name} ever got was ____.|a single sock;a book about tax;a used candle;a photo of the person who gave it',
-  '{name} is secretly scared of ____.|ducks;buttons;the dark;cotton wool',
-  'If {name} were a biscuit, the biscuit would be a ____.|custard cream;soggy digestive;pink wafer;Jammie Dodger',
-  "{name}'s favourite crisp flavour is ____.|prawn cocktail;pickled onion;ready salted;Marmite",
-  "{name}'s favourite pizza topping is ____.|pineapple;anchovies;extra cheese;sweetcorn",
-  "{name}'s superhero name would be ____.|Captain Snooze;The Crumb;Doctor Sock;Biscuit Man",
-  '{name} would win a gold medal in ____.|napping;eating crisps;losing the TV remote;arguing',
-  "{name}'s pet hate is ____.|loud chewing;wet socks;slow walkers;people who say 'literally'",
-  'In a fire, {name} would save ____ first.|the telly;a teddy;the biscuit tin;a games console',
-  'The made-up place {name} would most like to live is ____.|Hogwarts;Narnia;Willy Wonka\'s factory;Bikini Bottom',
-  "{name}'s favourite sandwich filling is ____.|cheese and pickle;jam;crisps;tuna and sweetcorn",
-  "If {name} ruled the world, the first new law would be ____.|no school on Mondays;free sweets for everyone;bedtime is banned;everyone must wear hats",
-  'The food {name} absolutely hates is ____.|mushrooms;olives;Brussels sprouts;rice pudding',
-  "{name}'s favourite dinosaur is the ____.|T. rex;Stegosaurus;Diplodocus;Velociraptor",
-  "{name}'s best ever holiday was in ____.|Cornwall;Spain;Disneyland Paris;a caravan in Wales",
-  '{name} has a weird habit of ____.|humming while eating;counting stairs;talking to plants;sniffing books',
-  "{name}'s perfect Sunday is spent ____.|in pyjamas all day;at the beach;playing video games;eating a roast dinner",
-  "{name}'s favourite sweets are ____.|Haribo;wine gums;fizzy cola bottles;Maltesers",
-  "{name}'s worst ever injury came from ____.|a trampoline;a door;a Lego brick;a bike",
-  'For one day, {name} would swap lives with ____.|the King;a dolphin;a famous footballer;the family cat',
-  "{name}'s favourite film is ____.|Shrek;Paddington 2;Home Alone;Toy Story",
-  "{name}'s most treasured thing is ____.|an old teddy;a signed football;a phone;a lucky sock",
-  "{name}'s strangest ever dream was about ____.|flying sheep;teeth falling out;a talking toaster;being chased by a giant egg",
-  '{name} could happily eat ____ every day for a year.|chips;pasta;cereal;pizza',
-  "{name}'s favourite song to sing in the car is ____.|Bohemian Rhapsody;Let It Go;Mr Brightside;Baby Shark",
-  "If {name} could have a superpower, it would be ____.|invisibility;flying;super speed;talking to animals",
-  "{name}'s most useless skill is ____.|whistling with fingers;touching nose with tongue;spinning a pen;naming every Pokémon",
-  "{name}'s first ever word was ____.|biscuit;no;cat;uh-oh",
-  'The best thing {name} has ever won is ____.|a goldfish;a cuddly toy;a spelling bee;a raffle hamper',
-  "{name}'s favourite thing to do at a theme park is ____.|the log flume;eating candy floss;the biggest rollercoaster;the gift shop",
-  "{name}'s go-to dance move is ____.|the robot;the floss;the worm;the chicken dance",
-  'The most annoying noise to {name} is ____.|nails on a blackboard;a car alarm;someone slurping;a ticking clock',
-  "{name}'s favourite subject at school is/was ____.|PE;art;maths;lunch",
-  'If {name} were an ice cream flavour, it would be ____.|mint choc chip;rum and raisin;plain vanilla;bubblegum',
-  'The most famous person {name} has ever met is ____.|a Blue Peter presenter;a footballer;a weather forecaster;Father Christmas',
-  "{name}'s favourite word is ____.|bumfuzzle;wobble;splendid;pickle",
-  "{name}'s hidden collection is ____.|rubber ducks;fridge magnets;keyrings;stones",
-  "{name}'s favourite game to play is ____.|Monopoly;Uno;hide and seek;Minecraft",
-  "{name}'s weirdest food combo is ____.|chips in ice cream;jam on cheese;crisps in a sandwich;Nutella on toast with salt",
-  "{name}'s best ever school trip was to ____.|a farm;the Science Museum;a castle;a chocolate factory",
-]
-
-export const ABOUT_PROMPTS = ABOUT_LINES.map((line) => {
-  const [text, fibs] = line.split('|')
-  return { text, fibs: fibs.split(';').map((s) => s.trim()) }
-})
-
-// Fill in the player's name.
-export const aboutText = (prompt, name) => prompt.text.replaceAll('{name}', name)

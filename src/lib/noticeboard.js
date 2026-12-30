@@ -4,6 +4,8 @@
 // can open. When someone taps Create Game, their phone pins the new code there
 // ({ code, by, at }); the Join screen reads it and offers a one-tap Join.
 // Last write wins, which is exactly what we want: the newest game is on top.
+// 📺 It's also how a phone calls the telly over: `tv` = the same kind of note,
+// pinned by the "Bring the TV here" button (components/CallTv.jsx).
 import { useEffect, useState } from 'react'
 import { client } from '../liveblocks.config'
 
@@ -17,7 +19,10 @@ function openBoard() {
 
 // Pin a freshly created room code. Fire-and-forget: the host goes to the lobby
 // straight away while this sends in the background, then lets go of the room.
-export function pinNewRoom(code, by) {
+export const pinNewRoom = (code, by) => pin('latest', code, by)
+export const callTv = (code, by) => pin('tv', code, by)
+
+function pin(key, code, by) {
   try {
     const { room, leave } = openBoard()
     let done = false
@@ -26,7 +31,7 @@ export function pinNewRoom(code, by) {
     let unsub = null
     room.getStorage().then(({ root }) => {
       if (done) return
-      root.set('latest', { code, by, at: Date.now() })
+      root.set(key, { code, by, at: Date.now() })
       // Only let go once the server has it, or the pin is lost.
       if (room.getStorageStatus() === 'synchronized') return finish()
       unsub = room.events.storageStatus.subscribe((status) => { if (status === 'synchronized') finish() })
@@ -34,29 +39,36 @@ export function pinNewRoom(code, by) {
   } catch { /* the noticeboard is a nice-to-have — never block creating a game */ }
 }
 
-// The newest pinned game ({ code, by, at }), live — or null if there isn't a
-// recent one (or it hasn't loaded yet).
-export function useLatestRoom() {
-  const [latest, setLatest] = useState(null)
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => { // keep "5 min ago" fresh
-    const t = setInterval(() => setNow(Date.now()), 30000)
-    return () => clearInterval(t)
-  }, [])
+// Everything on the board, live: { latest, tv } — or null until it's loaded.
+export function useNoticeboard() {
+  const [board, setBoard] = useState(null)
   useEffect(() => {
     let off = () => {}
     let gone = false
     const { room, leave } = openBoard()
     room.getStorage().then(({ root }) => {
       if (gone) return
-      const read = () => { setLatest(root.get('latest') ?? null); setNow(Date.now()) }
+      const read = () => setBoard({ latest: root.get('latest') ?? null, tv: root.get('tv') ?? null })
       read()
       off = room.subscribe(root, read)
     }).catch(() => {})
     return () => { gone = true; off(); leave() }
   }, [])
-  if (!latest?.code || now - latest.at > KEEP_FOR_MS) return null
-  return { ...latest, ago: timeAgo(now - latest.at) }
+  return board
+}
+
+// The newest pinned game ({ code, by, at, ago }) — or null if there isn't a
+// recent one (or it hasn't loaded yet).
+export const useLatestRoom = () => useRecent(useNoticeboard()?.latest)
+
+export function useRecent(note) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { // keep "5 min ago" fresh
+    const t = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(t)
+  }, [])
+  if (!note?.code || now - note.at > KEEP_FOR_MS) return null
+  return { ...note, ago: timeAgo(now - note.at) }
 }
 
 // "just now" / "5 min ago" / "2 hours ago"

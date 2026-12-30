@@ -1,0 +1,25 @@
+import { useState, useEffect } from 'react'
+import { useOthers } from '../liveblocks.config'
+import { callTv } from '../lib/noticeboard'
+
+// "📺 Bring the TV here": nobody should have to type a code with a TV remote.
+// It asks (through the noticeboard) and the telly comes to this room by itself.
+export default function CallTv({ roomCode, me }) {
+  const tvOn = useOthers((all) => all.some((o) => o.presence.tv))
+  const [asked, setAsked] = useState(0)
+  const [noReply, setNoReply] = useState(false)
+  useEffect(() => {
+    if (!asked) return
+    const t = setTimeout(() => setNoReply(true), 10000)
+    return () => clearTimeout(t)
+  }, [asked])
+  if (tvOn) return <p className="lobby-sub tv-hint">📺 The TV is on!</p>
+  return (
+    <div className="call-tv">
+      <button className="call-tv-btn" disabled={asked > 0 && !noReply} onClick={() => { callTv(roomCode, me); setNoReply(false); setAsked(asked + 1) }}>
+        {asked > 0 && !noReply ? '📺 Calling the TV…' : '📺 Bring the TV here'}
+      </button>
+      <p className="lobby-sub tv-hint">{noReply ? <>No answer! Is <b>{location.host}/tv</b> open on it?</> : <>First time? Open <b>{location.host}/tv</b> on the TV</>}</p>
+    </div>
+  )
+}

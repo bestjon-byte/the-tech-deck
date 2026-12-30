@@ -1,11 +1,13 @@
-import { useState, useEffect, useMemo } from 'react'
-import { RoomProvider, useStorage, useOthers, useStatus } from '../liveblocks.config'
+import { Fragment, useState, useEffect, useMemo } from 'react'
+import { RoomProvider, useStorage, useOthers, useStatus, useUpdateMyPresence } from '../liveblocks.config'
 import { newRoomStorage } from '../lib/roomStorage'
-import { useLatestRoom } from '../lib/noticeboard'
+import { useNoticeboard, useRecent } from '../lib/noticeboard'
+import { gameNow } from '../lib/gameClock'
+import { useClockPause } from '../engine/pause'
 import { useKeepAwake } from '../lib/keepAwake'
 import { hueOf } from '../lib/looks'
 import { useCalm } from '../lib/motion'
-import { isMuted, setMuted } from '../lib/sfx'
+import { isMuted, setMuted, playSfx, playVoice, startTvSound, useSoundReady } from '../lib/sfx'
 import ErrorBoundary from '../components/ErrorBoundary'
 import FXLayer, { Confetti } from '../components/FXLayer'
 import CardFace from '../components/CardFace'
@@ -20,11 +22,27 @@ import { useReceiveInk } from '../lib/liveInk'
 // as a TV (presence { tv: true }, no name), so it's never a player, never makes
 // a move and never writes anything. It draws only what publicView() gives it.
 //
-// Nobody wants to type with a TV remote: leave it on the first screen and it
-// jumps into the next game anyone creates. If everyone leaves a room and a
-// newer one appears, it follows them there too.
+// Nobody wants to type with a TV remote, so the telly follows the people:
+//   • on the first screen, it jumps into the next game anyone creates
+//   • someone who's played on this TV makes a new room → it counts down and goes
+//     there by itself ("Stay here" stops it)
+//   • they tap "📺 Bring the TV here" on their phone → it goes straight away
+//   • a name it's never seen → it only asks (it might be another house's game)
+//   • everyone's left, and there's a newer game → it follows them
 
 const FOLLOW_MS = 8000 // room empty for this long → go to the newest game
+const MOVE_SECS = 8 // countdown before moving to somebody's new room
+const ASK_MS = 30000 // how long to offer a stranger's room
+
+const FAMILY_KEY = 'tech-deck-tv-family' // names that have played on this telly
+const family = () => { try { return JSON.parse(localStorage.getItem(FAMILY_KEY)) ?? [] } catch { return [] } }
+function remember(names) {
+  const now = family()
+  const all = [...new Set([...now, ...names])]
+  if (all.length > now.length) try { localStorage.setItem(FAMILY_KEY, JSON.stringify(all.slice(-60))) } catch { /* private mode */ }
+}
+// Notes are told apart by what's on them, never by the clock (tellies' clocks are often wrong).
+const noteId = (n) => (n ? `${n.code}@${n.at}` : '')
 
 const roomInUrl = () => {
   const code = (new URLSearchParams(location.search).get('tv') ?? '').toUpperCase()
@@ -33,9 +51,11 @@ const roomInUrl = () => {
 
 export default function TvApp() {
   const [room, setRoom] = useState(roomInUrl)
-  const latest = useLatestRoom()
-  const [openedAt] = useState(() => Date.now())
+  const board = useNoticeboard()
+  const latest = useRecent(board?.latest)
+  const [handled, setHandled] = useState(null) // the notes we've already dealt with
   useKeepAwake()
+  useEffect(startTvSound, [])
 
   useEffect(() => {
     document.documentElement.classList.add('tv-mode') // everything's sized from the screen height
@@ -44,16 +64,57 @@ export default function TvApp() {
   // Remember the room in the address, so a refresh (or a power cut) comes straight back.
   useEffect(() => { history.replaceState(null, '', `/?tv=${room}`) }, [room])
 
-  // A game was made while the TV was waiting → jump in.
-  if (!room && latest && latest.at > openedAt) setRoom(latest.code)
+  const allHandled = () => setHandled({ latest: noteId(board?.latest), tv: noteId(board?.tv), chosen: true })
+  const go = (code) => { allHandled(); setRoom(code) }
 
-  if (!room) return <TvWelcome latest={latest} onJoin={setRoom} />
+  // Whatever was on the board when we switched on is old news.
+  if (board && !handled) setHandled({ latest: noteId(board.latest), tv: noteId(board.tv), chosen: false })
+  // Something new's been pinned: a phone calling us over beats a newly made room.
+  let call = null
+  if (board && handled) {
+    if (noteId(board.tv) !== handled.tv) call = { ...board.tv, asked: true }
+    else if (noteId(board.latest) !== handled.latest) call = board.latest
+  }
+  if (call && call.code === room) allHandled()
+  else if (call && !room) go(call.code) // just waiting for a game → jump in
+
+  if (!room) return <TvWelcome latest={latest} onJoin={go} />
+  // Somebody picked this room with the remote? Then don't wander off to an older note.
+  const next = handled?.chosen ? null : latest
   return (
     <ErrorBoundary key={room}>
       <RoomProvider id={`windy-${room}`} initialPresence={{ tv: true }} initialStorage={newRoomStorage}>
-        <TvRoom room={room} latest={latest} onRoom={setRoom} />
+        <TvRoom room={room} latest={next} call={call && call.code !== room ? call : null} onRoom={go} onStay={allHandled} />
       </RoomProvider>
     </ErrorBoundary>
+  )
+}
+
+// "Joshua made a new room": move there, unless someone says not to.
+function MoveOver({ call, empty, onGo, onStay }) {
+  const [known] = useState(() => family().includes(call.by))
+  const [left, setLeft] = useState(MOVE_SECS)
+  const auto = known || empty
+  const now = known && call.asked
+  useEffect(() => {
+    if (now) return onGo()
+    if (!auto) {
+      const t = setTimeout(onStay, ASK_MS)
+      return () => clearTimeout(t)
+    }
+    const t = setTimeout(() => (left > 1 ? setLeft(left - 1) : onGo()), 1000)
+    return () => clearTimeout(t)
+  }, [now, auto, left]) // eslint-disable-line react-hooks/exhaustive-deps -- a countdown, not a listener
+  if (now) return null
+  return (
+    <div className="tv-move" role="alertdialog" aria-label="New room">
+      <div>
+        <b>{call.asked ? `📺 ${call.by} wants the TV in ${call.code}` : `🆕 ${call.by} made a new room: ${call.code}`}</b>
+        {auto && <span>Going there in {left}…</span>}
+      </div>
+      <button className="tv-btn go" autoFocus onClick={onGo}>Go now</button>
+      <button className="tv-btn" onClick={onStay}>Stay here</button>
+    </div>
   )
 }
 
@@ -77,7 +138,7 @@ function TvWelcome({ latest, onJoin }) {
   )
 }
 
-function TvRoom({ room, latest, onRoom }) {
+function TvRoom({ room, latest, call, onRoom, onStay }) {
   const root = useStorage((r) => r)
   const status = useStatus()
   const others = useOthers()
@@ -85,6 +146,14 @@ function TvRoom({ room, latest, onRoom }) {
   const people = others.map((o) => o.presence.playerId).filter(Boolean)
   const view = useMemo(() => (root ? publicView(root) : null), [root])
   const [sound, setSound] = useState(() => !isMuted())
+  // 🔊 Tell the phones when our sound's really working, so they leave the voice to us.
+  const ready = useSoundReady()
+  const updateMyPresence = useUpdateMyPresence()
+  useEffect(() => { updateMyPresence({ sound: sound && ready }) }, [sound, ready, updateMyPresence])
+  const paused = view?.paused ?? null
+  useClockPause(!!paused)
+  const here = people.join('\n')
+  useEffect(() => { if (here) remember(here.split('\n')) }, [here])
 
   // Everybody's gone, and there's a newer game → follow them.
   const next = people.length === 0 && latest && latest.code !== room ? latest.code : null
@@ -101,11 +170,20 @@ function TvRoom({ room, latest, onRoom }) {
         <span className="tv-game">{view ? `${view.emoji} ${view.name}` : '🃏 The Tech Deck'}</span>
         <span className="tv-round">{view?.round}</span>
         {status !== 'connected' && <span className="tv-round">📡 reconnecting…</span>}
+        {sound && !ready && <button className="tv-mini tv-unlock" autoFocus>🔇 Press OK for sound</button>}
         <button className="tv-mini" onClick={() => { setMuted(sound); setSound(!sound) }} aria-label={sound ? 'Turn TV sound off' : 'Turn TV sound on'}>{sound ? '🔊' : '🔇'}</button>
-        <button className="tv-mini" onClick={() => onRoom('')} aria-label="Change room">{room}</button>
+        <button className="tv-mini" onClick={() => onRoom('')} aria-label="Change room">🔀 {room}</button>
       </header>
       {view ? <TvGame view={view} online={online} /> : <TvLobby room={room} people={people} bots={Object.keys(root?.bots ?? {})} />}
       {view && <FXLayer key={room} myId="📺" />}
+      {paused && (
+        <div className="tv-pause">
+          <div className="tv-huge">⏸️</div>
+          <h1 className="tv-bigger">Paused</h1>
+          <p className="tv-note">{paused} needs a minute</p>
+        </div>
+      )}
+      {call && <MoveOver key={noteId(call)} call={call} empty={people.length === 0} onGo={() => onRoom(call.code)} onStay={onStay} />}
     </div>
   )
 }
@@ -133,21 +211,31 @@ function TvGame({ view, online }) {
   if (!moved && key !== firstKey) setMoved(true)
   const hues = Object.fromEntries(view.seats.map((s, i) => [s.name, hueOf(s.name, i)]))
   const hue = (name) => hues[name] ?? hueOf(name)
-  if (view.over) return <TvOver over={view.over} hue={hue} />
+  if (view.over) return <TvOver over={view.over} live={moved} hue={hue} />
   return <TvTable key={key} view={view} live={moved} hue={hue} online={online} />
 }
 
 function TvTable({ view, live, hue, online }) {
   const calm = useCalm()
   const revealed = useAfter(live && !calm ? view.hold : 0)
+  const Box = view.stage.kind === 'notes' ? Fragment : FitBox
+  // A new round/phase: its sound, and Joshage reading the question out.
+  useEffect(() => {
+    if (!live) return
+    if (view.sfx) playSfx(view.sfx)
+    if (!view.say) return
+    const t = setTimeout(() => playVoice(view.say), 400)
+    return () => clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once per phase
   const seats = revealed ? view.seats : (view.before ?? view.seats)
   return (
     <>
       <main className="tv-stage">
         {live && view.clock > 0 && <Clock secs={view.clock} />}
-        <FitBox><TvStage stage={view.stage} live={live && !calm} revealed={revealed} hue={hue} /></FitBox>
+        {/* Dodgy Note fills the screen by itself; everything else is shrunk until it fits. */}
+        <Box><TvStage stage={view.stage} live={live && !calm} revealed={revealed} hue={hue} /></Box>
       </main>
-      <Seats seats={seats} turn={view.turn} hue={hue} online={online} />
+      {!view.stage.full && <Seats seats={seats} turn={view.turn} hue={hue} online={online} />}
     </>
   )
 }
@@ -155,8 +243,8 @@ function TvTable({ view, live, hue, online }) {
 function Clock({ secs }) {
   const [left, setLeft] = useState(secs)
   useEffect(() => {
-    const t0 = Date.now()
-    const id = setInterval(() => setLeft(Math.max(0, secs - Math.floor((Date.now() - t0) / 1000))), 250)
+    const t0 = gameNow()
+    const id = setInterval(() => setLeft(Math.max(0, secs - Math.floor((gameNow() - t0) / 1000))), 250)
     return () => clearInterval(id)
   }, [secs])
   return <div className={`tv-clock${left <= 10 ? ' low' : ''}`}>{left}</div>
@@ -183,7 +271,8 @@ function Seats({ seats, turn, hue, online }) {
   )
 }
 
-function TvOver({ over, hue }) {
+function TvOver({ over, live, hue }) {
+  useEffect(() => { if (live) playSfx('winner') }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once per game
   return (
     <main className="tv-stage">
       <Confetti count={80} loop />

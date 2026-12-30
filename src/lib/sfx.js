@@ -7,22 +7,38 @@
 // iPhones only allow sound after the first tap, so we "unlock" audio on the
 // first touch.
 
+import { useSyncExternalStore } from 'react'
 import { isCalm } from './motion'
 
 const MUTE_KEY = 'tech-deck-muted'
 let muted = false
 try { muted = localStorage.getItem(MUTE_KEY) === '1' } catch { /* private mode */ }
 
+// 📺 When the TV's in the room with its sound on, IT makes the noise: the voice and
+// the big sounds everyone shares. Phones keep the little ones meant for their owner.
+let onTv = false
+export const setSoundOnTv = (on) => { onTv = on }
+const JUST_FOR_ME = new Set(['pop', 'turn', 'buzz', 'flip', 'cash'])
+
+let tvScreen = false // this device IS the TV
 let ctx = null
 function audio() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext
     if (!AC) return null
     ctx = new AC()
+    ctx.onstatechange = () => listeners.forEach((f) => f())
   }
   if (ctx.state === 'suspended') ctx.resume()
   return ctx
 }
+
+// Browsers keep a page silent until somebody presses something. The TV needs to
+// know, so it can ask for that press (and let the phones do the sound until then).
+const listeners = new Set()
+const listen = (f) => { listeners.add(f); return () => listeners.delete(f) }
+export const useSoundReady = () => useSyncExternalStore(listen, () => ctx?.state === 'running')
+export function startTvSound() { tvScreen = true; try { audio() } catch { /* no sound on this telly */ } }
 
 if (typeof window !== 'undefined') {
   const unlock = () => {
@@ -36,9 +52,11 @@ if (typeof window !== 'undefined') {
     loadClip('winner') // fetch the voice now, so it's ready when someone wins
     window.removeEventListener('touchend', unlock)
     window.removeEventListener('click', unlock)
+    window.removeEventListener('keydown', unlock)
   }
   window.addEventListener('touchend', unlock)
   window.addEventListener('click', unlock)
+  window.addEventListener('keydown', unlock) // TV remotes
 }
 
 // A single note that slides from `freq` to `to`.
@@ -183,9 +201,9 @@ export function stopVoice() {
   try { t?.src?.stop() } catch { /* already finished */ }
 }
 export async function playVoice(urls) {
-  if (muted) return
+  if (muted || onTv) return
   const c = audio()
-  if (!c) return
+  if (!c || (tvScreen && c.state !== 'running')) return
   stopVoice()
   const me = {}
   talking = me
@@ -207,10 +225,10 @@ export async function playVoice(urls) {
 }
 
 export function playSfx(name) {
-  if (muted) return
+  if (muted || (onTv && !JUST_FOR_ME.has(name))) return
   try {
     const c = audio()
-    if (!c) return
+    if (!c || (tvScreen && c.state !== 'running')) return // (or it'd all go off at once later)
     if (name === 'winner') playWinner(c)
     else SOUNDS[name]?.(c)
   } catch { /* sound is a bonus — never break the game for it */ }

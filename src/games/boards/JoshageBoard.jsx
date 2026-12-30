@@ -5,11 +5,14 @@ import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
 import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
 import { useInCharge } from '../../engine/inCharge'
+import { useElapsed } from '../../lib/gameClock'
 import { hueOf } from '../../lib/looks'
 import { playSfx, playVoice, preloadVoice, stopVoice } from '../../lib/sfx'
 import { useCalm } from '../../lib/motion'
 import { questionClips, truthClip, stockClip } from '../rules/joshageVoice'
-import { QUESTIONS, ABOUT_PROMPTS, aboutText } from '../words/joshageQuestions'
+import { QUESTIONS } from '../words/joshageQuestions'
+import { ABOUT_PROMPTS, aboutText } from '../words/aboutQuestions'
+import { markSeen } from '../../lib/seen'
 import {
   TIMERS, POINTS, MAX_LIE, keysOf, liarsOf, votersOf, standings, checkLie, fibIdeas, showText,
   rerollPrompt, submitTruths, editTruths, startQuestions, pickTopic, autoPick,
@@ -24,17 +27,6 @@ import {
 
 const GRACE = 5 // seconds after a clock hits 0 before the host's phone moves on anyway
 const BEAT = { pickers: 700, stamp: 2100, lie: 3900, truth: 5200 } // the reveal, per option (ms)
-
-// Seconds since this component appeared (remount it to restart the clock).
-function useElapsed() {
-  const [elapsed, setElapsed] = useState(0)
-  useEffect(() => {
-    const t0 = Date.now()
-    const id = setInterval(() => setElapsed(Math.floor((Date.now() - t0) / 1000)), 250)
-    return () => clearInterval(id)
-  }, [])
-  return elapsed
-}
 
 // Run `fire` once when `when` becomes true.
 function useOnce(when, fire) {
@@ -99,6 +91,12 @@ export default function JoshageBoard({ playerName: me, roomCode, onLeave }) {
     if (phase === 'vote') preloadVoice([truthClip(s.item)])
   }, [speaker, phaseKey]) // eslint-disable-line react-hooks/exhaustive-deps -- once per phase
   useEffect(() => stopVoice, [])
+
+  // Remember the questions we've had, so the next game asks different ones.
+  // (Keep = always leaves plenty of unseen ones to pick from.)
+  const { idx, about } = s?.item ?? {}
+  useEffect(() => { if (idx != null) markSeen('trivia', [QUESTIONS[idx].text], QUESTIONS.length - 50) }, [idx])
+  useEffect(() => { if (about != null) markSeen('about', [ABOUT_PROMPTS[about].text], ABOUT_PROMPTS.length) }, [about])
 
   if (!phase) {
     return (
@@ -231,6 +229,8 @@ function TruthsPhase({ s, me, hue, online, iRun, onReroll, onSubmit, onEdit, onS
   const [answers, setAnswers] = useState(() => prompts.map(() => ''))
   const done = keysOf(s, 't:')
   const allIn = s.order.every((p) => done[p])
+  const asked = prompts.join()
+  useEffect(() => { markSeen('about', prompts.map((i) => ABOUT_PROMPTS[i].text), ABOUT_PROMPTS.length) }, [asked]) // eslint-disable-line react-hooks/exhaustive-deps -- asked covers prompts
 
   useEffect(() => {
     if (!iRun || !allIn) return

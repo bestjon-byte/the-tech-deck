@@ -4,6 +4,7 @@ import { Confetti } from './FXLayer'
 import { playSfx } from '../lib/sfx'
 import { useCalm } from '../lib/motion'
 import { StakesSummary } from './Stakes'
+import { useHostMissing } from '../engine/host'
 
 // Shown when a game finishes. Pass a title and an optional scoreboard
 // (already sorted best-first); the top three get medals (a score's own
@@ -15,6 +16,7 @@ import { StakesSummary } from './Stakes'
 export default function WinnerScreen({ emoji = '🏆', title, scores, onLeave, rain, className = '' }) {
   const ctx = useContext(GameContext)
   const calm = useCalm()
+  const hostMissing = useHostMissing(ctx?.isCreator)
   useEffect(() => { playSfx('winner') }, []) // 🎙️ "We have a winner!" + fanfare
   return (
     <div className={`lobby winner-screen ${className}`}>
@@ -46,6 +48,7 @@ export default function WinnerScreen({ emoji = '🏆', title, scores, onLeave, r
         ) : (
           <>
             <p className="lobby-sub">Waiting for the host to start a new round...</p>
+            {hostMissing && <button className="big-btn join-btn" onClick={ctx.takeOver}>👑 The host's gone. Take over</button>}
             <button className="big-btn back-btn" onClick={onLeave}>← Leave</button>
           </>
         )}

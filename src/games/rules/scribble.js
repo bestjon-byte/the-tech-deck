@@ -8,16 +8,18 @@
 // Nobody ever sees more than the one page before theirs, so it drifts.
 // Then the big SHOW: each chain is revealed page by page on everyone's phone
 // while its owner reads it out ("…and somehow it became Grandma's bottom").
-// Tap ❤️ on your favourite page of each chain (not your own) — each ❤️ is a
-// point to whoever made it, and if a chain comes back with the SAME words it
-// started with, everyone who worked on it gets ⭐ +1. Most points wins.
+// Scoring:
+//   😂🤩❤️ react to ANY page you like, one each per page (not your own): +1 to its maker
+//   🔊 the laugh-o-meter: one phone's microphone hears how loud the room gets on
+//      each page. Loudest page of every chain +5, second loudest +2
+//   ⭐ a chain that comes back with the SAME words it started with: +3 to everyone on it
 //
 // Steps: an odd number of players goes all the way round (ending on a guess);
 // an even number stops one short so every chain still ends on a guess.
 //
 // Everything lives in storage `scribble` (a LiveObject), REPLACED every round:
 //   settings   — { timer: 'off' | 'quick' | 'chill', rounds }
-//   host, order, scores { name: points }, history [{ round, likes, perfect }], total
+//   host, order, scores { name: points }, history [{ round, reacts, laughs, perfect }], total
 //   round, roundId, chain — this round's seating (shuffled), steps, step
 //   phase      — play → show → scores → … → over
 //   'e:B:S'    — chain B's page S: a NESTED LiveObject { by, text } or
@@ -26,8 +28,10 @@
 //                round full of drawings never hits Liveblocks' 128 kB limit
 //                for one LiveObject.
 //   show       — { book, upto } how far the show has got
-//   'like:Voter:B' — the page of chain B that Voter ❤️'d
-//   roundPts, perfect — set when the round's scores are added up
+//   'react:Voter:B:S' — Voter's reaction ('lol' | 'wow' | 'love') to chain B's page S
+//   mic        — whose phone is the laugh-o-meter,  'noise:B:S' — loudest it got (0–100)
+//   roundPts, perfect, tally { name: { reacts, laughs, perfect } }, loudest — set
+//                when the round's scores are added up
 //
 // Every move re-checks the round + phase (+ step) it was made for.
 
@@ -45,6 +49,9 @@ export const TIMERS = {
   chill: { write: 90, draw: 100, guess: 60 },
 }
 export const MAX_TEXT = 60
+export const REACTIONS = [{ id: 'lol', emoji: '😂' }, { id: 'wow', emoji: '🤩' }, { id: 'love', emoji: '❤️' }]
+export const POINTS = { react: 1, laughs: [5, 2], perfect: 3 }
+export const MIN_NOISE = 30 // just reading a page out loud gets about 25, a chuckle 50, a roar 70+
 export const MAX_INK = 40000 // characters of stroke data (~6k points) — plenty
 
 export const stepsFor = (n) => (n % 2 ? n : n - 1)
@@ -82,14 +89,24 @@ export function keysOf(s, prefix) {
   for (const [k, v] of Object.entries(s ?? {})) if (k.startsWith(prefix)) out[k.slice(prefix.length)] = v
   return out
 }
-// { voter: step } for chain `book`
-export function likesFor(s, book) {
+// Reactions to one page: { voter: 'lol' | 'wow' | 'love' }
+export function reactsFor(s, book, step) {
   const out = {}
-  for (const [k, v] of Object.entries(keysOf(s, 'like:'))) {
-    const at = k.lastIndexOf(':')
-    if (Number(k.slice(at + 1)) === book) out[k.slice(0, at)] = v
-  }
+  const end = `:${book}:${step}`
+  for (const [k, v] of Object.entries(keysOf(s, 'react:'))) if (k.endsWith(end)) out[k.slice(0, -end.length)] = v
   return out
+}
+// …counted up: [{ emoji, n }]
+export function reactCounts(s, book, step) {
+  const all = Object.values(reactsFor(s, book, step))
+  return REACTIONS.map(({ id, emoji }) => ({ emoji, n: all.filter((x) => x === id).length })).filter((r) => r.n > 0)
+}
+// The pages of a chain that got the biggest laughs, loudest first: [{ step, by, level }]
+export function loudestPages(s, book) {
+  return pagesOf(s, book)
+    .map((p, step) => ({ step, by: p?.by, level: s[`noise:${book}:${step}`] ?? 0, ok: p && !p.skipped && !p.auto }))
+    .filter((p) => p.ok && p.level >= MIN_NOISE)
+    .sort((a, b) => b.level - a.level)
 }
 
 // "A Cat, driving the BUS!" ≈ "cat drive a bus" → same chain?
@@ -236,44 +253,69 @@ export function showNext(storage, round, book, upto) {
   else finishRound(o)
 }
 
-// ❤️ a page I've seen (not my own, not a blank). Tap it again to take it back.
-export function likePage(storage, me, round, book, step) {
+// 😂🤩❤️ a page I've seen (not my own, not a blank). Same one again takes it back.
+export function reactPage(storage, me, round, book, step, id) {
   const o = scrib(storage)
-  if (!at(o, round, 'show')) return
+  if (!at(o, round, 'show') || !REACTIONS.some((r) => r.id === id)) return
   const show = o.get('show')
   if (book > show.book || (book === show.book && step > show.upto)) return
   if (!o.get('order').includes(me)) return
   const e = o.get(`e:${book}:${step}`)
   const page = e?.toJSON ? e.toJSON() : e
   if (!page || page.by === me || page.skipped || page.auto) return
-  const key = `like:${me}:${book}`
-  if (o.get(key) === step) o.delete(key)
-  else o.set(key, step)
+  const key = `react:${me}:${book}:${step}`
+  if (o.get(key) === id) o.delete(key)
+  else o.set(key, id)
+}
+
+// 🎤 Laugh-o-meter: my phone's listening (or has stopped).
+export function setMic(storage, me, round, on) {
+  const o = scrib(storage)
+  if (!at(o, round, 'show')) return
+  if (on) o.set('mic', me)
+  else if (o.get('mic') === me) o.delete('mic')
+}
+// How loud a page has got so far. Only ever goes up.
+export function setNoise(storage, me, round, book, step, level) {
+  const o = scrib(storage)
+  if (!at(o, round, 'show') || o.get('mic') !== me) return
+  const show = o.get('show')
+  if (book > show.book || (book === show.book && step > show.upto)) return
+  const n = Math.max(0, Math.min(100, Math.round(level)))
+  const key = `noise:${book}:${step}`
+  if (n > (o.get(key) ?? 0)) o.set(key, n)
 }
 
 function finishRound(o) {
   const s = o.toJSON()
-  const pts = Object.fromEntries(s.order.map((p) => [p, 0]))
-  const likes = Object.fromEntries(s.order.map((p) => [p, 0]))
+  const tally = Object.fromEntries(s.order.map((p) => [p, { reacts: 0, laughs: 0, perfect: 0 }]))
   const perfect = []
+  let loudest = null
   for (let b = 0; b < s.chain.length; b++) {
     const pages = pagesOf(s, b)
-    for (const step of Object.values(likesFor(s, b))) {
-      const by = pages[step]?.by
-      if (by in pts) { pts[by] += 1; likes[by] += 1 }
-    }
+    pages.forEach((p, step) => { if (tally[p?.by]) tally[p.by].reacts += POINTS.react * Object.keys(reactsFor(s, b, step)).length })
+    const loud = loudestPages(s, b)
+    POINTS.laughs.forEach((n, i) => { if (tally[loud[i]?.by]) tally[loud[i].by].laughs += n })
+    if (loud[0] && loud[0].level > (loudest?.level ?? 0)) loudest = { ...loud[0], book: b }
     const first = pages[0], last = pages[pages.length - 1]
     if (first && last && !last.skipped && sameWords(first.text, last.text)) {
       perfect.push(b)
-      for (const p of new Set(pages.filter((e) => e && !e.skipped && !e.auto).map((e) => e.by))) if (p in pts) pts[p] += 1
+      for (const p of new Set(pages.filter((e) => e && !e.skipped && !e.auto).map((e) => e.by))) if (tally[p]) tally[p].perfect += POINTS.perfect
     }
   }
+  const pts = Object.fromEntries(Object.entries(tally).map(([p, t]) => [p, t.reacts + t.laughs + t.perfect]))
   const scores = { ...s.scores }
   for (const [p, n] of Object.entries(pts)) scores[p] = (scores[p] ?? 0) + n
   o.set('roundPts', pts)
+  o.set('tally', tally)
   o.set('perfect', perfect)
+  o.set('loudest', loudest)
   o.set('scores', scores)
-  o.set('history', [...s.history, { round: s.round, likes, perfect: perfect.length }])
+  o.set('history', [...s.history, {
+    round: s.round, perfect: perfect.length,
+    reacts: Object.fromEntries(Object.entries(tally).map(([p, t]) => [p, t.reacts])),
+    laughs: Object.fromEntries(Object.entries(tally).map(([p, t]) => [p, t.laughs])),
+  }])
   o.set('phase', 'scores')
 }
 

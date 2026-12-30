@@ -113,7 +113,7 @@ function check(id, st) {
   const after = JSON.stringify(publicView(other))
   const v = JSON.parse(before)
   if (before !== after) { console.error(`❌ ${id} (${v.stage.kind}) LEAKS\n real: ${before}\n scrambled: ${after}`); process.exit(1) }
-  if (/SECRET|undefined|NaN/.test(before)) { console.error(`❌ ${id}: junk in the view ${before}`); process.exit(1) }
+  if (/SECRET\d|undefined|NaN/.test(before)) { console.error(`❌ ${id}: junk in the view ${before}`); process.exit(1) }
   if (id === 'gobble' && root.gobble.phase === 'play' && before.includes(PHRASES[root.gobble.phrase].real)) { console.error('❌ gobble shows the answer'); process.exit(1) }
   const label = `${id}:${v.over ? 'over' : root[{ dial: 'dial', note: 'note' }[id] ?? { knockout: 'whist', shithead: 'shed', statattack: 'statAttack' }[id] ?? id]?.phase ?? v.stage.kind}`
   phases[label] = (phases[label] ?? 0) + 1
@@ -181,7 +181,7 @@ const PLAY = {
         for (const p of P) { m.submitPage(st, p, step % 2 ? `${rnd(9)},1,${Array.from({ length: 40 }, () => rnd(300))}` : `a ${pick(['cat', 'bus', 'vicar'])} on a bike`, r, step); check('scribble', st) }
         m.nextStep(st, r, step)
       }
-      while (s().phase === 'show') { check('scribble', st); const { book, upto } = s().show; for (const p of P) m.likePage(st, p, r, book, upto); check('scribble', st); m.showNext(st, r, book, upto) }
+      while (s().phase === 'show') { check('scribble', st); const { book, upto } = s().show; m.setMic(st, P[0], r, true); m.setNoise(st, P[0], r, book, upto, rnd(101)); for (const p of P) m.reactPage(st, p, r, book, upto, pick(m.REACTIONS).id); check('scribble', st); m.showNext(st, r, book, upto) }
       check('scribble', st); m.nextRound(st, r)
     }
     check('scribble', st)

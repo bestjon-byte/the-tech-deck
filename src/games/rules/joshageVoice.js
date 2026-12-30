@@ -8,7 +8,8 @@
 //
 // A clip that's missing just stays quiet — it never breaks the game.
 
-import { QUESTIONS, ABOUT_PROMPTS } from '../words/joshageQuestions.js'
+import { QUESTIONS } from '../words/joshageQuestions.js'
+import { ABOUT_PROMPTS } from '../words/aboutQuestions.js'
 
 export const VOICE_DIR = '/sounds/joshage'
 
@@ -57,17 +58,22 @@ export function forSpeech(text) {
   return t.replace(/\s*…\s*([.!?])/g, '$1').replace(/\s+/g, ' ').trim()
 }
 
+// "Sam hates" → "they hate". A new question with a new -s word? Add it here.
+const THEY = Object.fromEntries(('hates pretends forgets tells owns likes spends loves makes talks wants breaks argues '
+  + 'thinks loses misses wakes wins takes finds').split(' ').map((w) => [w, w.slice(0, -1)]))
+THEY.does = 'do'
+
 // "All about us" questions are said with "they" instead of the name (the name
 // is on everyone's screen, and we can't record everyone's name).
 export function aboutForSpeech(promptText) {
   const t = promptText
     .replace(/\{name\}'s/g, 'their')
-    .replace(/to \{name\}/g, 'to them')
-    .replace(/\{name\} absolutely hates/g, 'they absolutely hate')
+    .replace(/\b(to|for|annoy|gives|attacked|drives) \{name\}(?! to\b)/g, '$1 them')
     .replace(/\{name\} is\b/g, 'they are')
     .replace(/\{name\} has\b/g, 'they have')
-    .replace(/\{name\} were\b/g, 'they were')
-    .replace(/\{name\}/g, 'they')
+    .replace(/\{name\} (was|were)\b/g, 'they were')
+    .replace(/\{name\} ((?:\w+ly |always |most |never )?)(\w+)\b/g, (_, how, verb) => `they ${how}${THEY[verb] ?? verb}`)
+    .replace(/ but likes now/g, ' but like now')
     .replace(/ is\/was /g, ' is ')
   return forSpeech(t.charAt(0).toUpperCase() + t.slice(1))
 }

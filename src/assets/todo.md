@@ -71,6 +71,18 @@
 - [ ] Dodgy Note: playtest! Is 2 minutes right? Enough little words? Which magnets/prompts are duds? (src/games/words/noteWords.js)
 - [ ] More talking games? (Ideas: Spyfall-style locations, Charades / Heads Up with the phone on your forehead, 20 Questions, a co-op "one-word clues, duplicates cancel" game, Herd Mentality-style "think like everyone else")
 
+## 🎉 Jon's play-night notes (30 Dec 2026)
+- [x] 📺 The TV follows you to a new room by itself, and "Bring the TV here" on any phone calls it over
+- [x] ⏸️ Pause any game (clocks, bots, everything), and the host can end it early and pick another
+- [x] 👑 The host's phone stays host after a reload, and someone can take over if it's gone
+- [x] 🖍️ Scribble Whispers scoring: react to every page 😂🤩❤️ + the 🔊 laugh-o-meter
+- [x] ✂️ Dodgy Note on the TV fills the screen
+- [x] 🤥 "All about us": 234 questions in 10 categories, and no repeats until you've had them all
+- [x] 🔊 The TV does the voice and the big sounds when it's in the game
+- [x] 💰 Reset your chips to 1,000 (home screen)
+- [ ] Laugh-o-meter: try it for real! Do big laughs beat reading out loud? (MIN_NOISE + POINTS in rules/scribble.js)
+- [ ] Scribble Whispers: an AI judge for the drawings? (needs an API key on Vercel)
+
 ## 🔍 Big review (Oct 2026) — fixes
 - [x] Big hands: cards on the left were off-screen and couldn't be reached (Sevens, Big Two, Free Play 8+ cards)
 - [x] Old Maid/Go Fish: tapping Sort while someone takes your card copies that card (the "duplicate cards" bug!) — Sort now only changes YOUR screen

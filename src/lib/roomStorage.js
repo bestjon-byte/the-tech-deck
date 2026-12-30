@@ -6,6 +6,7 @@ export const newRoomStorage = () => ({
   discardPile: new LiveList([]),
   hands: new LiveObject({}),
   gameStarted: false,
+  paused: null, // ⏸️ { by, at } while the game's paused (engine/pause.js)
   gameMode: 'freeplay',
   currentTurn: '',
   playerOrder: new LiveList([]),

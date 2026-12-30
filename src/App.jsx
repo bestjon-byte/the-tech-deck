@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import './App.css'
 import { RoomProvider, useStorage, useMutation, useOthers, useUpdateMyPresence } from './liveblocks.config'
 import { useBank, bankToBring, banksInRoom } from './lib/bank'
 import { newRoomStorage } from './lib/roomStorage'
-import { getSavedName, saveName, saveLastRoom, makeRoomCode } from './lib/identity'
+import { getSavedName, saveName, saveLastRoom, getMyRoom, saveMyRoom, makeRoomCode } from './lib/identity'
 import { pinNewRoom } from './lib/noticeboard'
 import { getGame } from './games/registry'
 import { resetTable } from './engine/table'
@@ -15,8 +15,10 @@ import { useKeepAwake } from './lib/keepAwake'
 import { readBotNames } from './engine/bots'
 import HowToPlay from './components/HowToPlay'
 import FXLayer from './components/FXLayer'
+import PauseScreen from './components/PauseScreen'
 import { StakesKeeper } from './components/Stakes'
 import Spectate from './components/Spectate'
+import { setSoundOnTv } from './lib/sfx'
 import { resetStakes, currentUnit } from './engine/stakes'
 import NameScreen from './screens/NameScreen'
 import LandingScreen from './screens/LandingScreen'
@@ -29,11 +31,17 @@ import { isTvPage } from './tv/isTvPage'
 // It also hands the end-of-game screen the "Play again" / "Choose game" actions
 // (host only) through context, so no board has to wire them up.
 // Adding a game to the registry makes it playable here with no changes.
-function GameHost({ playerName, roomCode, isCreator, onLeave, onExitToLobby }) {
+function GameHost({ playerName, roomCode, isCreator, onTakeOver, onLeave, onExitToLobby }) {
   const gameMode = useStorage((root) => root.gameMode ?? 'freeplay')
   const gameStarted = useStorage((root) => root.gameStarted)
   const others = useOthers()
   const [helpOpen, setHelpOpen] = useState(false)
+  // 📺 The TV's here and its sound works → it does the talking (lib/sfx.js).
+  const tvSound = others.some((o) => o.presence.tv && o.presence.sound)
+  useEffect(() => {
+    setSoundOnTv(tvSound)
+    return () => setSoundOnTv(false)
+  }, [tvSound])
   useKeepAwake() // stop the screen locking (and dropping the connection) mid-game
   const game = getGame(gameMode)
   const Board = game.Board
@@ -53,8 +61,10 @@ function GameHost({ playerName, roomCode, isCreator, onLeave, onExitToLobby }) {
     g.setup({ storage, playerIds: ids, count, banks: banksInRoom(playerName, others), options: storage.get('gameOptions') ?? {}, host: playerName })
   }, [playerName, others])
 
-  // Send everyone back to the lobby so the host can pick a different game.
+  // Send everyone back to the lobby so the host can pick a different game
+  // (from the winner screen, or halfway through from the ⏸️ pause screen).
   const chooseGame = useMutation(({ storage }) => {
+    storage.set('paused', null)
     storage.set('gameStarted', false)
   }, [])
 
@@ -64,11 +74,12 @@ function GameHost({ playerName, roomCode, isCreator, onLeave, onExitToLobby }) {
   }, [gameStarted, onExitToLobby])
 
   return (
-    <GameContext.Provider value={{ myId: playerName, game, isCreator, openHelp: () => setHelpOpen(true), playAgain, chooseGame }}>
+    <GameContext.Provider value={{ myId: playerName, game, isCreator, openHelp: () => setHelpOpen(true), playAgain, chooseGame, takeOver: onTakeOver }}>
       <Board playerName={playerName} roomCode={roomCode} onLeave={onLeave} />
       <FXLayer myId={playerName} />
       <StakesKeeper myId={playerName} game={game} />
       {game.kind !== 'talk' && game.spectate !== false && <Spectate myId={playerName} gameId={game.id} />}
+      <PauseScreen roomCode={roomCode} />
       <HowToPlay game={game} open={helpOpen} onClose={() => setHelpOpen(false)} />
     </GameContext.Provider>
   )
@@ -79,6 +90,13 @@ function BankPresence() {
   const bank = useBank()
   const updateMyPresence = useUpdateMyPresence()
   useEffect(() => { updateMyPresence({ bank: bankToBring() }) }, [bank, updateMyPresence])
+  return null
+}
+
+// Tells the room whether this phone is the host (see engine/host.js).
+function HostPresence({ isHost }) {
+  const updateMyPresence = useUpdateMyPresence()
+  useEffect(() => { updateMyPresence({ host: isHost }) }, [isHost, updateMyPresence])
   return null
 }
 
@@ -94,6 +112,7 @@ function App() {
   function handleCreate() {
     const code = makeRoomCode()
     saveLastRoom(code)
+    saveMyRoom(code)
     pinNewRoom(code, playerName) // 📌 so the Join screen can offer it to everyone
     setRoomCode(code)
     setIsCreator(true)
@@ -103,9 +122,12 @@ function App() {
   function handleJoin(code) {
     saveLastRoom(code)
     setRoomCode(code)
-    setIsCreator(false)
+    setIsCreator(code === getMyRoom()) // you made it? You're still in charge
     setScreen('lobby')
   }
+
+  // The host's phone has gone, so someone else gets the job.
+  const takeOver = useCallback(() => { saveMyRoom(roomCode); setIsCreator(true) }, [roomCode])
 
   // Remember a new name on this device and update the live app state. In the
   // lobby this is also pushed to the room's presence so others see it instantly.
@@ -128,14 +150,15 @@ function App() {
     <ErrorBoundary>
       <RoomProvider
         id={`windy-${roomCode}`}
-        initialPresence={{ playerId: playerName, bank: bankToBring() }}
+        initialPresence={{ playerId: playerName, bank: bankToBring(), host: isCreator }}
         initialStorage={newRoomStorage}
       >
         <ConnectionBanner />
         <BankPresence />
+        <HostPresence isHost={isCreator} />
         {screen === 'lobby'
-          ? <Lobby roomCode={roomCode} playerName={playerName} isCreator={isCreator} onChangeName={handleChangeName} onLeave={() => setScreen('landing')} onStart={() => setScreen('game')} />
-          : <GameHost playerName={playerName} roomCode={roomCode} isCreator={isCreator} onLeave={() => setScreen('landing')} onExitToLobby={() => setScreen('lobby')} />
+          ? <Lobby roomCode={roomCode} playerName={playerName} isCreator={isCreator} onTakeOver={takeOver} onChangeName={handleChangeName} onLeave={() => setScreen('landing')} onStart={() => setScreen('game')} />
+          : <GameHost playerName={playerName} roomCode={roomCode} isCreator={isCreator} onTakeOver={takeOver} onLeave={() => setScreen('landing')} onExitToLobby={() => setScreen('lobby')} />
         }
       </RoomProvider>
     </ErrorBoundary>

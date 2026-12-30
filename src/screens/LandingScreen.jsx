@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useBank, bankToBring, isBroke, FRESH_BANK } from '../lib/bank'
+import { useState, useEffect } from 'react'
+import { useBank, bankToBring, isBroke, setBank, FRESH_BANK } from '../lib/bank'
 import { getLastRoom } from '../lib/identity'
 import { useLatestRoom } from '../lib/noticeboard'
 
@@ -101,5 +101,25 @@ function BankPill() {
   const bank = useBank() // re-render when it changes
   if (bank === null) return <p className="bank-pill">💰 You start with {FRESH_BANK.toLocaleString()} poker chips</p>
   if (isBroke()) return <p className="bank-pill broke">💸 Bust! Fresh {FRESH_BANK.toLocaleString()} chips next game</p>
-  return <p className="bank-pill">💰 Your chips: <b>{bankToBring().toLocaleString()}</b></p>
+  return (
+    <div className="bank-row">
+      <p className="bank-pill">💰 Your chips: <b>{bankToBring().toLocaleString()}</b></p>
+      {bank !== FRESH_BANK && <ResetBank />}
+    </div>
+  )
+}
+
+// Start again on 1,000. Two taps, and only on this phone (that's where chips live).
+function ResetBank() {
+  const [sure, setSure] = useState(false)
+  useEffect(() => {
+    if (!sure) return
+    const t = setTimeout(() => setSure(false), 3000)
+    return () => clearTimeout(t)
+  }, [sure])
+  return (
+    <button className={`bank-reset${sure ? ' sure' : ''}`} onClick={() => (sure ? setBank(FRESH_BANK) : setSure(true))}>
+      {sure ? 'Sure? Tap again' : `↺ Reset to ${FRESH_BANK.toLocaleString()}`}
+    </button>
+  )
 }

@@ -5,6 +5,7 @@ import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
 import { Avatar, ScoreChips } from '../../components/TalkBits'
 import { useInCharge } from '../../engine/inCharge'
+import { useElapsed } from '../../lib/gameClock'
 import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
 import { getCategory } from '../words/gobblePhrases'
@@ -20,17 +21,6 @@ import {
 // Clocks are counted on each phone from when IT saw the phrase (no clock sync).
 
 const GRACE = 10 // seconds after time's up before the in-charge phone says "nobody"
-
-// Seconds since this component appeared (remount it to restart the clock).
-function useElapsed() {
-  const [elapsed, setElapsed] = useState(0)
-  useEffect(() => {
-    const t0 = Date.now()
-    const id = setInterval(() => setElapsed(Math.floor((Date.now() - t0) / 1000)), 250)
-    return () => clearInterval(id)
-  }, [])
-  return elapsed
-}
 
 export default function GobbleBoard({ playerName: me, roomCode, onLeave }) {
   const g = useStorage((root) => root.gobble)

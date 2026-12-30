@@ -7,7 +7,9 @@ import { Dial } from '../games/boards/DialBoard'
 import { Ink } from '../games/boards/ScribbleBoard'
 import { CutOutNote } from '../games/boards/NoteBoard'
 import { equity, bestHand } from '../games/rules/poker'
-import { playSfx } from '../lib/sfx'
+import { playSfx, playVoice, preloadVoice } from '../lib/sfx'
+import { useNoise } from '../lib/laughMeter'
+import { stockClip } from '../games/rules/joshageVoice'
 import { useLiveInk } from '../lib/liveInk'
 import { DRAMA_JO, FLIP_MS } from './publicView'
 import { useAfter } from './useAfter'
@@ -170,10 +172,12 @@ function Poker({ board, pot, holes, winners, handNo, hue }) {
 function Stat({ label, chooser, low, rows, verdict, live }) {
   const [n, setN] = useState(live ? 0 : rows.length + 1)
   useEffect(() => {
+    if (live && n > 0 && n <= rows.length) playSfx('flip')
+    if (live && n > rows.length) playSfx('ding')
     if (n > rows.length) return
     const t = setTimeout(() => setN(n + 1), FLIP_MS)
     return () => clearTimeout(t)
-  }, [n, rows.length])
+  }, [n, rows.length, live])
   const done = n > rows.length
   return (
     <div className="tv-col">
@@ -238,8 +242,12 @@ const Facts = ({ title, facts, gains, hue }) => (
   </div>
 )
 
-function DialStage({ title, card, target, needles = [], reveal, revealed, gains, waiting, hue }) {
+function DialStage({ title, card, target, needles = [], reveal, revealed, live, gains, waiting, hue }) {
   const open = reveal && revealed
+  useEffect(() => {
+    if (!reveal || !live) return
+    playSfx(open ? 'ding' : 'drum')
+  }, [reveal, open, live])
   return (
     <div className="tv-col tv-dial">
       <h1>{title}</h1>
@@ -265,14 +273,30 @@ function Drawing({ name, done, ink, inkKey, hue }) {
   return <div style={{ '--hue': hue(name) }}><Ink ink={done ? ink : live} /><b className={`tv-person${done ? ' done' : ''}`}>{done ? '✓' : '✏️'} {name}</b></div>
 }
 
-const Page = ({ page, of, by, ink, draw, text, verb, before, hearts, started, hue }) => (
-  <div key={page} className="tv-col tv-page">
-    <p className="tv-dim">Page {page + 1} of {of}{before && ` · was ${before}`}</p>
-    <h1 style={{ '--hue': hue(by) }}>{by} {verb}{hearts > 0 && ` ${'❤️'.repeat(Math.min(hearts, 9))}`}</h1>
-    {draw ? (ink ? <Ink ink={ink} /> : <div className="tv-panel">😶 (nothing)</div>) : <div className="tv-panel tv-bigger">{text}</div>}
-    {started && <p className="tv-note">It started as {started} 😂</p>}
-  </div>
-)
+function Page({ page, of, by, ink, draw, text, verb, before, reacts, noise, mic, started, live, hue }) {
+  const level = useNoise()
+  const first = useRef(!live)
+  useEffect(() => { // a new page (not the one that was up when we switched on)
+    if (!first.current) playSfx(page === of - 1 ? 'ding' : 'pop')
+    first.current = false
+  }, [page, of])
+  return (
+    <div key={page} className="tv-col tv-page">
+      <p className="tv-dim">Page {page + 1} of {of}{before && ` · was ${before}`}</p>
+      <h1 style={{ '--hue': hue(by) }}>{by} {verb}</h1>
+      {draw ? (ink ? <Ink ink={ink} /> : <div className="tv-panel">😶 (nothing)</div>) : <div className="tv-panel tv-bigger">{text}</div>}
+      <div className="tv-reacts">{reacts.map((r) => <span key={r.emoji}>{r.emoji} {r.n}</span>)}</div>
+      {mic && (
+        <div className="laugh-meter">
+          <span>🔊</span>
+          <div className="laugh-bar"><i style={{ width: `${level}%` }} /><b style={{ left: `${noise}%` }} /></div>
+          <small>{noise}</small>
+        </div>
+      )}
+      {started && <p className="tv-note">It started as {started} 😂</p>}
+    </div>
+  )
+}
 
 function Fill({ question, topic, final, fill }) {
   const parts = question.split(/_{2,}/)
@@ -293,15 +317,27 @@ const Question = ({ options, small, waiting, hue, ...q }) => (
 )
 
 const list = (a) => a.join(' & ')
-function Josh({ steps, gains, live, hue, ...q }) {
+function Josh({ steps, gains, voice, truthClip, live, hue, ...q }) {
   const [at, setAt] = useState(live ? 0 : steps.length)
   const [beat, setBeat] = useState(0)
   const cur = steps[at]
+  useEffect(() => { if (voice) preloadVoice([truthClip]) }, [voice, truthClip])
   useEffect(() => {
     if (!cur) return
+    if (at === 0) playSfx('drum')
     const ts = [
       setTimeout(() => setBeat(1), DRAMA_JO.pickers),
-      setTimeout(() => { setBeat(2); playSfx('slam') }, DRAMA_JO.stamp),
+      setTimeout(() => {
+        setBeat(2)
+        const found = cur.pickers.length > 0
+        if (cur.kind === 'truth') {
+          playSfx(found ? 'fanfare' : 'sad')
+          if (voice) playVoice([truthClip, found ? null : stockClip('nobody')])
+        } else {
+          playSfx('slam')
+          if (voice && cur.kind === 'house') playVoice([stockClip('houseFib')])
+        }
+      }, DRAMA_JO.stamp),
       setTimeout(() => { setBeat(0); setAt(at + 1) }, cur.kind === 'truth' ? DRAMA_JO.truth : DRAMA_JO.lie),
     ]
     return () => ts.forEach(clearTimeout)
@@ -330,21 +366,55 @@ const Gobble = ({ text, hint, judge, answer, winner, pts }) => (
   </div>
 )
 
-const Notes = ({ prompt, notes, big, sub, small, waiting, hue }) => (
-  <div className="tv-col">
-    <h1>{prompt}</h1>
-    <div className={`tv-notes${big ? ' big' : ''}`} style={{ '--cols': notes.length > 6 ? 3 : notes.length > 1 ? 2 : 1 }}>
-      {notes.map((n) => (
-        <div key={n.seed} className={n.best ? 'best' : ''}>
-          <CutOutNote words={n.words} seed={n.seed} big={big} />
-          {n.by && <p style={{ '--hue': hue(n.by) }}><b>{n.best && '🏆 '}{n.by}</b> · {n.votes} vote{n.votes === 1 ? '' : 's'}</p>}
-        </div>
-      ))}
+// ✂️ Dodgy Note: every note as BIG as it'll go. Tries each number of columns
+// and keeps whichever gives the biggest letters with nothing falling off.
+function Notes({ prompt, notes, big, sub, small, waiting, hue }) {
+  const grid = useRef(null)
+  const what = JSON.stringify(notes)
+  useLayoutEffect(() => {
+    const el = grid.current
+    const fits = (cols, px) => {
+      el.style.setProperty('--cols', cols)
+      el.style.setProperty('--rows', Math.ceil(notes.length / cols))
+      el.style.fontSize = `${px}px`
+      return [...el.children].every((c) => c.scrollHeight <= c.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1)
+    }
+    const fit = () => {
+      el.classList.add('measuring') // no tilts or slaps while we measure
+      let best = { cols: 1, px: 10 }
+      for (let cols = 1; cols <= Math.min(4, notes.length); cols++) {
+        let lo = best.px, hi = Math.floor(el.clientHeight / 4)
+        while (lo < hi) {
+          const mid = Math.ceil((lo + hi) / 2)
+          if (fits(cols, mid)) lo = mid
+          else hi = mid - 1
+        }
+        if (lo > best.px) best = { cols, px: lo }
+      }
+      fits(best.cols, best.px)
+      el.classList.remove('measuring')
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [what]) // eslint-disable-line react-hooks/exhaustive-deps -- `what` covers the notes
+  return (
+    <div className="tv-notes">
+      <h1>{prompt}</h1>
+      <div className="tv-notes-grid" ref={grid}>
+        {notes.map((n) => (
+          <div key={n.seed} className={n.best ? 'best' : ''}>
+            <CutOutNote words={n.words} seed={n.seed} big={big} />
+            {n.by && <p style={{ '--hue': hue(n.by) }}><b>{n.best && '🏆 '}{n.by}</b> · {n.votes} vote{n.votes === 1 ? '' : 's'}</p>}
+          </div>
+        ))}
+      </div>
+      {(sub || small) && <p className="tv-note">{sub || small}</p>}
+      <Waiting list={waiting} hue={hue} />
     </div>
-    {(sub || small) && <p className="tv-note">{sub || small}</p>}
-    <Waiting list={waiting} hue={hue} />
-  </div>
-)
+  )
+}
 
 const KINDS = {
   wait: Wait, text: Text, piles: Piles, snap: Snap, tableau: Tableau, trick: Trick, combo: Combo, poker: Poker, stat: Stat,

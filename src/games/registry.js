@@ -82,6 +82,7 @@ import { setupGobble, DEFAULT_GOBBLE, POINTS as GOBBLE_POINTS, PER_TURN as GOBBL
 import { CATEGORIES as GOBBLE_CATS, MIXED as GOBBLE_MIXED, phrasesIn as gobblePhrasesIn } from './words/gobblePhrases'
 import NoteBoard from './boards/NoteBoard'
 import { setupNote, DEFAULT_NOTE, TRAY as NOTE_TRAY, MAX_WORDS as NOTE_MAX } from './rules/dodgyNote'
+import { ABOUT_CATS, ABOUT_PROMPTS } from './words/aboutQuestions'
 import { setupJoshage, DEFAULT_JOSHAGE, POINTS as JOSHAGE_POINTS } from './rules/joshage'
 
 // The two shelves in the lobby.
@@ -526,9 +527,10 @@ export const GAMES = [
         'Their drawing goes to the next phone, and that player GUESSES what it is in words. Then the next player draws THAT guess… and so on round the table.',
         'You only ever see the one page before yours — so things go wonderfully wrong.',
         'Then it\'s the SHOW! Each chain is revealed page by page on everyone\'s phone while its owner reads it out.',
-        'Tap ❤️ on your favourite page of every chain (not your own).',
+        'React 😂 🤩 ❤️ to every page you like (not your own): each one is a point for whoever made it.',
+        '🔊 Turn on the laugh-o-meter on one phone. It listens to how LOUD everyone laughs: +5 for the loudest page of each chain, +2 for the second. (It only measures noise. Nothing\'s recorded.)',
       ],
-      win: 'Every ❤️ is a point for whoever drew or wrote that page. If a chain comes back with the SAME words it started with, it\'s a ⭐ perfect chain: +1 for everyone on it. Most points wins — but honestly, the laughing is the point.',
+      win: 'Reactions and loud laughs score points. If a chain comes back with the SAME words it started with, it\'s a ⭐ perfect chain: +3 for everyone on it. Most points wins — but honestly, the laughing is the point.',
     },
   },
   {
@@ -558,6 +560,11 @@ export const GAMES = [
         choices: [5, 7, 9].map((n) => ({ value: n, label: String(n) })),
       },
       {
+        id: 'about', label: 'Questions about what?', default: DEFAULT_JOSHAGE.about,
+        showIf: (o) => o.mode === 'us',
+        choices: ABOUT_CATS.map((c) => ({ value: c.id, label: c.label, desc: c.id === 'mix' ? `A bit of everything (${ABOUT_PROMPTS.length} questions, and it remembers which ones you've had)` : undefined })),
+      },
+      {
         id: 'laps', label: 'Turns in the hot seat each', default: DEFAULT_JOSHAGE.laps,
         showIf: (o) => o.mode === 'us',
         choices: [1, 2, 3].map((n) => ({ value: n, label: String(n) })),
@@ -573,7 +580,7 @@ export const GAMES = [
       {
         id: 'voice', label: 'Read the questions out?', default: DEFAULT_JOSHAGE.voice,
         choices: [
-          { value: 'on', label: '🎙️ Yes', desc: "The host's phone reads every question out loud (turn the volume up!)" },
+          { value: 'on', label: '🎙️ Yes', desc: "The TV reads every question out loud, or the host's phone if there's no TV (turn the volume up!)" },
           { value: 'off', label: '🔇 No' },
         ],
       },

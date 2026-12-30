@@ -5,8 +5,9 @@ import { useCalm, setCalm } from '../lib/motion'
 import { useStorage } from '../liveblocks.config'
 import ChipTable from './ChipTable'
 import { useBank, bankToBring, chipText } from '../lib/bank'
+import { usePauseActions } from '../engine/pause'
 
-// The bar across the top of every game board: Leave button, a sound on/off
+// The bar across the top of every game board: Leave button, ⏸️ pause (for everyone), a sound on/off
 // button, an animations on/off button (✨ / 🧘 calm mode), a ? help button (which opens the game's instructions),
 // your 💰 chips (tap for everyone's — the chip leaderboard; shows ×stake when playing for chips), and the room code.
 // Leave needs two taps ("Sure?"), so a stray thumb can't drop you out of a game.
@@ -15,6 +16,7 @@ export default function TopBar({ roomCode, onLeave }) {
   const [muted, setMutedState] = useState(isMuted)
   const [confirmLeave, setConfirmLeave] = useState(false)
   const calm = useCalm()
+  const { pause } = usePauseActions(ctx?.myId)
   const stake = useStorage((root) => root.stakes?.unit ?? 0)
   useBank() // re-render when my chips change
   const [chipsOpen, setChipsOpen] = useState(false)
@@ -32,14 +34,16 @@ export default function TopBar({ roomCode, onLeave }) {
   }
 
   return (
-    <div className="top-bar">
+    <div className={`top-bar${confirmLeave ? ' leaving' : ''}${ctx?.game?.kind === 'talk' ? '' : ' with-chips'}`}>
       <button
         className={`leave-btn${confirmLeave ? ' confirm' : ''}`}
+        aria-label="Leave the game"
         onClick={() => (confirmLeave ? onLeave() : setConfirmLeave(true))}
       >
-        {confirmLeave ? 'Tap to leave' : '← Leave'}
+        {confirmLeave ? 'Tap to leave' : <>←<span className="leave-word"> Leave</span></>}
       </button>
       <div className="top-bar-right">
+        <button className="help-btn pause-btn" onClick={pause} aria-label="Pause the game for everyone"><span /><span /></button>
         <button className="help-btn" onClick={toggleSound} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
           {muted ? '🔇' : '🔊'}
         </button>
