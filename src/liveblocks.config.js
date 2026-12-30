@@ -19,6 +19,8 @@ export const {
   useSyncStatus,
   useBroadcastEvent,
   useEventListener,
+  useErrorListener,
+  useRoom,
 } = createRoomContext(client)
 
 export { LiveList, LiveObject }

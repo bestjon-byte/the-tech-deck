@@ -7,6 +7,7 @@ export const newRoomStorage = () => ({
   hands: new LiveObject({}),
   gameStarted: false,
   paused: null, // ⏸️ { by, at } while the game's paused (engine/pause.js)
+  house: null, // 🏠 { id, name } whose house this room's in (lib/house.js)
   gameMode: 'freeplay',
   currentTurn: '',
   playerOrder: new LiveList([]),

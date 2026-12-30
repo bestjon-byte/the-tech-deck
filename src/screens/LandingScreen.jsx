@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useBank, bankToBring, isBroke, setBank, FRESH_BANK } from '../lib/bank'
 import { getLastRoom } from '../lib/identity'
-import { useLatestRoom } from '../lib/noticeboard'
+import { useNoticeboard, useFrontDoor, useRecent } from '../lib/noticeboard'
+import { useHouse, saveHouse } from '../lib/house'
 
 // The home screen: Create a game, Join a game by code, or Rejoin the last one.
 export default function LandingScreen({ playerName, onChangeName, onCreate, onJoin }) {
@@ -10,7 +11,7 @@ export default function LandingScreen({ playerName, onChangeName, onCreate, onJo
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState(playerName)
   const lastRoom = getLastRoom()
-  const latest = useLatestRoom() // 📌 newest game anyone made (loads while you're on this screen)
+  const house = useHouse()
 
   function saveName() {
     const trimmed = nameDraft.trim()
@@ -59,16 +60,8 @@ export default function LandingScreen({ playerName, onChangeName, onCreate, onJo
         </div>
       ) : (
         <div className="join-form">
-          {latest && (
-            <button className="latest-room" onClick={() => onJoin(latest.code)}>
-              <span className="latest-room-label">📌 Newest game</span>
-              <span className="latest-room-code">{latest.code}</span>
-              <span className="latest-room-by">
-                made by {latest.by === playerName ? 'you' : latest.by} · {latest.ago}
-              </span>
-            </button>
-          )}
-          <p>{latest ? 'Or enter' : 'Enter'} the 4-letter room code</p>
+          {house ? <HouseGame house={house} me={playerName} onJoin={onJoin} /> : <AnyHouseGames me={playerName} onJoin={onJoin} />}
+          <p>Enter the 4-letter room code</p>
           <input
             className="code-input"
             maxLength={4}
@@ -86,8 +79,40 @@ export default function LandingScreen({ playerName, onChangeName, onCreate, onJo
         </div>
       )}
 
+      {house && <HouseTag house={house} me={playerName} />}
       <p className="version-tag">Updated {BUILT_AT} · v{import.meta.env.VITE_APP_VERSION}</p>
     </div>
+  )
+}
+
+// 📌 The newest game in this house, one tap to join.
+function HouseGame({ house, me, onJoin }) {
+  const latest = useRecent(useNoticeboard(house)?.latest)
+  return latest && <GameNote note={latest} label="📌 Newest game" me={me} onJoin={onJoin} />
+}
+
+// This phone hasn't played in a house yet, so it can't tell which game is yours.
+function AnyHouseGames({ me, onJoin }) {
+  return useFrontDoor().map((note) => <GameNote key={note.code} note={note} label={`🏠 ${note.house}'s house`} me={me} onJoin={onJoin} />)
+}
+
+function GameNote({ note, label, me, onJoin }) {
+  return (
+    <button className="latest-room" onClick={() => onJoin(note.code)}>
+      <span className="latest-room-label">{label}</span>
+      <span className="latest-room-code">{note.code}</span>
+      <span className="latest-room-by">made by {note.by === me ? 'you' : note.by} · {note.ago}</span>
+    </button>
+  )
+}
+
+// 🏠 Which house this phone's in, and the way out if you're somewhere else tonight.
+function HouseTag({ house, me }) {
+  return (
+    <p className="house-tag">
+      🏠 {house.name === me ? 'Your' : `${house.name}'s`} house
+      <button onClick={() => saveHouse(null)}>Not here?</button>
+    </p>
   )
 }
 

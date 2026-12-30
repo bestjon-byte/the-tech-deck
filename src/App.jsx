@@ -5,12 +5,15 @@ import { useBank, bankToBring, banksInRoom } from './lib/bank'
 import { newRoomStorage } from './lib/roomStorage'
 import { getSavedName, saveName, saveLastRoom, getMyRoom, saveMyRoom, makeRoomCode } from './lib/identity'
 import { pinNewRoom } from './lib/noticeboard'
+import { houseFor } from './lib/house'
 import { getGame } from './games/registry'
 import { resetTable } from './engine/table'
 import { readPlayerOrder } from './engine/turns'
 import { GameContext } from './components/GameContext'
 import ErrorBoundary from './components/ErrorBoundary'
 import ConnectionBanner from './components/ConnectionBanner'
+import HouseSync from './components/HouseSync'
+import RoomTrouble from './components/RoomTrouble'
 import { useKeepAwake } from './lib/keepAwake'
 import { readBotNames } from './engine/bots'
 import HowToPlay from './components/HowToPlay'
@@ -113,7 +116,7 @@ function App() {
     const code = makeRoomCode()
     saveLastRoom(code)
     saveMyRoom(code)
-    pinNewRoom(code, playerName) // 📌 so the Join screen can offer it to everyone
+    pinNewRoom(code, playerName, houseFor(playerName)) // 📌 so the Join screen can offer it to everyone in this house
     setRoomCode(code)
     setIsCreator(true)
     setScreen('lobby')
@@ -156,6 +159,8 @@ function App() {
         <ConnectionBanner />
         <BankPresence />
         <HostPresence isHost={isCreator} />
+        <HouseSync hostName={isCreator ? playerName : null} />
+        <RoomTrouble roomCode={roomCode} onLeave={() => setScreen('landing')} />
         {screen === 'lobby'
           ? <Lobby roomCode={roomCode} playerName={playerName} isCreator={isCreator} onTakeOver={takeOver} onChangeName={handleChangeName} onLeave={() => setScreen('landing')} onStart={() => setScreen('game')} />
           : <GameHost playerName={playerName} roomCode={roomCode} isCreator={isCreator} onTakeOver={takeOver} onLeave={() => setScreen('landing')} onExitToLobby={() => setScreen('lobby')} />
