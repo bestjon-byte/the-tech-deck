@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { sortCards, sortBySuit } from '../lib/cards'
+import { load, save } from '../lib/store'
 import CardFace from './CardFace'
 
 // The player's own hand of cards along the bottom of the screen.
@@ -18,16 +19,13 @@ import CardFace from './CardFace'
 // to copy that card into both hands!). Your choice is remembered on the phone,
 // so it carries on into the next game.
 const SORT_KEY = 'tech-deck-sort'
-function savedSort() {
-  try { return localStorage.getItem(SORT_KEY) || 'off' } catch { return 'off' }
-}
 
 export default function Hand({ cards, onCardClick, isHighlighted, isPicked, isGlass, showSort, sortWith = sortCards, hint }) {
-  const [sortMode, setSortMode] = useState(savedSort) // 'off' | 'number' | 'suit'
+  const [sortMode, setSortMode] = useState(() => load(SORT_KEY, 'off')) // 'off' | 'number' | 'suit'
   const pickSort = (mode) => {
     const next = sortMode === mode ? 'off' : mode // tap the lit one again to un-sort
     setSortMode(next)
-    try { localStorage.setItem(SORT_KEY, next) } catch { /* ignore */ }
+    save(SORT_KEY, next)
   }
   let shown = cards
   if (showSort && sortMode === 'number') shown = sortWith(cards)

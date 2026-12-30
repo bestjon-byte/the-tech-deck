@@ -9,11 +9,11 @@ import CallTv from './CallTv'
 // stays underneath, so half-written fibs and half-finished drawings are still there.
 // It's also where the host can end the game early and pick another one.
 export default function PauseScreen({ roomCode }) {
-  const { myId, isCreator, chooseGame, takeOver } = useContext(GameContext)
+  const { myId, isHost, chooseGame, takeOver } = useContext(GameContext)
   const paused = usePaused()
   const { resume } = usePauseActions(myId)
   useClockPause(!!paused)
-  const hostMissing = useHostMissing(isCreator)
+  const hostMissing = useHostMissing(isHost)
   // Put the iPhone keyboard away, or it'd sit on top of the pause screen.
   useEffect(() => { if (paused) document.activeElement?.blur?.() }, [paused])
   if (!paused) return null
@@ -23,7 +23,7 @@ export default function PauseScreen({ roomCode }) {
       <h2>Paused</h2>
       <p className="lobby-sub">{paused.by === myId ? 'You paused it. Everything\'s stopped, so take your time.' : `${paused.by} needs a minute. All the clocks have stopped.`}</p>
       <button className="big-btn create-btn" onClick={resume}>▶️ Carry on</button>
-      {isCreator && <EndGame onEnd={chooseGame} />}
+      {isHost && <EndGame onEnd={chooseGame} />}
       {hostMissing && <button className="big-btn back-btn" onClick={takeOver}>👑 The host's gone. Take over</button>}
       <p className="lobby-sub">Room code: <b>{roomCode}</b></p>
       <CallTv roomCode={roomCode} me={myId} />

@@ -1,10 +1,11 @@
 import { useState, useEffect, useContext } from 'react'
-import { useStorage, useMutation, useOthers } from '../../liveblocks.config'
+import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
 import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
 import { GameContext } from '../../components/GameContext'
 import { useInCharge } from '../../engine/inCharge'
+import { useOnline } from '../../engine/players'
 import { Avatar } from '../../components/TalkBits'
 import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
@@ -26,8 +27,7 @@ import {
 export default function ImposterBoard({ playerName: me, roomCode, onLeave }) {
   const imp = useStorage((root) => root.imposter)
   const seats = useStorage((root) => root.playerOrder) ?? []
-  const others = useOthers()
-  const online = new Set([me, ...others.map((o) => o.presence.playerId)])
+  const online = useOnline(me)
   const iRun = useInCharge(me, imp?.host, seats)
   const phase = imp?.phase
   const round = imp?.round ?? 0

@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useImperativeHandle } from 'react'
-import { useStorage, useMutation, useOthers } from '../../liveblocks.config'
+import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
 import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
 import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
 import { useInCharge } from '../../engine/inCharge'
+import { useOnline } from '../../engine/players'
 import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
 import { useSendInk } from '../../lib/liveInk'
@@ -29,8 +30,7 @@ const GRACE = 6 // seconds after the clock hits 0 before the host fills in blank
 export default function ScribbleBoard({ playerName: me, roomCode, onLeave }) {
   const d = useStorage((root) => root.scribble)
   const seats = useStorage((root) => root.playerOrder) ?? []
-  const others = useOthers()
-  const online = new Set([me, ...others.map((o) => o.presence.playerId)])
+  const online = useOnline(me)
   const iRun = useInCharge(me, d?.host, seats)
   const hue = (name) => hueOf(name, seats.indexOf(name))
   const phase = d?.phase
@@ -146,7 +146,7 @@ function PlayStep({ d, me, hue, online, iRun, onSubmit, onNextStep, onFill }) {
     return (
       <div className="talk-phase">
         <h2 className="talk-title">👀 Watching</h2>
-        <p className="talk-sub">You joined after this round started — you're in from the next one!</p>
+        <p className="talk-sub">You joined after this game started. You're in from the next one!</p>
         <WaitingFor players={d.chain} done={done} hue={hue} online={online} verb="done" allDone="Passing them on…" />
       </div>
     )

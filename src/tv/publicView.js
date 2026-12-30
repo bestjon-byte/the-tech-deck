@@ -229,7 +229,7 @@ const VIEWS = {
         const out = !inHand.includes(p)
         const bet = pk.bets?.[p] ?? 0
         return {
-          name: p, out: out || folded.includes(p), sub: busted.includes(p) ? '💸 busted' : `💰 ${chips(pk.chips?.[p])}`,
+          name: p, out: out || folded.includes(p), sub: pk.gone?.includes(p) ? '🚪 left' : busted.includes(p) ? '💸 busted' : `💰 ${chips(pk.chips?.[p])}`,
           backs: live.includes(p) && !shown(p) ? 2 : 0, up: shown(p),
           tags: [pk.dealer === p ? 'Ⓓ' : '', folded.includes(p) ? 'folded' : '', live.includes(p) && (pk.chips?.[p] ?? 0) === 0 && pk.phase !== 'handOver' ? '🔥 ALL IN' : '', bet > 0 && pk.phase === 'betting' ? `bet ${chips(bet)}` : '', pk.phase === 'handOver' ? result?.hands?.[p] : ''].filter(Boolean),
         }

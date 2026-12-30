@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { useStorage, useMutation, useOthers } from '../../liveblocks.config'
+import { useStorage, useMutation } from '../../liveblocks.config'
 import { useTurns } from '../../engine/turns'
 import { useInCharge } from '../../engine/inCharge'
+import { useOnline } from '../../engine/players'
 import { useBotTurn, useBots } from '../../engine/bots'
 import { nCards } from '../../lib/cards'
 import { playSfx, buzz } from '../../lib/sfx'
@@ -26,9 +27,8 @@ export default function StatAttackBoard({ playerName: me, roomCode, onLeave }) {
   const sa = useStorage((root) => root.statAttack)
   const { playerOrder, otherPlayers } = useTurns(me)
   const bots = useBots()
-  const others = useOthers()
   const calm = useCalm()
-  const online = new Set([me, ...others.map((o) => o.presence.playerId)])
+  const online = useOnline(me)
 
   const phase = sa?.phase
   const round = sa?.round ?? 0

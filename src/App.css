@@ -3395,7 +3395,9 @@ html.calm .burn-fx.calm { background: rgba(40,10,0,0.55); }
 .kind-tab.on { background: #FF9F0A; color: white; box-shadow: 0 2px 10px rgba(255,159,10,0.35); }
 .kind-tab.talk.on { background: #BF5AF2; box-shadow: 0 2px 10px rgba(191,90,242,0.4); }
 .kind-emoji { font-size: 1rem; }
-.mode-buttons.talk { justify-content: center; }
+/* Centred when they fit. Never justify-content: center on a scroller: the left end can't be reached. */
+.mode-buttons.talk .mode-btn:first-child { margin-left: auto; }
+.mode-buttons.talk .mode-btn:last-child { margin-right: auto; }
 .mode-buttons.talk .mode-btn.active {
   background: #BF5AF2;
   border-color: #BF5AF2;
@@ -5088,3 +5090,5 @@ html.tv-mode body { overflow: hidden; }
 .tv-btn:focus-visible, .tv-code-input:focus-visible { outline: 0.3rem solid white; outline-offset: 0.2rem; }
 .tv-btn:disabled { opacity: 0.4; }
 .tv-code-input { width: 11em; padding: 0.8rem; border: none; border-radius: 1rem; text-align: center; font-family: inherit; font-size: 1.5rem; font-weight: 800; background: white; color: #111; }
+
+.crash-details { margin: 8px 0 0; max-width: 340px; color: rgba(255,255,255,0.65); font: 0.7rem/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }

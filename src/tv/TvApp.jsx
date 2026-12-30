@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useMemo } from 'react'
 import { RoomProvider, useStorage, useOthers, useStatus, useUpdateMyPresence } from '../liveblocks.config'
-import { newRoomStorage } from '../lib/roomStorage'
+import { NO_STORAGE } from '../lib/roomStorage'
 import { useNoticeboard, useFrontDoor, useRecent } from '../lib/noticeboard'
 import { useHouse, saveHouse } from '../lib/house'
 import { gameNow } from '../lib/gameClock'
@@ -82,7 +82,7 @@ export default function TvApp() {
   const next = chosen ? null : latest
   return (
     <ErrorBoundary key={room}>
-      <RoomProvider id={`windy-${room}`} initialPresence={{ tv: true }} initialStorage={newRoomStorage}>
+      <RoomProvider id={`windy-${room}`} initialPresence={{ tv: true }} initialStorage={NO_STORAGE}>
         <HouseSync />
         <RoomTrouble roomCode={room} onLeave={() => go('')} />
         <TvRoom room={room} latest={next} call={call && call.code !== room ? call : null} onRoom={go} onStay={allHandled} />

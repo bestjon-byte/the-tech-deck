@@ -1,7 +1,13 @@
 import { LiveList, LiveObject } from '../liveblocks.config'
 
 // What a brand-new room starts with. A new game with its own state adds a slot here.
-export const newRoomStorage = () => ({
+//
+// ONLY the phone that makes the room may use this. If two phones set the same room
+// up, the second one's empty table replaces the first one's, cards and all. (That
+// was the "everyone's cards vanished" bug.) Everybody else joins with NO_STORAGE.
+export const NO_STORAGE = {}
+export const newRoomStorage = (host = null) => ({
+  host, // 👑 the host's phone (engine/host.js)
   deck: new LiveList([]),
   discardPile: new LiveList([]),
   hands: new LiveObject({}),
@@ -33,3 +39,11 @@ export const newRoomStorage = () => ({
   bots: new LiveObject({}), // computer players: name → 'easy' | 'medium' | 'hard'
   lastDealCount: 5,
 })
+
+// Add anything that's missing: a room from before a game existed, or one whose
+// maker lost signal before setting it up. Host's phone only.
+export function fillRoom(storage) {
+  for (const [key, value] of Object.entries(newRoomStorage())) {
+    if (storage.get(key) === undefined) storage.set(key, value)
+  }
+}

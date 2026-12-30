@@ -1,0 +1,123 @@
+// Every multiplayer bug we've found gets a test here, so it can't come back.
+import { afterAll, beforeAll, expect, test } from 'vitest'
+import { closeBrowser, openBrowser, phone, sleep, table } from './phone'
+
+beforeAll(openBrowser)
+afterAll(closeBrowser)
+
+// Two phones setting the same room up used to wipe each other's cards.
+test.concurrent('cards survive someone else opening the room before it has saved', async () => {
+  const jon = await phone('Jon', { slowSaves: 600 })
+  const code = await jon.create()
+  const sam = await phone('Sam', { slowSaves: 1500 })
+  await sam.join(code)
+  await jon.page.locator('.player-item', { hasText: 'Sam' }).waitFor()
+  await jon.pick('Sevens')
+  await jon.start()
+  await sam.page.waitForSelector('.game-board')
+  await sleep(3000)
+  expect(await sam.page.locator('.hand .card').count()).toBe(26)
+  expect(await jon.page.locator('.hand .card').count()).toBe(26)
+})
+
+test.concurrent('a TV can open the room first, and the host\'s pick sticks', async () => {
+  const jon = await phone('Jon', { slowSaves: 1000 })
+  const code = await jon.create()
+  await jon.pick('Sevens')
+  const tv = await phone(null, { width: 1280, height: 720, path: `/?tv=${code}`, slowSaves: 2000 })
+  const sam = await phone('Sam')
+  await sam.join(code)
+  await jon.page.locator('.player-item', { hasText: 'Sam' }).waitFor()
+  await jon.start()
+  await sam.page.waitForSelector('.game-board')
+  await sleep(3000)
+  expect(await sam.page.locator('.hand .card').count()).toBe(26)
+  expect(await tv.text()).toContain('Sevens')
+  expect(tv.errors).toEqual([])
+})
+
+test.concurrent.each([320, 390])('every talking game can be picked on a %ipx phone', async (width) => {
+  const jon = await phone('Jon', { width })
+  await jon.create()
+  for (const g of ['Dodgy Note', 'Imposter', 'Joshage', 'Dial It In']) {
+    await jon.pick(g, 'Talking games')
+    await expect.poll(() => jon.page.locator('.mode-btn.active').innerText()).toContain(g)
+  }
+}, 20000)
+
+test.concurrent('a second Jon has to pick another name', async () => {
+  const jon = await phone('Jon')
+  const code = await jon.create()
+  const other = await phone('jon')
+  await other.join(code)
+  await other.page.getByText('already a').waitFor({ timeout: 5000 })
+  await other.page.fill('input', 'Jonny')
+  await other.button('Join as').click()
+  await jon.page.locator('.player-item', { hasText: 'Jonny' }).waitFor()
+  await jon.pick('Go Fish')
+  await jon.start()
+  await other.page.waitForSelector('.game-board')
+  expect(await other.text()).toContain('Jon')
+  expect(await jon.page.locator('.opponents [data-seat]').count()).toBe(1)
+})
+
+test.concurrent('leaving poker takes you off the table', async () => {
+  const { phones: [jon, sam, kate] } = await table('Hold', ['Jon', 'Sam', 'Kate'])
+  await sam.leave()
+  await jon.page.getByText('Hand 2').waitFor({ timeout: 45000 }).catch(() => {})
+  // Jon and Kate play on by folding: the turn must never land on Sam.
+  for (let i = 0; i < 12; i++) {
+    expect(await jon.page.locator('.turn-banner').innerText()).not.toContain('Sam')
+    for (const p of [jon, kate]) {
+      const fold = p.page.locator('.poker-btn.fold')
+      if (await fold.count()) await fold.click({ timeout: 500 }).catch(() => {})
+    }
+    await sleep(700)
+  }
+  expect(await jon.page.locator('[data-seat="Sam"]').innerText()).toContain('left')
+})
+
+test.concurrent('going back to a poker table can\'t wipe chips you won somewhere else', async () => {
+  const { phones: [jon, sam], code } = await table('Hold', ['Jon', 'Sam'])
+  for (let i = 0; i < 4; i++) for (const p of [jon, sam]) {
+    const fold = p.page.locator('.poker-btn.fold')
+    if (await fold.count()) await fold.click({ timeout: 500 }).catch(() => {})
+    await sleep(300)
+  }
+  await sam.page.reload()
+  await sam.page.evaluate(() => localStorage.setItem('tech-deck-bank', '5000'))
+  await sam.page.reload()
+  await sam.button(`Rejoin ${code}`).click()
+  await sam.page.waitForSelector('.game-board')
+  for (let i = 0; i < 6; i++) for (const p of [jon, sam]) {
+    const fold = p.page.locator('.poker-btn.fold')
+    if (await fold.count()) await fold.click({ timeout: 500 }).catch(() => {})
+    await sleep(500)
+  }
+  expect(Number(await sam.saved('tech-deck-bank'))).toBeGreaterThan(4900)
+})
+
+test.concurrent('Big Two won\'t start with one player', async () => {
+  const jon = await phone('Jon')
+  await jon.create()
+  await jon.pick('Big Two')
+  await jon.page.getByText('needs at least 2').waitFor({ timeout: 4000 })
+  expect(await jon.button('Start Game').isDisabled()).toBe(true)
+})
+
+test.concurrent('only one host after someone takes over', async () => {
+  const jon = await phone('Jon')
+  const code = await jon.create()
+  const [sam, kate] = [await phone('Sam'), await phone('Kate')]
+  await sam.join(code)
+  await kate.join(code)
+  await sam.page.locator('.player-item', { hasText: 'Kate' }).waitFor()
+  await jon.page.reload()
+  await sam.button('Take over').click({ timeout: 15000 })
+  await sam.button('Start Game').waitFor()
+  await jon.button(`Rejoin ${code}`).click()
+  await jon.page.waitForSelector('.room-code')
+  await sleep(1500)
+  expect(await jon.button('Start Game').count()).toBe(0)
+  expect(await sam.button('Start Game').count()).toBe(1)
+})

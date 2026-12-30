@@ -2,20 +2,14 @@ import { useEffect } from 'react'
 import { useStorage, useMutation, useOthers } from '../liveblocks.config'
 import { useInCharge } from '../engine/inCharge'
 import { bankToBring, setBank, banksInRoom, useBank } from '../lib/bank'
+import { loadJson, saveJson } from '../lib/store'
 import { capToBanks } from '../engine/stakes'
 
 // 💰 The chips side of a game played for chips (see engine/stakes.js).
 
 const SETTLED_KEY = 'tech-deck-settled'
-function alreadyApplied(id) {
-  try { return (JSON.parse(localStorage.getItem(SETTLED_KEY)) ?? []).includes(id) } catch { return false }
-}
-function markApplied(id) {
-  try {
-    const list = JSON.parse(localStorage.getItem(SETTLED_KEY)) ?? []
-    localStorage.setItem(SETTLED_KEY, JSON.stringify([...list, id].slice(-30)))
-  } catch { /* ignore */ }
-}
+const alreadyApplied = (id) => loadJson(SETTLED_KEY, []).includes(id)
+const markApplied = (id) => saveJson(SETTLED_KEY, [...loadJson(SETTLED_KEY, []), id].slice(-30))
 
 // Mounted once in GameHost. Watches for the end of the game, records the
 // payout (one phone), and pays this phone's share into its bank.

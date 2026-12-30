@@ -95,6 +95,7 @@ export const kindOf = (game) => game.kind ?? 'cards'
 export const GAMES = [
   {
     id: 'freeplay',
+    minPlayers: 1, // every other game needs 2 unless it says otherwise
     name: 'Free Play',
     emoji: '🃏',
     Board: FreePlayBoard,

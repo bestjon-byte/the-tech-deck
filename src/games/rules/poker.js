@@ -138,7 +138,10 @@ export function setupPoker({ storage, playerIds, banks = {} }) {
   const chips = {}
   for (const p of playerIds) chips[p] = banks[p] > 0 ? Math.floor(banks[p]) : START_CHIPS
   storage.set('poker', new LiveObject({
+    table: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, // which table this is, for each phone's bank
     chips,
+    bought: { ...chips }, // what everyone sat down with
+    gone: [], // left the table (their chips went with them)
     blinds: START_BLINDS,
     handNo: 0,
     dealer: playerIds[Math.floor(Math.random() * playerIds.length)] ?? '',
@@ -551,7 +554,7 @@ function finishHand(storage, { foldWin }) {
   // Anyone with no chips left is out.
   const busted = [...(pk.busted ?? [])]
   for (const p of pk.inHand ?? []) {
-    if (chips[p] === 0 && !busted.includes(p)) {
+    if (chips[p] === 0 && !busted.includes(p) && !(pk.gone ?? []).includes(p)) {
       busted.push(p)
       fx.push({ kind: 'bubble', at: p, text: '💸 Busted!' })
     }
@@ -566,11 +569,37 @@ function finishHand(storage, { foldWin }) {
   announce(storage, msg, fx)
 }
 
-// 🚪 Leaving mid-hand counts as folding it: whatever you've put in the pot
+// 🚪 Leaving the table. Your chips go with you, except what's already in the pot,
+// and nobody deals you in again until you sit back down.
+export function leaveTable(storage, id) {
+  const pkObj = storage.get('poker')
+  foldForLeaver(storage, id)
+  const pk = read(storage)
+  if (pk.phase === 'gameOver' || pk.chips?.[id] == null || (pk.gone ?? []).includes(id)) return
+  pkObj.set('chips', { ...pk.chips, [id]: 0 })
+  pkObj.set('gone', [...(pk.gone ?? []), id])
+}
+
+// Sit down with what's in your bank: if you left and changed your mind, or turned
+// up after the game started. You're dealt in from the next hand. (Went bust? No
+// coming back, or the game would never end.)
+export const canSitDown = (pk, order, id) => pk.phase !== 'gameOver' && ((pk.gone ?? []).includes(id) || !order.includes(id))
+export function sitDown(storage, id, chips) {
+  const pkObj = storage.get('poker')
+  const pk = read(storage)
+  const order = readPlayerOrder(storage)
+  if (!canSitDown(pk, order, id)) return
+  if (!order.includes(id)) storage.get('playerOrder').push(id)
+  pkObj.set('gone', (pk.gone ?? []).filter((p) => p !== id))
+  pkObj.set('chips', { ...pk.chips, [id]: chips })
+  pkObj.set('bought', { ...pk.bought, [id]: chips })
+}
+
+// Leaving mid-hand counts as folding it: whatever you've put in the pot
 // stays there (so you can't dodge a losing all-in by walking off). On your
 // turn it's a normal fold; otherwise you're just marked folded, and if that
 // leaves one player standing they take the pot.
-export function leaveHand(storage, id) {
+function foldForLeaver(storage, id) {
   const pkObj = storage.get('poker')
   const pk = read(storage)
   if (pk.phase !== 'betting' && pk.phase !== 'runout') return

@@ -1,13 +1,15 @@
 {
-  "name": "cards",
+  "name": "the-tech-deck",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "preview": "vite preview",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "test": "vitest run",
+    "test:phones": "vitest run --config vitest.phones.config.js"
   },
   "dependencies": {
     "@liveblocks/client": "^3.19.3",
@@ -24,6 +26,8 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
-    "vite": "^8.0.12"
+    "playwright": "^1.63.0",
+    "vite": "^8.0.12",
+    "vitest": "^5.1.2"
   }
 }

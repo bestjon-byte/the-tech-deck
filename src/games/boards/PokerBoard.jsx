@@ -12,10 +12,10 @@ import CardBack from '../../components/CardBack'
 import WinnerScreen from '../../components/WinnerScreen'
 import { Opponent } from '../../components/Opponent'
 import { choosePokerMove } from '../ai/pokerBot'
-import { doAction, nextHand, runoutStep, leaveHand, equity, optionsFor, potOf, bestHand, describeStart } from '../rules/poker'
+import { doAction, nextHand, runoutStep, leaveTable, sitDown, canSitDown, equity, optionsFor, potOf, bestHand, describeStart } from '../rules/poker'
 import { playSfx } from '../../lib/sfx'
 import { hueOf } from '../../lib/looks'
-import { setBank } from '../../lib/bank'
+import { bankFromTable, sitDownWith } from '../../lib/bank'
 
 const NEXT_HAND_MS = { fold: 3500, showdown: 7000 }
 // 🥁 All-in runout: how long to wait (by cards already on the board) before
@@ -53,12 +53,19 @@ export default function PokerBoard({ playerName, roomCode, onLeave }) {
   const act = useMutation(({ storage }, args) => doAction(storage, args), [])
   // 🚪 Leaving mid-hand folds it, and your bank keeps only the chips still in
   // front of you — what you'd already bet stays in the pot.
-  const foldAndLeave = useMutation(({ storage }) => {
-    leaveHand(storage, myId)
-    const left = storage.get('poker')?.get('chips')?.[myId]
-    if (left != null) setBank(left)
+  const standUp = useMutation(({ storage }) => {
+    const seat = () => storage.get('poker').toJSON()
+    const before = seat()
+    if (before.chips?.[myId] == null || before.gone?.includes(myId)) return
+    leaveTable(storage, myId)
+    // Folding can end the hand but never pays me, so what I had is what I take.
+    bankFromTable(before.table, before.bought?.[myId], before.chips[myId])
   }, [myId])
-  const leave = () => { foldAndLeave(); onLeave() }
+  const leave = () => { standUp(); onLeave() }
+  const takeSeat = useMutation(({ storage }) => {
+    const table = storage.get('poker').get('table')
+    sitDown(storage, myId, sitDownWith(table))
+  }, [myId])
   const dealNext = useMutation(({ storage }, handNo) => nextHand(storage, handNo), [])
 
   // 🤖 A bot's go: decide from the table as it is RIGHT NOW.
@@ -117,12 +124,15 @@ export default function PokerBoard({ playerName, roomCode, onLeave }) {
     return equity(holes, pk.board ?? [], pk.handNo)
   }, [runoutKey]) // eslint-disable-line react-hooks/exhaustive-deps -- runoutKey captures everything that changes the odds
 
-  // 💰 Save my stack to my phone's bank after every hand, so I keep it for the
-  // next game in any room. (Mid-hand, chips in the pot aren't mine yet.)
+  // 💰 After every hand, my bank goes up or down by what I won or lost, so I keep
+  // it for the next game in any room. (Mid-hand, chips in the pot aren't mine yet.)
+  const iLeft = !!pk?.gone?.includes(myId)
   const myStack = pk?.chips?.[myId]
+  const table = pk?.table
+  const bought = pk?.bought?.[myId]
   useEffect(() => {
-    if ((phase === 'handOver' || phase === 'gameOver') && myStack != null) setBank(myStack)
-  }, [phase, handNo, myStack])
+    if ((phase === 'handOver' || phase === 'gameOver') && !iLeft && myStack != null) bankFromTable(table, bought, myStack)
+  }, [phase, handNo, iLeft, myStack, table, bought])
 
   // A new turn or a new hand closes the raise panel.
   const [panelFor, setPanelFor] = useState('')
@@ -141,7 +151,8 @@ export default function PokerBoard({ playerName, roomCode, onLeave }) {
   if (phase === 'gameOver') {
     const champ = playerOrder.find((p) => (pk.chips?.[p] ?? 0) > 0) ?? ''
     const ranking = [champ, ...[...(pk.busted ?? [])].reverse()].filter(Boolean)
-    const scores = ranking.map((p, i) => ({ name: p, detail: i === 0 ? `💰 ${chips(pk.chips?.[p])}` : `out ${['', '2nd', '3rd'][i] ?? `${i + 1}th`}` }))
+    const left = (pk.gone ?? []).filter((p) => !ranking.includes(p)).map((name) => ({ name, medal: '🚪', detail: 'left the table' }))
+    const scores = [...ranking.map((p, i) => ({ name: p, detail: i === 0 ? `💰 ${chips(pk.chips?.[p])}` : `out ${['', '2nd', '3rd'][i] ?? `${i + 1}th`}` })), ...left]
     const title = champ === myId ? `You win all the chips — ${chips(pk.chips?.[myId])} saved to your bank! 🤑` : `${champ} wins all the chips!`
     return <WinnerScreen emoji="🤠" title={title} scores={scores} onLeave={leave} />
   }
@@ -181,7 +192,8 @@ export default function PokerBoard({ playerName, roomCode, onLeave }) {
   let banner
   if (runout) banner = boardLen === 4 ? '🥁 Here comes the river…' : boardLen === 5 ? '😱 …' : '🔥 ALL IN — cards up!'
   else if (handOver) banner = '🃏 Next hand coming up…'
-  else if (!amIn) banner = '👀 You\'re out — watching'
+  else if (iLeft) banner = '🚪 You left the table'
+  else if (!amIn) banner = pk.busted?.includes(myId) ? '👀 You\'re out — watching' : playerOrder.includes(myId) ? '🪑 You\'re in from the next hand' : '👀 Watching'
   else if (iFolded && !isMyTurn) banner = `🏳️ You folded · ${currentTurn ? `${currentTurn}'s turn…` : ''}`
 
   return (
@@ -197,7 +209,8 @@ export default function PokerBoard({ playerName, roomCode, onLeave }) {
             const shown = result?.shown?.[p] ?? (runout && inHand.includes(p) && !folded.includes(p) ? hands[p] : null)
             const theirBet = pk.bets?.[p] ?? 0
             let status = `💰 ${chips(pk.chips?.[p])}`
-            if (out) status = (pk.busted ?? []).includes(p) ? '💸 busted' : 'sitting out'
+            if (pk.gone?.includes(p)) status = '🚪 left'
+            else if (out) status = (pk.busted ?? []).includes(p) ? '💸 busted' : 'sitting out'
             else if (folded.includes(p)) status += ' · folded'
             else if ((pk.chips?.[p] ?? 0) === 0) status += ' · ALL IN'
             if (!out && theirBet > 0) status += ` · bet ${chips(theirBet)}`
@@ -260,7 +273,8 @@ export default function PokerBoard({ playerName, roomCode, onLeave }) {
       {/* My seat (my 2 cards, chips, what I've got) and my buttons stay stuck
           to the bottom of the screen, so a full table can never cover them. */}
       <div className="hand poker-dock">
-        {amIn && (
+        {canSitDown(pk, playerOrder, myId) && <button className="big-btn create-btn" onClick={takeSeat}>🪑 {iLeft ? 'Sit back down' : 'Sit down and play'}</button>}
+        {amIn && !iLeft && (
           <div className={`poker-me${iFolded ? ' is-folded' : ''}`}>
             {myHole.length > 0 && (
               <div className="poker-hole">

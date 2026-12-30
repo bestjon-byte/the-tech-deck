@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { loadJson, saveJson } from './store'
 
 // ── 🏠 Which house are we in? ───────────────────────────────
 // Two families can play on the same night. Every room belongs to a house, and
@@ -12,24 +13,16 @@ import { useSyncExternalStore } from 'react'
 // A house is { id, name }: name = whoever started it ("Jon" → "Jon's house").
 const KEY = 'tech-deck-house'
 const watchers = new Set()
-let house = read()
+const saved = loadJson(KEY)
+let house = saved?.id ? saved : null
 
-function read() {
-  try {
-    const h = JSON.parse(localStorage.getItem(KEY))
-    return h?.id ? h : null
-  } catch { return null }
-}
 
 export const getHouse = () => house
 
 export function saveHouse(next) {
   if (next?.id === house?.id) return
   house = next ? { id: next.id, name: next.name } : null
-  try {
-    if (house) localStorage.setItem(KEY, JSON.stringify(house))
-    else localStorage.removeItem(KEY)
-  } catch { /* private mode: it lasts until the page closes */ }
+  saveJson(KEY, house)
   watchers.forEach((f) => f())
 }
 

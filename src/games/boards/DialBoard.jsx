@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
-import { useStorage, useMutation, useOthers } from '../../liveblocks.config'
+import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
 import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
 import { Avatar, WaitingFor, ScoreChips } from '../../components/TalkBits'
 import { useInCharge } from '../../engine/inCharge'
+import { useOnline } from '../../engine/players'
 import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
 import { useCalm } from '../../lib/motion'
@@ -25,8 +26,7 @@ const REVEAL_MS = 1900 // the drumroll before the target appears
 export default function DialBoard({ playerName: me, roomCode, onLeave }) {
   const d = useStorage((root) => root.dial)
   const seats = useStorage((root) => root.playerOrder) ?? []
-  const others = useOthers()
-  const online = new Set([me, ...others.map((o) => o.presence.playerId)])
+  const online = useOnline(me)
   const iRun = useInCharge(me, d?.host, seats)
   const hue = (name) => hueOf(name, seats.indexOf(name))
   const phase = d?.phase

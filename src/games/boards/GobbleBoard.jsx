@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
-import { useStorage, useMutation, useOthers } from '../../liveblocks.config'
+import { useStorage, useMutation } from '../../liveblocks.config'
 import TopBar from '../../components/TopBar'
 import WinnerScreen from '../../components/WinnerScreen'
 import { Confetti } from '../../components/FXLayer'
 import { Avatar, ScoreChips } from '../../components/TalkBits'
 import { useInCharge } from '../../engine/inCharge'
+import { useOnline } from '../../engine/players'
 import { useElapsed } from '../../lib/gameClock'
 import { hueOf } from '../../lib/looks'
 import { playSfx } from '../../lib/sfx'
@@ -25,8 +26,7 @@ const GRACE = 10 // seconds after time's up before the in-charge phone says "nob
 export default function GobbleBoard({ playerName: me, roomCode, onLeave }) {
   const g = useStorage((root) => root.gobble)
   const seats = useStorage((root) => root.playerOrder) ?? []
-  const others = useOthers()
-  const online = new Set([me, ...others.map((o) => o.presence.playerId)])
+  const online = useOnline(me)
   const iRun = useInCharge(me, g?.host, seats)
   const hue = (name) => hueOf(name, seats.indexOf(name))
   const phase = g?.phase

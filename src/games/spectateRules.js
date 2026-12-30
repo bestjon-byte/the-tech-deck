@@ -11,7 +11,7 @@ const OUT = {
   shithead: (root, p) => (root.shed?.finished ?? []).includes(p),
   bigtwo: (root, p) => (root.bigTwo?.finished ?? []).includes(p),
   knockout: (root, p) => Array.isArray(root.whist?.alive) && !root.whist.alive.includes(p),
-  poker: (root, p) => (root.poker?.busted ?? []).includes(p),
+  poker: (root, p) => [...(root.poker?.busted ?? []), ...(root.poker?.gone ?? [])].includes(p),
   oldmaid: (root, p) => handOf(root, p).length === 0,
   snap: (root, p) => handOf(root, p).length === 0,
   gofish: (root, p) => handOf(root, p).length === 0 && (root.deck ?? []).length === 0,
