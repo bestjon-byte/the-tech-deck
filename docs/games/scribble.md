@@ -1,0 +1,14 @@
+# 🖍️ Scribble Whispers (3–10 players)
+
+Code: `src/games/scribble/`. State: storage `scribble`.
+
+Our own game in the draw-and-guess "telephone" genre (Telestrations / Gartic Phone style — own name, prompts and look).
+- Everyone writes a starting line (3 🎲 ideas from `src/games/scribble/prompts.js`, ~140 of them), then each chain moves one seat along per step: **draw** the words → **guess** the drawing → draw → … You only see the page before yours. Odd players: `steps = n`; even: `n − 1`, so every chain ends on a guess (`stepsFor`). Chain order is reshuffled each round AND each new game (`chain`, `freshChain`: nobody passes to the same person as last time — with 4 players one pass may repeat — and someone new starts the show); `workerOf(chain, book, step)` / `bookOf(chain, me, step)`.
+- **Pages** are `e:Book:Step` = a NESTED `LiveObject` `{ by, text }` or `{ by, ink }`, so a round full of drawings never hits Liveblocks' 128 kB-per-LiveObject limit. One go per page, no take-backs.
+- **Drawings:** SVG pad on a 300×300 grid (`DrawPad`, `touch-action: none`, one finger at a time), 10 colours incl. 🧽 rubber, 3 sizes, undo, clear. Stored as `"colour,width,x,y,x,y…;…"` (`encodeInk`/`decodeInk` in the rules), points closer than 3 units dropped, capped at `MAX_INK` (40k chars, ~5k points — "Out of ink!").
+- **Clock** (lobby: ⏱️ Quick 60s draw / 40s guess, 🐢 Chill 100/60, ♾️ No clock) is counted on each phone from when IT saw the step (no clock-sync needed). At 0 your phone hands in what you've got (empty guess → "???", empty start → your first 🎲 idea). `GRACE` (6s) later the host phone fills blanks for anyone still missing (`fillMissing`: a 🎲 idea marked `auto`, a `skipped` blank drawing, or "???"). With no clock the host gets "⏭ Move on without X" after 45s, or straight away if X's phone has gone.
+- **The show** (`show: { book, upto }`): the chain's owner taps through their chain page by page on everyone's phone while reading it out (the host can "Turn it for them"). `showNext` takes the position it expects, so double taps move one page.
+- **Points** (`POINTS`, `finishRound`, phase `scores`, breakdown in `tally`). One ❤️ per chain was the v1 rule and it didn't work at the table (Jon, Dec 2026: everyone was screaming with laughter and it scored nothing). Now:
+  - 😂🤩❤️ one reaction per person on EVERY page (`react:Voter:Book:Step`), +1 each to its maker.
+  - 🔊 **Laugh-o-meter**: any one phone taps "Turn on" (needs that tap + microphone permission) and listens (`mic`). Each page's score is its loudest whole second compared with how loud the room normally is (`noise:Book:Step`, 0–100). Loudest page of a chain +5, second +2, nothing under `MIN_NOISE` (reading aloud ≈ 25, chuckle ≈ 50, roar 70+). Only a number leaves the phone, never sound. Not tuned in a real room yet.
+  - ⭐ perfect chain (`sameWords`: ignores case, punctuation, little words, -s/-ing/-es): +3 to everyone on it.

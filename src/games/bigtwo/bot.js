@@ -1,4 +1,5 @@
-import { legalPlays, identifyCombo, isLegalPlay, cardRank, sortForBigTwo } from './rules'
+import { legalPlays, identifyCombo, isLegalPlay, cardRank, sortForBigTwo, doPlay, doPass } from './rules'
+import { readPlayerOrder } from '../../engine/turns'
 import { rankOf } from '../../lib/cards'
 
 // ── Big Two computer player 🤖 ──────────────────────────────
@@ -135,4 +136,24 @@ export function planHand(hand) {
     else groups.push(cards)
   }
   return groups
+}
+
+// A whole go for a player with no phone: decide from the table as it is RIGHT NOW,
+// then play or pass. For bots, and for people whose phone has gone (engine/cover.js).
+export function botMove(storage, id, level = 'medium') {
+  if (storage.get('currentTurn') !== id) return
+  const bt = storage.get('bigTwo')
+  const hands = storage.get('hands')
+  const finished = bt.get('finished') ?? []
+  const stillIn = readPlayerOrder(storage).filter((p) => !finished.includes(p))
+  if (stillIn.length <= 1 || !stillIn.includes(id)) return // game over
+  const move = chooseBigTwoMove({
+    hand: hands.get(id) ?? [],
+    trickType: bt.get('trickType'),
+    mustStartWith3D: bt.get('mustStartWith3D'),
+    level,
+    oppCounts: stillIn.filter((p) => p !== id).map((p) => (hands.get(p) ?? []).length),
+  })
+  if (move) doPlay(storage, { id, cardIds: move.map((c) => c.id) })
+  else doPass(storage, { id })
 }

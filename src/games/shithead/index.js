@@ -1,5 +1,5 @@
 import Board from './Board'
-import { setupShithead, packsFor } from './rules'
+import { setupShithead, packsFor, moveFor, waitingFor } from './rules'
 import stakes from './stakes'
 
 export default {
@@ -11,6 +11,8 @@ export default {
   isOut: (root, p) => (root.shed?.finished ?? []).includes(p),
   deal: { all: true }, // deals 3 down + 3 up + 3 in hand itself
   setup: setupShithead,
+  moveFor,
+  waitingFor,
   lobbyHint: (n) => `${n} player${n === 1 ? '' : 's'} ${packsFor(n) > 1 ? ` · ${packsFor(n)} packs of cards` : ''} · don't be the last one holding cards!`,
   rules: {
     objective: 'Get rid of all your cards — hand, then face-up, then blind face-down. Last one holding cards is the Shithead!',

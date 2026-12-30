@@ -1,13 +1,12 @@
+import { useMove } from '../../engine/moves'
 import { useState } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
 import { SUITS, rankOf, nCards, isRed } from '../../lib/cards'
-import { useTurns, readPlayerOrder } from '../../engine/turns'
+import { useTurns } from '../../engine/turns'
 import { useAutoPass } from '../../engine/autoPass'
 import { useBotTurn, useBots } from '../../engine/bots'
-import { chooseBlackJackMove } from './bot'
-import {
-  canStart, isLegalPlay, effectiveTop, seatAfter, isInvisible, readTable, gameOver, doPlay, doTake,
-} from './rules'
+import { botMove } from './bot'
+import { canStart, isLegalPlay, effectiveTop, seatAfter, isInvisible, readTable, doPlay, doTake } from './rules'
 import GameTable, { Dealing } from '../../components/GameTable'
 import AutoPassNotice from '../../components/AutoPassNotice'
 import CardFace from '../../components/CardFace'
@@ -48,22 +47,12 @@ export default function BlackJackBoard({ playerName }) {
     doTake(storage, id, 'had no match')
   }, [])
 
-  // 🤖 A bot's go: decide from the table as it is RIGHT NOW.
-  const botMove = useMutation(({ storage }, botId, level) => {
-    if (storage.get('currentTurn') !== botId || gameOver(storage)) return
-    const handsObj = storage.get('hands')
-    const table = readTable(storage)
-    const order = readPlayerOrder(storage)
-    const next = seatAfter(order, botId, table.dir)
-    const move = chooseBlackJackMove({ hand: handsObj.get(botId) ?? [], table, level, nextCount: (handsObj.get(next) ?? []).length, players: order.length })
-    if (move) doPlay(storage, { id: botId, cardIds: move.cards.map((c) => c.id), suit: move.suit })
-    else doTake(storage, botId)
-  }, [])
+  const doBotMove = useMove(botMove)
 
   const table = { top: effectiveTop(discard), suit: bj?.suit ?? '', pickup: bj?.pickup ?? 0 }
   const dir = bj?.dir ?? 1
   const winner = hands ? playerOrder.find((p) => (hands[p] ?? []).length === 0) : null
-  useBotTurn({ myId, currentTurn, playerOrder, act: botMove, active: !!bj && !!hands && !winner, watch: lastActionId })
+  useBotTurn({ myId, currentTurn, playerOrder, act: doBotMove, active: !!bj && !!hands && !winner, watch: lastActionId })
 
   const turnHand = hands?.[currentTurn] ?? []
   const turnIsStuck = !!bj && !!hands && !winner && !bots[currentTurn] && turnHand.length > 0 && !turnHand.some((c) => canStart(c, table))

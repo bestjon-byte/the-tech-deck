@@ -1,6 +1,6 @@
 import { rankOf, buildShuffledDeck } from '../../lib/cards'
 import { dealAll } from '../../engine/table'
-import { beginTurns, advanceTurnWhile, getNextTurn } from '../../engine/turns'
+import { beginTurns, advanceTurnWhile, getNextTurn, readPlayerOrder } from '../../engine/turns'
 import { clearAnnouncements, announce } from '../../engine/announce'
 
 // Set up Old Maid: remove one Queen (so it can never be paired — that's the
@@ -84,4 +84,11 @@ export function takeCard(storage, { fromId, toId, index }) {
 
   // Pass to the next player who still holds cards.
   advanceTurnWhile(storage, toId, (pid) => (handsObj.get(pid) ?? []).length === 0)
+}
+
+// 📵 A go for somebody whose phone has gone: take any card.
+export function moveFor(storage, id) {
+  const hands = storage.get('hands')
+  const fromId = nextHolder(readPlayerOrder(storage), id, hands.toJSON())
+  if (fromId) takeCard(storage, { fromId, toId: id, index: Math.floor(Math.random() * hands.get(fromId).length) })
 }

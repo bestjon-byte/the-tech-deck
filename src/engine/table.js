@@ -2,6 +2,7 @@
 //
 // Called from a game's setup, inside a mutation.
 
+import { LiveObject } from '../liveblocks.config'
 import { buildShuffledDeck } from '../lib/cards'
 import { clearAnnouncements } from './announce'
 import { resetWatch } from './spectate'
@@ -16,6 +17,7 @@ export function resetTable(storage) {
   while (order.length > 0) order.delete(0)
   storage.set('paused', null)
   clearAnnouncements(storage) // no leftover message or effect from the last game
+  storage.set('cover', new LiveObject({}))
   resetWatch(storage) // nobody's still watching anybody from last game
 }
 

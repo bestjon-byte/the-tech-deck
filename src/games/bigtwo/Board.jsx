@@ -1,7 +1,7 @@
 import { useMove } from '../../engine/moves'
 import { useState, useMemo } from 'react'
 import { useStorage, useMutation } from '../../liveblocks.config'
-import { readPlayerOrder, seatsAfter } from '../../engine/turns'
+import { seatsAfter } from '../../engine/turns'
 import { useAutoPass } from '../../engine/autoPass'
 import GameTable, { Dealing } from '../../components/GameTable'
 import AutoPassNotice from '../../components/AutoPassNotice'
@@ -10,7 +10,7 @@ import Hand from '../../components/Hand'
 import WinnerScreen from '../../components/WinnerScreen'
 import { Opponent, CardFan } from '../../components/Opponent'
 import { useBotTurn, useBots } from '../../engine/bots'
-import { chooseBigTwoMove } from './bot'
+import { botMove } from './bot'
 import { identifyCombo, isLegalPlay, describeCombo, sortForBigTwo, legalPlays, selectableCardIds, highlightHintIds } from './rules'
 import { nCards } from '../../lib/cards'
 import * as rules from './rules'
@@ -33,24 +33,7 @@ export default function BigTwoBoard({ playerName }) {
   const play = useMutation(({ storage }, args) => rules.doPlay(storage, args), [])
   const pass = useMutation(({ storage }, args) => rules.doPass(storage, args), [])
 
-  // 🤖 A bot's go: decide from the table as it is RIGHT NOW, then play or pass.
-  const botMove = useMutation(({ storage }, botId, level) => {
-    if (storage.get('currentTurn') !== botId) return
-    const bt = storage.get('bigTwo')
-    const handsObj = storage.get('hands')
-    const finished = bt.get('finished') ?? []
-    const stillIn = readPlayerOrder(storage).filter((p) => !finished.includes(p))
-    if (stillIn.length <= 1 || !stillIn.includes(botId)) return // game over
-    const move = chooseBigTwoMove({
-      hand: handsObj.get(botId) ?? [],
-      trickType: bt.get('trickType'),
-      mustStartWith3D: bt.get('mustStartWith3D'),
-      level,
-      oppCounts: stillIn.filter((p) => p !== botId).map((p) => (handsObj.get(p) ?? []).length),
-    })
-    if (move) rules.doPlay(storage, { id: botId, cardIds: move.map((c) => c.id) })
-    else rules.doPass(storage, { id: botId })
-  }, [])
+  const doBotMove = useMove(botMove)
 
   const bots = useBots()
   const finishedNow = bigTwo?.finished ?? []
@@ -58,7 +41,7 @@ export default function BigTwoBoard({ playerName }) {
     myId,
     currentTurn,
     playerOrder,
-    act: botMove,
+    act: doBotMove,
     active: !!bigTwo?.finished && playerOrder.filter((p) => !finishedNow.includes(p)).length > 1,
     watch: lastActionId,
   })

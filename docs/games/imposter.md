@@ -1,0 +1,13 @@
+# 🕵️ Imposter (3+ players)
+
+Code: `src/games/imposter/`. State: storage `imposter`.
+
+Everyone gets the same secret word except the Imposter; clues round the table, secret vote, and a caught Imposter can still escape.
+- **Modes** (lobby): `clueless` — the Imposter KNOWS, sees only the category (+ optional 💡 hint word); `undercover` — the Imposter gets a similar "twin" word (Penguin → Puffin) and doesn't know; `questions` — ❓ everyone gets a question, the Imposter a different one with the same kind of answer, and doesn't know.
+- **Other settings:** word category (13 + Mixed, incl. 🎄 Christmas), clues each per round (1–3), rounds (3/5/8/12), clues said out loud or typed. Questions mode hides category + clue settings.
+- **Phases:** `reveal` (hold the card, "Got it" → `seen:Name`) → `clues` (one speaker at a time, `turn` / `clueTurns`; typed clues in `clue:N`) → `vote` (secret + changeable, `vote:Name`; host can add another lap of clues) → `guess` (caught Imposter picks the word from 12; not in Questions mode) → `result` → next round … → `over` (WinnerScreen).
+- **Questions mode** swaps the clue round for answers: in `reveal` everyone types an answer (`ans:Name`, changeable until all are in), then it goes straight to `vote`, where the REAL question shows at the top and every answer pops up one by one. The Imposter's phone says "That's not YOUR question… defend your answer!"
+- **Rules:** most votes is voted out; a tie means nobody is (the Imposter escapes). Points: **+1** for voting for the Imposter, **+2** to the Imposter if they escape or guess the word (`POINTS`).
+- **Fairness:** the Imposter pick is weighted (`pickImposter`) — rarely the same person twice running (~2% vs 20% pure luck) without strict turns (which would give it away). A Clueless Imposter never speaks first. No word/question repeats within a game.
+- **Words:** `src/games/imposter/words.js` — 13 categories × ~25 lines of `Word|Twin|Hint` (twin = Undercover word, hint = vague nudge that must NOT contain the word). `src/games/imposter/questions.js` — 120 `Real question|Imposter question` pairs (same kind of answer, slightly different spread; "Who in this room…" ones work best).
+- **Why it's designed like this** (research, Dec 2026): most Imposter apps are pass-one-phone; every player having their own phone lets us do hold-to-see secrets, simultaneous secret voting and hidden answers. The top app complaints were the same person being Imposter repeatedly, hints that give the word away, and too few categories. "No word" is the harder/more fun classic; "similar word" (from the app *Undercover*) is easier for beginners; the caught-Imposter guess comes from *The Chameleon*; Questions mode from *Imposter Questions* apps.

@@ -1,5 +1,5 @@
 import Board from './Board'
-import { setupKnockoutWhist } from './rules'
+import { setupKnockoutWhist, moveFor, waitingFor } from './rules'
 import stakes from './stakes'
 
 export default {
@@ -11,6 +11,8 @@ export default {
   isOut: (root, p) => Array.isArray(root.whist?.alive) && !root.whist.alive.includes(p),
   deal: { all: true }, // the game deals each round itself (hands shrink 7→1)
   setup: setupKnockoutWhist,
+  moveFor,
+  waitingFor,
   lobbyHint: (n) => `${n} player${n === 1 ? '' : 's'} · win a trick each round or you're out · last one standing wins`,
   rules: {
     objective: 'Win at least one trick every round to survive — be the last player left in.',

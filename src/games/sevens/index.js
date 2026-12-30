@@ -1,5 +1,5 @@
 import Board from './Board'
-import { setupSevens } from './rules'
+import { setupSevens, moveFor } from './rules'
 import stakes from './stakes'
 
 export default {
@@ -10,6 +10,7 @@ export default {
   Board,
   deal: { all: true },
   setup: setupSevens,
+  moveFor,
   lobbyHint: () => 'Play the 7s, then build up and down each suit · pass if you\'re stuck',
   rules: {
     objective: 'Be the first to play all your cards onto the table.',

@@ -623,3 +623,8 @@ export function nextHand(storage, handNo) {
   if (pkObj.get('phase') !== 'handOver' || pkObj.get('handNo') !== handNo) return
   startHand(storage)
 }
+
+// 📵 A go for somebody whose phone has gone: check if it's free, fold if it isn't.
+export function moveFor(storage, id) {
+  doAction(storage, { id, kind: optionsFor(read(storage), id).canCheck ? 'check' : 'fold' })
+}

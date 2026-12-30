@@ -1,6 +1,6 @@
 import Board from './Board'
 import { handOf } from '../../engine/stakes'
-import { setupSnap } from './rules'
+import { setupSnap, moveFor } from './rules'
 import stakes from './stakes'
 
 export default {
@@ -12,6 +12,7 @@ export default {
   isOut: (root, p) => handOf(root, p).length === 0,
   deal: { all: true },
   setup: setupSnap,
+  moveFor,
   lobbyHint: () => 'Flip cards to the middle · smash SNAP when two match · wrong call costs you 5 cards!',
   rules: {
     objective: 'Win all the cards by being fastest to spot a match.',

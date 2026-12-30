@@ -291,3 +291,25 @@ export function autoPickUp(storage, id) {
   if (pile.length === 0 || canPlayAny(layer === 'hand' ? hand : fu, effectiveTop(pile))) return
   doPickUp(storage, id, "couldn't beat the pile and ")
 }
+
+// Who we're waiting for: before the start it's whoever isn't ready.
+export function waitingFor(root) {
+  if (root.shed?.phase !== 'swap') return root.currentTurn
+  return root.playerOrder.find((p) => !root.shed[`ready:${p}`])
+}
+
+// 📵 A go for somebody whose phone has gone: the lowest cards that'll go, saving the
+// 2s, 3s and 10s for when they're needed.
+export function moveFor(storage, id) {
+  const sh = storage.get('shed')
+  if (sh.get('phase') === 'swap') return setReady(storage, { id })
+  const hand = storage.get('hands').get(id) ?? []
+  const faceUp = sh.get(`fu:${id}`) ?? []
+  const source = layerOf(hand, faceUp)
+  if (source === 'faceDown') return play(storage, { id, source, keys: [0] })
+  const top = effectiveTop(readPile(storage))
+  const cost = (c) => (['2', '3', '10'].includes(rankOf(c)) ? 20 : shedVal(c))
+  const ok = (source === 'hand' ? hand : faceUp).filter((c) => canPlay(c, top)).sort((a, b) => cost(a) - cost(b))
+  if (!ok.length) return autoPickUp(storage, id)
+  play(storage, { id, source, keys: ok.filter((c) => rankOf(c) === rankOf(ok[0])).map((c) => c.id) })
+}

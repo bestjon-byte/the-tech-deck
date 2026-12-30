@@ -1,4 +1,4 @@
-import { SUITS, rankOf, suitOf, buildShuffledDeck, isRed } from '../../lib/cards'
+import { SUITS, rankOf, suitOf, buildShuffledDeck, isRed, mostOf } from '../../lib/cards'
 import { beginTurns } from '../../engine/turns'
 import { clearAnnouncements, announce } from '../../engine/announce'
 
@@ -317,4 +317,20 @@ export function pickTrump(storage, { id, suit }) {
     kind: 'slam', tone: 'gold', title: 'TRUMPS!', emoji: suit, red: isRed(suit), sound: 'zap',
     who: id, sub: `${id} chose ${suit}`, subMe: `You chose ${suit}`,
   })
+}
+
+// Who we're waiting for: between rounds it's whoever picks trumps.
+export function waitingFor(root) {
+  if (root.whist?.phase === 'pickTrump') return root.whist.trumpPicker
+  return root.whist?.trickWinner ? null : root.currentTurn
+}
+
+// 📵 A go for somebody whose phone has gone: trumps are their longest suit, and they
+// play the lowest card they're allowed to.
+export function moveFor(storage, id) {
+  const w = storage.get('whist')
+  const hand = storage.get('hands').get(id) ?? []
+  if (w.get('phase') === 'pickTrump') return pickTrump(storage, { id, suit: mostOf(hand) })
+  const ok = hand.filter((c) => legalWhistPlay(c, hand, w.get('leadSuit'))).sort((a, b) => cardValue(a) - cardValue(b))
+  if (ok.length) playCard(storage, { id, cardId: ok[0].id })
 }

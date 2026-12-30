@@ -1,6 +1,6 @@
 import { dealToPlayers } from '../../engine/table'
 import { announce, clearAnnouncements } from '../../engine/announce'
-import { advanceTurn, beginTurns } from '../../engine/turns'
+import { advanceTurn, beginTurns, readPlayerOrder } from '../../engine/turns'
 import { rankOf } from '../../lib/cards'
 
 // ── Go Fish rule: completing a "book" ──────────────────────
@@ -111,4 +111,16 @@ export function setupGoFish({ storage, playerIds, count }) {
     booksObj.set(pid, bookRanks)
   }
   clearAnnouncements(storage)
+}
+
+const anyOf = (list) => list[Math.floor(Math.random() * list.length)]
+
+// 📵 A go for somebody whose phone has gone: ask anyone for anything they hold.
+export function moveFor(storage, id) {
+  const hands = storage.get('hands')
+  const mine = hands.get(id) ?? []
+  if (mine.length === 0) return emptyHandMove(storage, id)
+  const others = readPlayerOrder(storage).filter((p) => p !== id)
+  const withCards = others.filter((p) => (hands.get(p) ?? []).length > 0)
+  askForRank(storage, { askerId: id, targetId: anyOf(withCards.length ? withCards : others), rank: rankOf(anyOf(mine)) })
 }

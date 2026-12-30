@@ -1,5 +1,6 @@
 import { rankOf, suitOf, SUITS } from '../../lib/cards'
-import { startableCards, isBlackJack, isRedJack } from './rules'
+import { startableCards, isBlackJack, isRedJack, seatAfter, readTable, gameOver, doPlay, doTake } from './rules'
+import { readPlayerOrder } from '../../engine/turns'
 
 // ── Black Jack computer player 🤖 ───────────────────────────
 // chooseBlackJackMove() returns { cards, suit } to play (cards in the order
@@ -86,4 +87,17 @@ export function chooseBlackJackMove({ hand, table, level, nextCount = 7, players
   let best = [...opts].sort((a, b) => score(b) - score(a))[0]
   if (rankOf(best[0]) === '7' && best.length % 2 === 0 && level === 'hard') best = best.slice(0, -1) // keep it odd so it actually reverses
   return { cards: best, suit: bestSuit(hand, best) }
+}
+
+// A whole go for a player with no phone: decide from the table as it is RIGHT NOW.
+// For bots, and for people whose phone has gone (engine/cover.js).
+export function botMove(storage, id, level = 'medium') {
+  if (storage.get('currentTurn') !== id || gameOver(storage)) return
+  const hands = storage.get('hands')
+  const table = readTable(storage)
+  const order = readPlayerOrder(storage)
+  const next = seatAfter(order, id, table.dir)
+  const move = chooseBlackJackMove({ hand: hands.get(id) ?? [], table, level, nextCount: (hands.get(next) ?? []).length, players: order.length })
+  if (move) doPlay(storage, { id, cardIds: move.cards.map((c) => c.id), suit: move.suit })
+  else doTake(storage, id)
 }

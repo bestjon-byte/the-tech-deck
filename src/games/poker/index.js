@@ -1,5 +1,5 @@
 import Board from './Board'
-import { setupPoker, START_CHIPS, START_BLINDS, BLINDS_UP_EVERY } from './rules'
+import { setupPoker, START_CHIPS, START_BLINDS, BLINDS_UP_EVERY, moveFor } from './rules'
 
 export default {
   id: 'poker',
@@ -10,6 +10,7 @@ export default {
   isOver: (root) => root.poker?.phase === 'gameOver',
   deal: { all: true }, // the game deals each hand itself
   setup: setupPoker,
+  moveFor,
   bots: { max: 8 }, // 🤖 computer players, up to 8 at the table
   bank: true, // 💰 players bring their saved chips (lib/bank.js) — shown in the lobby
   lobbyHint: (n) => `${n} player${n === 1 ? '' : 's'} · bring your 💰 chips (bots get ${START_CHIPS}) · blinds ${START_BLINDS.small}/${START_BLINDS.big}, doubling every ${BLINDS_UP_EVERY} hands`,

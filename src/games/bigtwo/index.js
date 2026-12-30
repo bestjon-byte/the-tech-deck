@@ -1,4 +1,5 @@
 import Board from './Board'
+import { botMove } from './bot'
 import { setupBigTwo } from './rules'
 import stakes from './stakes'
 
@@ -11,6 +12,7 @@ export default {
   isOut: (root, p) => (root.bigTwo?.finished ?? []).includes(p),
   deal: { all: true }, // deals a fixed hand size: 13 each for 4 players, 17 each for 2 or 3
   setup: setupBigTwo,
+  moveFor: botMove, // an away player goes like a 😎 medium bot
   bots: { max: 4 }, // 🤖 computer players allowed, up to 4 players in total
   maxPlayers: 4, // 13 or 17 cards each only works for 2–4
   lobbyHint: (n) => {

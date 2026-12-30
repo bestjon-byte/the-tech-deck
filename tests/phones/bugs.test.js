@@ -134,3 +134,27 @@ test.concurrent('only one host after someone takes over', async () => {
   expect(await jon.button('Start Game').count()).toBe(0)
   expect(await sam.button('Start Game').count()).toBe(1)
 })
+
+test.concurrent('when a phone goes, you can play for them until they\'re back', async () => {
+  const { phones: [jon, sam, kate], code } = await table('Crazy Eights', ['Jon', 'Sam', 'Kate'])
+  await sam.page.goto('about:blank') // Sam's battery's gone
+  const offer = kate.button('Play for Sam')
+  for (let i = 0; i < 40 && !await offer.count(); i++) {
+    for (const p of [jon, kate]) await p.button('Draw a card').click({ timeout: 200 }).catch(() => {})
+    await sleep(300)
+  }
+  await offer.click()
+  await jon.page.getByText('Playing for Sam').waitFor()
+  await jon.page.locator('.turn-banner', { hasNotText: 'Sam' }).waitFor({ timeout: 8000 })
+  // Sam's back, with the job of playing as Sam.
+  await sam.page.goBack()
+  await sam.button(`Rejoin ${code}`).click()
+  await sam.page.waitForSelector('.hand .card')
+  for (let i = 0; i < 40 && !await sam.page.getByText('Your turn').count(); i++) {
+    for (const p of [jon, kate]) await p.button('Draw a card').click({ timeout: 200 }).catch(() => {})
+    await sleep(200)
+  }
+  await sleep(4000)
+  expect(await sam.page.getByText('Your turn').count()).toBe(1) // nobody's played it for them
+  expect(await jon.page.locator('.away-cover').count()).toBe(0)
+})

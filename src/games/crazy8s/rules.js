@@ -1,4 +1,4 @@
-import { rankOf, suitOf, isRed, shuffle } from '../../lib/cards'
+import { rankOf, suitOf, isRed, shuffle, mostOf } from '../../lib/cards'
 import { dealToPlayers } from '../../engine/table'
 import { beginTurns, advanceTurn } from '../../engine/turns'
 import { clearAnnouncements, announce } from '../../engine/announce'
@@ -103,4 +103,13 @@ export function autoDraw(storage, id) {
   const hand = storage.get('hands').get(id) ?? []
   if (hand.length === 0 || hand.some((c) => isPlayable(c, top, declared))) return
   doDraw(storage, id, 'had no match')
+}
+
+// 📵 A go for somebody whose phone has gone: play what they can, keeping 8s for last.
+export function moveFor(storage, id) {
+  const hand = storage.get('hands').get(id) ?? []
+  const ok = hand.filter((c) => isPlayable(c, storage.get('discardPile').get(0), storage.get('declaredSuit')))
+  const card = ok.find((c) => rankOf(c) !== '8') ?? ok[0]
+  if (card) playCard(storage, { id, cardId: card.id, chosenSuit: mostOf(hand.filter((c) => c !== card)) })
+  else drawCard(storage, id)
 }

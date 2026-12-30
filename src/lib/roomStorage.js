@@ -35,6 +35,7 @@ export const newRoomStorage = (host = null) => ({
   note: new LiveObject({}), // ✂️ Dodgy Note (games/note/rules.js) — replaced every round
   gameOptions: null, // the host's lobby settings for this game (talking games), reused by Play Again
   watch: new LiveObject({}), // 👀 spectator requests (engine/spectate.js)
+  cover: new LiveObject({}), // 📵 away players being played for (engine/cover.js)
   stakes: new LiveObject({ unit: 0, id: '', result: null }), // 💰 playing for chips (engine/stakes.js)
   bots: new LiveObject({}), // computer players: name → 'easy' | 'medium' | 'hard'
   lastDealCount: 5,

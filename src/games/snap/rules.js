@@ -141,3 +141,6 @@ export function awardPile(storage, match) {
 
   skipEmpty(storage)
 }
+
+// 📵 A go for somebody whose phone has gone: just the flip. Nobody snaps for them!
+export const moveFor = flipCard

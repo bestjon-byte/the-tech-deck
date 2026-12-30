@@ -1,4 +1,5 @@
 import Board from './Board'
+import { botMove } from './bot'
 import { setupBlackJack } from './rules'
 import stakes from './stakes'
 
@@ -10,6 +11,7 @@ export default {
   Board,
   deal: { pickable: false, perPlayer: (n) => (n <= 6 ? 7 : 5) },
   setup: setupBlackJack,
+  moveFor: botMove, // an away player goes like a 😎 medium bot
   bots: { max: 8 }, // 🤖 computer players allowed
   maxPlayers: 8, // 5 cards each at 7–8 players still leaves a draw pile
   lobbyHint: (n) => `${n <= 6 ? 7 : 5} cards each · like Uno: match suit or number · 2 = pick up 2 · Black Jack = pick up 7`,

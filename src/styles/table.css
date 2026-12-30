@@ -594,3 +594,32 @@
   animation-fill-mode: forwards;
 }
 @keyframes autopassBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* 📵 "Sam's phone is away · Play for Sam": sits over "Sam's turn…" */
+.away-cover {
+  position: fixed;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  z-index: 140;
+  min-height: 44px;
+  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font: 700 0.88rem -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  color: white;
+  background: rgba(30, 41, 82, 0.96);
+  animation: msgIn 0.25s ease;
+}
+.away-cover button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  color: #1c1400;
+  background: #FF9F0A;
+  cursor: pointer;
+}

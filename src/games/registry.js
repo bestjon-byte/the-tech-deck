@@ -20,6 +20,8 @@
 //   options    the host's settings: [{ id, label, default, choices: [{ value, label,
 //              desc? }], showIf?(opts) }]. `setup` gets them as `options`
 //   bots       { max }: 🤖 computer players allowed
+//   moveFor    (storage, name) => one sensible go for somebody whose phone has gone, and
+//   waitingFor (root) => who the game's stuck on, if it isn't `currentTurn` (engine/cover.js)
 //   stakes     { summary, settle(root) }: how it pays out for chips (engine/stakes.js)
 //   isOut      (root, name) => is this player out? Then they can spectate (engine/spectate.js)
 //   isOver     (root) => has it finished? (only if `stakes` can't tell)

@@ -73,3 +73,6 @@ export const nCards = (n) => plural(n, 'card')
 
 // Is this suit drawn in red?
 export const isRed = (suit) => suit === '♥' || suit === '♦'
+
+// The suit there's most of (any suit, if there are no cards).
+export const mostOf = (cards) => [...SUITS].sort((a, b) => cards.filter((c) => suitOf(c) === b).length - cards.filter((c) => suitOf(c) === a).length)[0]

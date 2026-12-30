@@ -1,6 +1,6 @@
 import Board from './Board'
 import { handOf } from '../../engine/stakes'
-import { setupGoFish } from './rules'
+import { setupGoFish, moveFor } from './rules'
 import stakes from './stakes'
 
 export default {
@@ -12,6 +12,7 @@ export default {
   isOut: (root, p) => handOf(root, p).length === 0 && (root.deck ?? []).length === 0,
   deal: { pickable: false, perPlayer: (n) => (n <= 2 ? 7 : 5) },
   setup: setupGoFish,
+  moveFor,
   lobbyHint: (n) => `${n <= 2 ? 7 : 5} cards each · ask for matching ranks · most books when all 13 are down wins`,
   rules: {
     objective: "Collect 'books' — all four cards of the same number (four Kings, four 7s…).",

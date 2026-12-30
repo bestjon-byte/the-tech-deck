@@ -1,5 +1,5 @@
 import Board from './Board'
-import { setupCrazyEights } from './rules'
+import { setupCrazyEights, moveFor } from './rules'
 import stakes from './stakes'
 
 export default {
@@ -10,6 +10,7 @@ export default {
   Board,
   deal: { pickable: false, perPlayer: (n) => (n <= 2 ? 7 : 5) },
   setup: setupCrazyEights,
+  moveFor,
   lobbyHint: () => 'Match the suit or number · 8s are wild · first to empty their hand wins',
   rules: {
     objective: 'Be the first to get rid of all your cards.',

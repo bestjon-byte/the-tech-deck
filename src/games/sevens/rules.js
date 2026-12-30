@@ -91,3 +91,11 @@ export const readTable = (storage) => {
   for (let i = 0; i < table.length; i++) all.push(table.get(i))
   return all
 }
+
+// 📵 A go for somebody whose phone has gone.
+export function moveFor(storage, id) {
+  const ranges = suitRanges(readTable(storage))
+  const card = (storage.get('hands').get(id) ?? []).find((c) => canPlay(c, ranges))
+  if (card) playCard(storage, { id, cardId: card.id })
+  else pass(storage, id)
+}

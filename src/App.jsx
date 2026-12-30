@@ -22,6 +22,7 @@ import { readBotNames, useBots } from './engine/bots'
 import HowToPlay from './components/HowToPlay'
 import FXLayer from './components/FXLayer'
 import PauseScreen from './components/PauseScreen'
+import AwayCover from './components/AwayCover'
 import { StakesKeeper } from './components/Stakes'
 import Spectate from './components/Spectate'
 import { setSoundOnTv } from './lib/sfx'
@@ -92,6 +93,7 @@ function GameHost({ playerName, roomCode, isHost, onLeave, onExitToLobby }) {
       <FXLayer myId={playerName} />
       <StakesKeeper myId={playerName} game={game} />
       {game.kind !== 'talk' && game.spectate !== false && <Spectate myId={playerName} game={game} />}
+      <AwayCover me={playerName} game={game} />
       <PauseScreen roomCode={roomCode} />
       <HowToPlay game={game} open={helpOpen} onClose={() => setHelpOpen(false)} />
     </GameContext.Provider>
