@@ -4,7 +4,7 @@ Instructions for Claude (or anyone) adding a new theme — Dinosaurs, Footballer
 Trains, whatever. A pack is **data only**: one JS file, one line of wiring, then
 real photos. You should NOT need to touch the rules, the bot or the board.
 
-Existing packs to copy from (`src/games/packs/`):
+Existing packs to copy from (`src/games/statattack/packs/`):
 
 | Pack | File | Worth copying for |
 |---|---|---|
@@ -30,7 +30,7 @@ Existing packs to copy from (`src/games/packs/`):
   it's the game's look we keep original, never copy the real Top Trumps
   branding or name (it's a trademark; our game is "Stat Attack").
 
-## 2. Write `src/games/packs/<id>.js`
+## 2. Write `src/games/statattack/packs/<id>.js`
 
 ```js
 export const DINOS = {
@@ -65,7 +65,7 @@ Line format: `Name | Flag | Year | Emoji | stat1 | stat2 | … | Fun fact`
 
 ## 3. Wire it in (one line)
 
-In `src/games/packs/index.js`: import it and add it to `PACK_LIST`. That's it —
+In `src/games/statattack/packs/index.js`: import it and add it to `PACK_LIST`. That's it —
 the lobby's pack picker, the rules, the bots and the board all read from there.
 
 Optional: a colour theme in `src/App.css` next to `.sa-board.pack-fish`:
@@ -108,7 +108,7 @@ python3 scripts/pack-photos.py <id> --add "Card name=/path/photo.jpg" "Other car
   thumbnails at `…/thumb/<a>/<ab>/<Name>/250px-<Name>` (use the standard sizes
   250 / 500 — odd sizes get rate-limited harder).
 - It writes `public/packs/<id>/<slug>.jpg` (480px, ~30 KB) and
-  `src/games/packs/photos-<id>.json` (file, author, licence, source page). The
+  `src/games/statattack/packs/photos-<id>.json` (file, author, licence, source page). The
   card shows a small 📷 credit that links to the source — that's what the
   CC BY / CC BY-SA licences ask for, so never remove it.
 - **Look at the contact sheet** (`SHEET_DIR=… ` sets where it goes, default

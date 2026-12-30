@@ -1,6 +1,6 @@
 import { rankOf } from '../lib/cards'
 import { payTo, tallyOf } from '../engine/stakes'
-import { cardPoints } from './rules/blackJack'
+import { cardPoints } from './blackjack/rules'
 
 // ── 💰 What each game pays out when played for chips ───────
 // Every entry: summary (the rules in words) + settle(root) → null while the

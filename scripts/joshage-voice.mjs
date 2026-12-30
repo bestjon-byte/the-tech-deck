@@ -1,10 +1,10 @@
 // ── 🎙️ Make Joshage's voice clips ───────────────────────────
 //
-// Run after adding or changing questions in src/games/words/joshageQuestions.js:
+// Run after adding or changing questions in src/games/joshage/questions.js:
 //
 //   node scripts/joshage-voice.mjs
 //
-// It works out every line Joshage says (src/games/rules/joshageVoice.js),
+// It works out every line Joshage says (src/games/joshage/voice.js),
 // records any that are missing into public/sounds/joshage/ and deletes clips
 // nothing uses any more. The recording is done by scripts/joshage-voice.py with
 // the free Kokoro text-to-speech model (voice "bm_fable", British male).
@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { homedir, tmpdir } from 'node:os'
-import { allLines, clipName } from '../src/games/rules/joshageVoice.js'
+import { allLines, clipName } from '../src/games/joshage/voice.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dir = join(root, 'public/sounds/joshage')
