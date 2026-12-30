@@ -1,7 +1,8 @@
 import { Fragment, useState, useEffect, useMemo } from 'react'
 import { RoomProvider, useStorage, useOthers, useStatus, useUpdateMyPresence } from '../liveblocks.config'
 import { newRoomStorage } from '../lib/roomStorage'
-import { useNoticeboard, useRecent } from '../lib/noticeboard'
+import { useNoticeboard, useFrontDoor, useRecent } from '../lib/noticeboard'
+import { useHouse, saveHouse } from '../lib/house'
 import { gameNow } from '../lib/gameClock'
 import { useClockPause } from '../engine/pause'
 import { useKeepAwake } from '../lib/keepAwake'
@@ -9,6 +10,8 @@ import { hueOf } from '../lib/looks'
 import { useCalm } from '../lib/motion'
 import { isMuted, setMuted, playSfx, playVoice, startTvSound, useSoundReady } from '../lib/sfx'
 import ErrorBoundary from '../components/ErrorBoundary'
+import HouseSync from '../components/HouseSync'
+import RoomTrouble from '../components/RoomTrouble'
 import FXLayer, { Confetti } from '../components/FXLayer'
 import CardFace from '../components/CardFace'
 import CardBack from '../components/CardBack'
@@ -23,24 +26,17 @@ import { useReceiveInk } from '../lib/liveInk'
 // a move and never writes anything. It draws only what publicView() gives it.
 //
 // Nobody wants to type with a TV remote, so the telly follows the people:
-//   • on the first screen, it jumps into the next game anyone creates
-//   • someone who's played on this TV makes a new room → it counts down and goes
-//     there by itself ("Stay here" stops it)
+//   • on the first screen, it jumps into the next game made in this house
+//   • someone here makes a new room → it counts down and goes there by itself
+//     ("Stay here" stops it)
 //   • they tap "📺 Bring the TV here" on their phone → it goes straight away
-//   • a name it's never seen → it only asks (it might be another house's game)
 //   • everyone's left, and there's a newer game → it follows them
+// "This house" is the house of the last room it showed (lib/house.js). Games in
+// other houses never move it. A brand new telly shows a list to pick from, once.
 
 const FOLLOW_MS = 8000 // room empty for this long → go to the newest game
 const MOVE_SECS = 8 // countdown before moving to somebody's new room
-const ASK_MS = 30000 // how long to offer a stranger's room
 
-const FAMILY_KEY = 'tech-deck-tv-family' // names that have played on this telly
-const family = () => { try { return JSON.parse(localStorage.getItem(FAMILY_KEY)) ?? [] } catch { return [] } }
-function remember(names) {
-  const now = family()
-  const all = [...new Set([...now, ...names])]
-  if (all.length > now.length) try { localStorage.setItem(FAMILY_KEY, JSON.stringify(all.slice(-60))) } catch { /* private mode */ }
-}
 // Notes are told apart by what's on them, never by the clock (tellies' clocks are often wrong).
 const noteId = (n) => (n ? `${n.code}@${n.at}` : '')
 
@@ -51,9 +47,11 @@ const roomInUrl = () => {
 
 export default function TvApp() {
   const [room, setRoom] = useState(roomInUrl)
-  const board = useNoticeboard()
+  const house = useHouse()
+  const board = useNoticeboard(house)
   const latest = useRecent(board?.latest)
   const [handled, setHandled] = useState(null) // the notes we've already dealt with
+  const [chosen, setChosen] = useState(false) // somebody's told us which room to show
   useKeepAwake()
   useEffect(startTvSound, [])
 
@@ -64,26 +62,29 @@ export default function TvApp() {
   // Remember the room in the address, so a refresh (or a power cut) comes straight back.
   useEffect(() => { history.replaceState(null, '', `/?tv=${room}`) }, [room])
 
-  const allHandled = () => setHandled({ latest: noteId(board?.latest), tv: noteId(board?.tv), chosen: true })
-  const go = (code) => { allHandled(); setRoom(code) }
+  const allHandled = () => { if (board) setHandled({ house: house.id, latest: noteId(board.latest), tv: noteId(board.tv) }) }
+  const go = (code) => { allHandled(); setChosen(true); setRoom(code) }
 
-  // Whatever was on the board when we switched on is old news.
-  if (board && !handled) setHandled({ latest: noteId(board.latest), tv: noteId(board.tv), chosen: false })
+  // Whatever was on the board when we switched on (or changed house) is old news.
+  const ready = !!board && handled?.house === house.id
+  if (board && !ready) allHandled()
   // Something new's been pinned: a phone calling us over beats a newly made room.
   let call = null
-  if (board && handled) {
+  if (ready) {
     if (noteId(board.tv) !== handled.tv) call = { ...board.tv, asked: true }
     else if (noteId(board.latest) !== handled.latest) call = board.latest
   }
   if (call && call.code === room) allHandled()
   else if (call && !room) go(call.code) // just waiting for a game → jump in
 
-  if (!room) return <TvWelcome latest={latest} onJoin={go} />
+  if (!room) return <TvWelcome house={house} latest={latest} onJoin={go} />
   // Somebody picked this room with the remote? Then don't wander off to an older note.
-  const next = handled?.chosen ? null : latest
+  const next = chosen ? null : latest
   return (
     <ErrorBoundary key={room}>
       <RoomProvider id={`windy-${room}`} initialPresence={{ tv: true }} initialStorage={newRoomStorage}>
+        <HouseSync />
+        <RoomTrouble roomCode={room} onLeave={() => go('')} />
         <TvRoom room={room} latest={next} call={call && call.code !== room ? call : null} onRoom={go} onStay={allHandled} />
       </RoomProvider>
     </ErrorBoundary>
@@ -91,26 +92,19 @@ export default function TvApp() {
 }
 
 // "Joshua made a new room": move there, unless someone says not to.
-function MoveOver({ call, empty, onGo, onStay }) {
-  const [known] = useState(() => family().includes(call.by))
+function MoveOver({ call, onGo, onStay }) {
   const [left, setLeft] = useState(MOVE_SECS)
-  const auto = known || empty
-  const now = known && call.asked
   useEffect(() => {
-    if (now) return onGo()
-    if (!auto) {
-      const t = setTimeout(onStay, ASK_MS)
-      return () => clearTimeout(t)
-    }
+    if (call.asked) return onGo()
     const t = setTimeout(() => (left > 1 ? setLeft(left - 1) : onGo()), 1000)
     return () => clearTimeout(t)
-  }, [now, auto, left]) // eslint-disable-line react-hooks/exhaustive-deps -- a countdown, not a listener
-  if (now) return null
+  }, [call.asked, left]) // eslint-disable-line react-hooks/exhaustive-deps -- a countdown, not a listener
+  if (call.asked) return null
   return (
     <div className="tv-move" role="alertdialog" aria-label="New room">
       <div>
-        <b>{call.asked ? `📺 ${call.by} wants the TV in ${call.code}` : `🆕 ${call.by} made a new room: ${call.code}`}</b>
-        {auto && <span>Going there in {left}…</span>}
+        <b>🆕 {call.by} made a new room: {call.code}</b>
+        <span>Going there in {left}…</span>
       </div>
       <button className="tv-btn go" autoFocus onClick={onGo}>Go now</button>
       <button className="tv-btn" onClick={onStay}>Stay here</button>
@@ -118,22 +112,29 @@ function MoveOver({ call, empty, onGo, onStay }) {
   )
 }
 
-function TvWelcome({ latest, onJoin }) {
+function TvWelcome({ house, latest, onJoin }) {
+  const others = useFrontDoor(house) // other houses: there to pick, but never jumped into
   const [code, setCode] = useState('')
   return (
     <div className="tv tv-welcome">
       <div className="tv-huge">📺</div>
       <h1>The Tech Deck TV</h1>
-      <p className="tv-dim">Make a game on your phone and it'll pop up here by itself</p>
+      <p className="tv-dim">{house ? `🏠 ${house.name}'s house. Make a game on your phone and it'll pop up here by itself` : "First time on this TV? Make a game on your phone, then pick it here"}</p>
       <form className="tv-join" onSubmit={(e) => { e.preventDefault(); if (code.length === 4) onJoin(code) }}>
         {latest && (
           <button type="button" className="tv-btn go" autoFocus onClick={() => onJoin(latest.code)}>
             Show {latest.code} <small>made by {latest.by} · {latest.ago}</small>
           </button>
         )}
+        {others.map((o, i) => (
+          <button key={o.code} type="button" className={`tv-btn${house ? '' : ' go'}`} autoFocus={!latest && i === 0} onClick={() => onJoin(o.code)}>
+            {o.code} <small>🏠 {o.house}'s house · made by {o.by} · {o.ago}</small>
+          </button>
+        ))}
         <input className="tv-code-input" maxLength={4} placeholder="or type a code" aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         <button className="tv-btn" disabled={code.length !== 4}>Go</button>
       </form>
+      {house && <button className="tv-mini" onClick={() => saveHouse(null)}>Not {house.name}'s house?</button>}
     </div>
   )
 }
@@ -152,8 +153,6 @@ function TvRoom({ room, latest, call, onRoom, onStay }) {
   useEffect(() => { updateMyPresence({ sound: sound && ready }) }, [sound, ready, updateMyPresence])
   const paused = view?.paused ?? null
   useClockPause(!!paused)
-  const here = people.join('\n')
-  useEffect(() => { if (here) remember(here.split('\n')) }, [here])
 
   // Everybody's gone, and there's a newer game → follow them.
   const next = people.length === 0 && latest && latest.code !== room ? latest.code : null
@@ -183,7 +182,7 @@ function TvRoom({ room, latest, call, onRoom, onStay }) {
           <p className="tv-note">{paused} needs a minute</p>
         </div>
       )}
-      {call && <MoveOver key={noteId(call)} call={call} empty={people.length === 0} onGo={() => onRoom(call.code)} onStay={onStay} />}
+      {call && <MoveOver key={noteId(call)} call={call} onGo={() => onRoom(call.code)} onStay={onStay} />}
     </div>
   )
 }

@@ -32,7 +32,8 @@ src/
   lib/
     cards.js            ← SUITS/VALUES, buildShuffledDeck, sortCards, rankOf/suitOf
     identity.js         ← localStorage name + last room, makeRoomCode
-    noticeboard.js      ← 📌 shared Liveblocks room `windy-noticeboard`: pinNewRoom(code, by) on Create; useLatestRoom() → { code, by, ago } for the Join screen (hidden after 12h); callTv(code, by) = "📺 Bring the TV here"
+    house.js            ← 🏠 which house this phone/TV is in ({ id, name }, localStorage `tech-deck-house`). First Create starts one, the room stores it (`house`), everyone who joins adopts it (components/HouseSync.jsx). "Not here?" on Landing / the TV's first screen leaves it
+    noticeboard.js      ← 📌 one Liveblocks room per house (`windy-house-<id>`: `latest`, `tv`) + `windy-front-door` (newest game per house, for phones/TVs with no house yet). pinNewRoom(code, by, house) on Create; useNoticeboard(house), useFrontDoor(notMine), useRecent(note) (hidden after 12h); callTv(code, by, house) = "📺 Bring the TV here". Separate rooms on purpose: a Liveblocks room only holds 10 connections
     gameClock.js        ← ⏱️ gameNow() / useElapsed(): clocks that stop while the game's paused. NEVER use Date.now() for a countdown
     laughMeter.js       ← 🔊 laugh-o-meter: useLaughMic (the phone that listens), useNoise (everyone else's needle), createMeter (the sums)
     seen.js             ← questions this phone has already had (localStorage), so Joshage doesn't repeat itself between games
@@ -193,7 +194,7 @@ The lobby button, deal picker, game screen, help pop-up and Play Again all pick 
 
 ## 📺 The TV (`/tv`)
 A screen everyone can see. It shows the table, whose turn, scores and reveals, but **never a secret**.
-- **Open** `the-tech-deck.vercel.app/tv` (= `/?tv=ABCD`; `vercel.json` sends every unknown address to the app instead of a 404, and `isTvPage.js` accepts /TV, /tv. etc.). No typing needed: from its first screen it jumps into the next game anyone creates (noticeboard). Already in a room? When someone who's played on this TV before (names in localStorage `tech-deck-tv-family`) makes a new one, it counts down 8s and moves ("Stay here" stops it); "📺 Bring the TV here" on a phone moves it at once; a name it doesn't know only gets asked about. It also follows if everyone's left for 8s.
+- **Open** `the-tech-deck.vercel.app/tv` (= `/?tv=ABCD`; `vercel.json` sends every unknown address to the app instead of a 404, and `isTvPage.js` accepts /TV, /tv. etc.). No typing needed. A brand new telly lists the newest game in each house to pick from; from then on it belongs to that house (`lib/house.js`) and games in other houses never move it. From its first screen it jumps into the next game made in its house. Already in a room? A new one in its house → counts down 8s and moves ("Stay here" stops it); "📺 Bring the TV here" on a phone moves it at once. It also follows if everyone's left for 8s.
 - **Sound:** the TV does the voice and the big shared sounds, and phones only keep little personal ones (`JUST_FOR_ME` in sfx.js). It says so in its presence (`sound: true`) only when sound really works; browsers need one press first, so it shows "Press OK for sound", and until then the host's phone talks. A view's `sfx` / `say` play when its phase starts, so new shared sounds must be added there too.
 - It joins the room with presence `{ tv: true }` and **no `playerId`**, so it isn't a player. It never writes to storage and must never use `useInCharge`. Anything on phones that counts `useOthers()` must skip people without a `playerId`.
 - **`src/tv/publicView.js` is the spoiler wall.** It copies the public bits out of storage; `TvApp.jsx` / `TvStage.jsx` draw ONLY that. Never read game storage in those two.
@@ -257,7 +258,7 @@ Room id: `windy-<CODE>`. Defined in `src/lib/roomStorage.js`:
 
 ## Screens / Flow
 1. **Name screen** — first launch; name saved as `windy-player-name` (editable later on landing + lobby ✏️)
-2. **Landing** — Create / Join / Rejoin last game (`windy-last-room`); the Join form shows a one-tap **📌 Newest game ABCD · made by Dad · 3 min ago** from the noticeboard room (Create pins it); 💰 bank pill ("Your chips: 3,450" / bust notice); small version tag, e.g. **"Updated 18 Oct, 13:51 · v5c6b488"** at the bottom
+2. **Landing** — Create / Join / Rejoin last game (`windy-last-room`); the Join form shows a one-tap **📌 Newest game ABCD · made by Dad · 3 min ago** from the noticeboard room (Create pins it), this house only (no house yet → up to 3, labelled by house); 💰 bank pill ("Your chips: 3,450" / bust notice); small version tag, e.g. **"Updated 18 Oct, 13:51 · v5c6b488"** at the bottom
 3. **Lobby** — room code, players, 🃏/🗣️ switch + swipeable game picker + the game's own settings + Start (host only; it reopens on the last game played); joiners wait. "Room not found" shows if a joiner sees nobody after 4s. Host also gets bot buttons (games with `bots`) and **💰 Play for chips? Off/1/5/10/25 per point** (games with `stakes`; resets to Off each time the lobby opens); players' banks show beside names when chips are in play
 4. **Game board** — from the registry; WinnerScreen gives the host Play Again / Choose Game
 - `isCreator` is local App state (`true` from Create, or from rejoining the room this phone made).
@@ -297,6 +298,7 @@ Room id: `windy-<CODE>`. Defined in `src/lib/roomStorage.js`:
 - Poker runout timings: `RUNOUT_MS` / `DRUMROLL_MS` at the top of `PokerBoard.jsx`; normal (non-all-in) showdowns resolve instantly by design.
 
 ## Liveblocks Badge & Keys
+- **Free plan limits (checked Dec 2026):** 10 connections per room *including the TV* (same on Pro) → `components/RoomTrouble.jsx` says so (error 4005); 3,000 collaboration minutes a month = every connected phone/TV × minutes, then it STOPS until the 1st. Usage: liveblocks.io/dashboard/usage
 - The free-plan `#liveblocks-badge` is hidden in `App.css`
 - Liveblocks v3 `LiveObject` has **no `toObject()`** — use `.keys()`, `.get()`, `.toJSON()`.
 - `.env.local`: `VITE_LIVEBLOCKS_PUBLIC_KEY` (frontend) and `LIVEBLOCKS_SECRET_KEY` (only for the REST API above — never use it in frontend code)

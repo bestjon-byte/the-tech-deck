@@ -1,37 +1,48 @@
 // ── 📌 The noticeboard: "who made the newest game?" ─────────
 // Every game room is private (you need its code), so phones can't see each
-// other's rooms. The noticeboard is ONE extra Liveblocks room that every phone
-// can open. When someone taps Create Game, their phone pins the new code there
-// ({ code, by, at }); the Join screen reads it and offers a one-tap Join.
-// Last write wins, which is exactly what we want: the newest game is on top.
+// other's rooms. Each house (lib/house.js) has a noticeboard: ONE extra
+// Liveblocks room its phones and TV can open. When someone taps Create Game,
+// their phone pins the new code there ({ code, by, at }); the Join screen reads
+// it and offers a one-tap Join. Last write wins, which is exactly what we want.
 // 📺 It's also how a phone calls the telly over: `tv` = the same kind of note,
 // pinned by the "Bring the TV here" button (components/CallTv.jsx).
+//
+// New phones and tellies don't know their house yet, so the newest game of every
+// house also goes on the front door: one shared room, one note per house.
 import { useEffect, useState } from 'react'
 import { client } from '../liveblocks.config'
 
-const ROOM_ID = 'windy-noticeboard'
+const FRONT_DOOR = 'windy-front-door'
 const KEEP_FOR_MS = 12 * 60 * 60 * 1000 // hide codes older than 12 hours — that game's long gone
 const GIVE_UP_MS = 20000 // bad signal: stop trying to pin after 20s
 
-function openBoard() {
-  return client.enterRoom(ROOM_ID, { initialPresence: {}, initialStorage: {} })
-}
+const boardOf = (houseId) => `windy-house-${houseId}`
+const openBoard = (id) => client.enterRoom(id, { initialPresence: {}, initialStorage: {} })
+const isOld = (note, now) => !note?.code || now - note.at > KEEP_FOR_MS
 
 // Pin a freshly created room code. Fire-and-forget: the host goes to the lobby
 // straight away while this sends in the background, then lets go of the room.
-export const pinNewRoom = (code, by) => pin('latest', code, by)
-export const callTv = (code, by) => pin('tv', code, by)
+export function pinNewRoom(code, by, house) {
+  const note = { code, by, at: Date.now() }
+  pin(boardOf(house.id), (root) => root.set('latest', note))
+  pin(FRONT_DOOR, (root) => {
+    // Sweep up last night's notes while we're here.
+    for (const [id, old] of Object.entries(root.toJSON())) if (isOld(old, note.at)) root.delete(id)
+    root.set(house.id, { ...note, house: house.name })
+  })
+}
+export const callTv = (code, by, house) => pin(boardOf(house.id), (root) => root.set('tv', { code, by, at: Date.now() }))
 
-function pin(key, code, by) {
+function pin(board, write) {
   try {
-    const { room, leave } = openBoard()
+    const { room, leave } = openBoard(board)
     let done = false
     const finish = () => { if (!done) { done = true; unsub?.(); clearTimeout(timer); leave() } }
     const timer = setTimeout(finish, GIVE_UP_MS)
     let unsub = null
     room.getStorage().then(({ root }) => {
       if (done) return
-      root.set(key, { code, by, at: Date.now() })
+      write(root)
       // Only let go once the server has it, or the pin is lost.
       if (room.getStorageStatus() === 'synchronized') return finish()
       unsub = room.events.storageStatus.subscribe((status) => { if (status === 'synchronized') finish() })
@@ -39,36 +50,52 @@ function pin(key, code, by) {
   } catch { /* the noticeboard is a nice-to-have — never block creating a game */ }
 }
 
-// Everything on the board, live: { latest, tv } — or null until it's loaded.
-export function useNoticeboard() {
+// Everything on a board, live — or null until it's loaded (or there's no board).
+function useBoard(id) {
   const [board, setBoard] = useState(null)
   useEffect(() => {
+    if (!id) return
     let off = () => {}
     let gone = false
-    const { room, leave } = openBoard()
+    const { room, leave } = openBoard(id)
     room.getStorage().then(({ root }) => {
       if (gone) return
-      const read = () => setBoard({ latest: root.get('latest') ?? null, tv: root.get('tv') ?? null })
-      read()
-      off = room.subscribe(root, read)
+      const show = () => setBoard({ id, notes: root.toJSON() })
+      show()
+      off = room.subscribe(root, show)
     }).catch(() => {})
     return () => { gone = true; off(); leave() }
-  }, [])
-  return board
+  }, [id])
+  return board?.id === id ? board.notes : null // never last house's notes
 }
 
-// The newest pinned game ({ code, by, at, ago }) — or null if there isn't a
-// recent one (or it hasn't loaded yet).
-export const useLatestRoom = () => useRecent(useNoticeboard()?.latest)
+// My house's board: { latest, tv }
+export const useNoticeboard = (house) => useBoard(house ? boardOf(house.id) : null)
 
+// The newest game in every house, newest first (except `notMine`'s).
+export function useFrontDoor(notMine) {
+  const board = useBoard(FRONT_DOOR)
+  const now = useNow()
+  return Object.entries(board ?? {})
+    .filter(([id, note]) => id !== notMine?.id && !isOld(note, now))
+    .sort(([, a], [, b]) => b.at - a.at)
+    .slice(0, 3)
+    .map(([, note]) => ({ ...note, ago: timeAgo(now - note.at) }))
+}
+
+// A pinned game as { code, by, at, ago } — or null if it's too old (or hasn't loaded yet).
 export function useRecent(note) {
+  const now = useNow()
+  return isOld(note, now) ? null : { ...note, ago: timeAgo(now - note.at) }
+}
+
+function useNow() {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { // keep "5 min ago" fresh
     const t = setInterval(() => setNow(Date.now()), 30000)
     return () => clearInterval(t)
   }, [])
-  if (!note?.code || now - note.at > KEEP_FOR_MS) return null
-  return { ...note, ago: timeAgo(now - note.at) }
+  return now
 }
 
 // "just now" / "5 min ago" / "2 hours ago"

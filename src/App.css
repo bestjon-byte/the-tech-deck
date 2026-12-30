@@ -3050,6 +3050,8 @@ html.calm .burn-fx.calm { background: rgba(40,10,0,0.55); }
 .bank-row { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .bank-reset { min-height: 36px; padding: 6px 14px; border: none; border-radius: 999px; background: none; color: rgba(255,255,255,0.65); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .bank-reset.sure { background: #ff375f; color: white; }
+.house-tag { margin: 0; color: rgba(255,255,255,0.65); font-size: 0.85rem; }
+.house-tag button { min-height: 44px; padding: 6px 10px; border: none; background: none; color: white; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .bank-pill.broke { background: rgba(255,55,95,0.14); border-color: rgba(255,55,95,0.4); color: #ffb3c1; }
 .bank-tag {
   margin-left: auto;
