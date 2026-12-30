@@ -68,7 +68,7 @@ Line format: `Name | Flag | Year | Emoji | stat1 | stat2 | … | Fun fact`
 In `src/games/statattack/packs/index.js`: import it and add it to `PACK_LIST`. That's it —
 the lobby's pack picker, the rules, the bots and the board all read from there.
 
-Optional: a colour theme in `src/App.css` next to `.sa-board.pack-fish`:
+Optional: a colour theme in `src/games/statattack/style.css` next to `.sa-board.pack-fish`:
 `--sa-frame`, `--sa-frame-dark`, the board `background`, and a `.pack-<id> .sa-pic`
 background for the emoji fallback.
 
@@ -125,4 +125,4 @@ python3 scripts/pack-photos.py <id> --add "Card name=/path/photo.jpg" "Other car
   `|` per line = 4 + number of own stats).
 - Look at the card in the game (`npm run dev`, start Stat Attack with bots,
   pick the pack) on a phone-sized screen — long names, big numbers, the photo.
-- Update `claude.md` (Stat Attack row) and `src/assets/todo.md`.
+- Update `docs/games/cards.md` (Stat Attack) and `docs/todo.md`.

@@ -1,6 +1,25 @@
 # The Tech Deck: review and tidy-up plan
 
-30 December 2026, reviewed at commit `78f76a2`. Nothing in the app has been changed yet. This is for Jon to read, argue with and approve.
+30 December 2026, reviewed at commit `78f76a2`. Kept as a record of what was found and why things changed.
+
+## What happened
+
+Jon approved it, and phases 1 to 4 were done overnight, plus away players from phase 5. **What's left is in [todo.md](todo.md).** The rest of this page is the plan as it was approved.
+
+What was decided or changed along the way:
+
+- **Same names:** the second person picks another name. A phone that reconnects is recognised.
+- **No preview links.** Testing with four people is far easier on the live site, so finished work goes to `main` after the tests pass.
+- **`CLAUDE.md`** is for Claude helping Jon, and nothing else. It was called `claude.md`, which Claude only finds by itself on a Mac: cloud sessions never loaded it.
+- **Games still load in one go** (phase 3, step 7). Loading them one by one saved only 54 KB, and a phone left open during an update would have asked for files that no longer existed. Only the TV is separate.
+- **Joshua's original guide** is `how-it-started.md`. `instruction.md` was an empty file, so it's gone.
+
+Bugs the plan didn't know about, found by the new tests and fixed:
+
+- On a slow connection, a TV or second phone opening a new room could drop the host's choice of game.
+- Snap froze if you mis-snapped your last cards away on your own turn.
+- An orange "Sending…" strip covered the turn banner for a second after every single move.
+- The TV never showed who was playing Free Play.
 
 ## The verdict
 
