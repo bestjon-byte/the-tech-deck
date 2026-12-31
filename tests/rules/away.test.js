@@ -5,11 +5,21 @@ import { startCover, stopCover, waitingFor } from '../../src/engine/cover'
 import { isOver } from '../../src/engine/spectate'
 import { resolveTrick, trickId } from '../../src/games/knockout/rules'
 import { startPlay } from '../../src/games/shithead/rules'
+import { awardPile, claimSnap } from '../../src/games/snap/rules'
+import { rankOf } from '../../src/lib/cards'
 import { nextHand, runoutStep } from '../../src/games/poker/rules'
 import { GAMES, deal } from './play'
 
-// What the phones do by themselves between goes.
+// What happens between goes.
 const BETWEEN = {
+  // Every card's been flipped and the last two match: it's waiting for a snap, and rightly.
+  snap(st, r) {
+    const [a, b] = r.discardPile
+    if (!b || rankOf(a) !== rankOf(b) || r.playerOrder.some((p) => r.hands[p].length)) return false
+    claimSnap(st, 'Jo', a.id, 300)
+    awardPile(st, a.id)
+    return true
+  },
   knockout: (st, r) => r.whist.trickWinner && (resolveTrick(st, trickId(r.whist)), true),
   shithead: (st, r) => r.shed.phase === 'swap' && r.playerOrder.every((p) => r.shed[`ready:${p}`]) && (startPlay(st), true),
   poker: (st, { poker: pk }) => (pk.phase === 'handOver' ? (nextHand(st, pk.handNo), true) : pk.phase === 'runout' && (runoutStep(st, pk.handNo, pk.board.length), true)),

@@ -148,7 +148,8 @@ const PLAY = {
       const ok = (layer === 'hand' ? hand : up).filter((c) => shithead.canPlay(c, top))
       if (!ok.length) return shithead.autoPickUp(st, p)
       // Lowest first (magic cards last), like a person would, or the game goes on for ever.
-      const c = ok.sort((a, b) => cost(a) - cost(b))[0]
+      // But not every time: two robots who never vary can go round in circles.
+      const c = chance(0.15) ? pick(ok) : ok.sort((a, b) => cost(a) - cost(b))[0]
       shithead.play(st, { id: p, source: layer, keys: ok.filter((x) => rankOf(x) === rankOf(c)).map((x) => x.id) })
     }, seen)
   },
