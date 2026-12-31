@@ -10,8 +10,8 @@
 // while its owner reads it out ("…and somehow it became Grandma's bottom").
 // Scoring:
 //   😂🤩❤️ react to ANY page you like, one each per page (not your own): +1 to its maker
-//   🔊 the laugh-o-meter: one phone's microphone hears how loud the room gets on
-//      each page. Loudest page of every chain +5, second loudest +2
+//   🔊 the laugh-o-meter: everyone's phones hear how loud the room gets on each
+//      page, and the middle reading counts. Loudest page of every chain +5, second +2
 //   ⭐ a chain that comes back with the SAME words it started with: +3 to everyone on it
 //
 // Steps: an odd number of players goes all the way round (ending on a guess);
@@ -29,7 +29,8 @@
 //                for one LiveObject.
 //   show       — { book, upto } how far the show has got
 //   'react:Voter:B:S' — Voter's reaction ('lol' | 'wow' | 'love') to chain B's page S
-//   mic        — whose phone is the laugh-o-meter,  'noise:B:S' — loudest it got (0–100)
+//   'mic:Name' — true while that phone's listening for the laugh-o-meter
+//   'noise:Name:B:S' — the loudest that phone heard chain B's page S get (0–100)
 //   roundPts, perfect, tally { name: { reacts, laughs, perfect } }, loudest — set
 //                when the round's scores are added up
 //
@@ -38,6 +39,7 @@
 import { LiveObject } from '../../liveblocks.config'
 import { startTalking, zeroScores, addScores, keysOf, newId, keep as keepBits } from '../../engine/talk'
 import { shuffle } from '../../lib/cards'
+import { together } from '../../lib/loudness'
 import { suggestions } from './prompts'
 
 export const DEFAULT_SCRIBBLE = { timer: 'quick', rounds: 1 }
@@ -51,7 +53,7 @@ export const TIMERS = {
 export const MAX_TEXT = 60
 export const REACTIONS = [{ id: 'lol', emoji: '😂' }, { id: 'wow', emoji: '🤩' }, { id: 'love', emoji: '❤️' }]
 export const POINTS = { react: 1, laughs: [5, 2], perfect: 3 }
-export const MIN_NOISE = 30 // just reading a page out loud gets about 25, a chuckle 50, a roar 70+
+export const MIN_NOISE = 30 // just reading a page out loud gets about 25, a good laugh 55, a roar 75 (lib/loudness.js)
 export const MAX_INK = 40000 // characters of stroke data (~6k points) — plenty
 
 export const stepsFor = (n) => (n % 2 ? n : n - 1)
@@ -84,13 +86,19 @@ export const doneThisStep = (s) => {
   return out
 }
 
-// Reactions to one page: { voter: 'lol' | 'wow' | 'love' }
-export function reactsFor(s, book, step) {
+// Everyone's keys for one page: { name: value }
+function pageKeys(s, prefix, book, step) {
   const out = {}
   const end = `:${book}:${step}`
-  for (const [k, v] of Object.entries(keysOf(s, 'react:'))) if (k.endsWith(end)) out[k.slice(0, -end.length)] = v
+  for (const [k, v] of Object.entries(keysOf(s, prefix))) if (k.endsWith(end)) out[k.slice(0, -end.length)] = v
   return out
 }
+// Reactions to one page: { voter: 'lol' | 'wow' | 'love' }
+export const reactsFor = (s, book, step) => pageKeys(s, 'react:', book, step)
+// How loud a page got, going by every phone that was listening to it.
+export const noiseOf = (s, book, step) => together(Object.values(pageKeys(s, 'noise:', book, step)))
+// Whose phones are listening.
+export const listeners = (s) => Object.keys(keysOf(s, 'mic:'))
 // …counted up: [{ emoji, n }]
 export function reactCounts(s, book, step) {
   const all = Object.values(reactsFor(s, book, step))
@@ -99,7 +107,7 @@ export function reactCounts(s, book, step) {
 // The pages of a chain that got the biggest laughs, loudest first: [{ step, by, level }]
 export function loudestPages(s, book) {
   return pagesOf(s, book)
-    .map((p, step) => ({ step, by: p?.by, level: s[`noise:${book}:${step}`] ?? 0, ok: p && !p.skipped && !p.auto }))
+    .map((p, step) => ({ step, by: p?.by, level: noiseOf(s, book, step), ok: p && !p.skipped && !p.auto }))
     .filter((p) => p.ok && p.level >= MIN_NOISE)
     .sort((a, b) => b.level - a.level)
 }
@@ -251,18 +259,19 @@ export function reactPage(storage, me, round, book, step, id) {
 export function setMic(storage, me, round, on) {
   const o = scrib(storage)
   if (!at(o, round, 'show')) return
-  if (on) o.set('mic', me)
-  else if (o.get('mic') === me) o.delete('mic')
+  const key = `mic:${me}`
+  if (on) o.set(key, true)
+  else if (o.get(key)) o.delete(key)
 }
-// How loud a page has got so far. Only ever goes up.
+// How loud a page has got so far on my phone. Only ever goes up.
 export function setNoise(storage, me, round, book, step, level) {
   const o = scrib(storage)
-  if (!at(o, round, 'show') || o.get('mic') !== me) return
+  if (!at(o, round, 'show') || !o.get(`mic:${me}`)) return
   const show = o.get('show')
   if (book > show.book || (book === show.book && step > show.upto)) return
   const n = Math.max(0, Math.min(100, Math.round(level)))
-  const key = `noise:${book}:${step}`
-  if (n > (o.get(key) ?? 0)) o.set(key, n)
+  const key = `noise:${me}:${book}:${step}`
+  if (n > (o.get(key) ?? -1)) o.set(key, n) // 0 counts too: I was listening, and nobody laughed
 }
 
 function finishRound(o) {

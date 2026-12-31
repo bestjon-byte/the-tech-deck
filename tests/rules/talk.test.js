@@ -12,6 +12,7 @@ import { PHRASES } from '../../src/games/gobble/phrases'
 import { CATEGORIES } from '../../src/games/imposter/words'
 import { DIAL_CARDS } from '../../src/games/dial/cards'
 import { table } from './helpers'
+import { createMeter, together } from '../../src/lib/loudness'
 
 const P = ['Jo', 'Sam', 'Al', 'Bo']
 const room = (setup, options) => {
@@ -88,6 +89,59 @@ describe('Scribble Whispers', () => {
     scribble.reactPage(st, P.find((p) => p !== by), 1, 0, 0, 'lol')
     scribble.reactPage(st, by, 1, 1, 0, 'lol')
     expect(s.keys().filter((k) => k.startsWith('react:'))).toHaveLength(1)
+  })
+  test('the laugh-o-meter listens to every phone, and one screaming into theirs can\'t swing it', () => {
+    const st = room(scribble.setupScribble, { rounds: 1 })
+    while (st.get('scribble').get('phase') === 'play') scribble.fillMissing(st, 1, st.get('scribble').get('step'))
+    const now = () => st.get('scribble').toJSON()
+    scribble.setNoise(st, 'Jo', 1, 0, 0, 99) // not listening, so it doesn't count
+    expect(scribble.noiseOf(now(), 0, 0)).toBe(0)
+    for (const p of ['Jo', 'Sam', 'Al']) scribble.setMic(st, p, 1, true)
+    expect(scribble.listeners(now())).toEqual(['Jo', 'Sam', 'Al'])
+    scribble.setNoise(st, 'Jo', 1, 0, 0, 100)
+    scribble.setNoise(st, 'Sam', 1, 0, 0, 0) // heard nothing: that counts
+    scribble.setNoise(st, 'Al', 1, 0, 0, 20)
+    expect(scribble.noiseOf(now(), 0, 0)).toBe(20)
+    scribble.setNoise(st, 'Al', 1, 0, 0, 10) // never goes down
+    scribble.setMic(st, 'Al', 1, false)
+    expect(scribble.noiseOf(now(), 0, 0)).toBe(20)
+    expect(scribble.listeners(now())).toEqual(['Jo', 'Sam'])
+  })
+})
+
+describe('Laugh-o-meter', () => {
+  // How loud each moment scores, on a phone whose microphone starts with `warmUp`.
+  const listen = (warmUp, quiet, ...moments) => {
+    const meter = createMeter()
+    const hear = (db, secs) => { let m; for (let i = 0; i < secs * 20; i++) m = meter.push(10 ** (db / 20)); return m }
+    for (const rms of warmUp) meter.push(rms)
+    meter.newPage()
+    hear(quiet, 5)
+    return moments.map((louder) => { meter.newPage(); hear(quiet, 1); const { best } = hear(quiet + louder, 2); hear(quiet, 2); return best })
+  }
+  // It used to score 100 in an empty room: the silence while the microphone warmed up counted as "normal".
+  test.each([[[]], [[0]], [[0, 0, 0]], [[0, 0.00002, 0.0001]]])('a quiet room scores nothing, however the microphone starts: %j', (warmUp) => {
+    expect(listen(warmUp, -58, 0)[0]).toBeLessThan(5)
+  })
+  test('100 takes something outrageous', () => {
+    const [reading, laugh, roar, outrageous] = listen([0], -58, 26, 40, 46, 56)
+    expect(reading).toBeLessThan(scribble.MIN_NOISE)
+    expect(laugh).toBeGreaterThan(45)
+    expect(laugh).toBeLessThan(65)
+    expect(roar).toBeGreaterThan(laugh + 10)
+    expect(roar).toBeLessThan(85)
+    expect(outrageous).toBeGreaterThan(95)
+  })
+  test('one clap doesn\'t beat a proper laugh', () => {
+    const meter = createMeter()
+    const hear = (db, ticks) => { let m; for (let i = 0; i < ticks; i++) m = meter.push(10 ** (db / 20)); return m.best }
+    meter.newPage()
+    hear(-58, 60)
+    hear(-5, 2)
+    expect(hear(-58, 20)).toBeLessThan(10)
+  })
+  test('the middle phone decides', () => {
+    expect([[], [40], [20, 60], [10, 20, 100]].map(together)).toEqual([0, 40, 40, 20])
   })
 })
 

@@ -5,7 +5,7 @@ import { useBank, bankToBring, banksInRoom } from './lib/bank'
 import { newRoomStorage, NO_STORAGE } from './lib/roomStorage'
 import { getSavedName, saveName, saveLastRoom, getMyRoom, saveMyRoom, makeRoomCode, PHONE } from './lib/identity'
 import { pinNewRoom } from './lib/noticeboard'
-import { houseFor } from './lib/house'
+import { getHouse } from './lib/house'
 import { getGame } from './games/registry'
 import { resetTable } from './engine/table'
 import { readPlayerOrder } from './engine/turns'
@@ -117,7 +117,7 @@ function Room({ roomCode, playerName, madeIt, onChangeName, onLeave }) {
     <>
       <ConnectionBanner />
       <BankPresence />
-      <HouseSync hostName={isHost ? playerName : null} />
+      <HouseSync isHost={isHost} />
       <RoomTrouble roomCode={roomCode} onLeave={onLeave} />
       <NameClash playerName={playerName} onChangeName={onChangeName} onLeave={onLeave}>
         {screen === 'lobby'
@@ -139,7 +139,7 @@ function App() {
     const code = makeRoomCode()
     saveLastRoom(code)
     saveMyRoom(code)
-    pinNewRoom(code, playerName, houseFor(playerName)) // 📌 so the Join screen can offer it to everyone in this house
+    if (getHouse()) pinNewRoom(code, playerName, getHouse()) // 📌 so the Join screen can offer it to everyone in this house
     setRoomCode(code)
   }
 

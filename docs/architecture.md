@@ -116,13 +116,15 @@ A screen everyone can see. It shows the table, whose go it is, scores and reveal
 - It isn't a player, never writes to storage, and must never use `useInCharge`.
 - It does the voice and the big shared sounds when its sound works (browsers need one press first). Phones keep the little personal ones. Otherwise the host's phone does the talking.
 - Scribble drawings appear live: phones send new bits of line as events while a TV's there (`lib/liveInk.js`). Lines and the artist's name only, never the words.
-- It finds games by itself. A new telly picks from the newest game in each house, then belongs to that house and follows its new rooms. "Bring the TV here" on a phone moves it at once.
+- It finds games by itself. A new telly picks its house from the list once, then follows that house's new rooms. "Bring the TV here" on a phone moves it at once.
 
 ## Houses and the noticeboard
 
-Two families can play on the same night, so every room belongs to a **house** (`lib/house.js`). Nobody sets one up: the first phone to create a game starts it, and everyone who joins belongs to it. Joining a game somewhere else moves you.
+Two families can play on the same night, so every room belongs to a **house** (`lib/house.js`). Somebody **makes one on purpose** and everyone else picks it off a list (`screens/HousePicker.jsx`), which is what a phone or TV with no house shows first. There's no Create Game without one. (Houses used to make themselves, and one family ended up in several.) You can't make a second house with a name that's already on the list.
 
-The "Newest game" button works through a small separate room per house, plus one shared "front door" for phones with no house yet (`lib/noticeboard.js`). They're separate because a Liveblocks room only holds 10 connections.
+Typing in the code of a game somewhere else still works, and moves you to its house. "Change house" on the home screen brings the list back.
+
+Two kinds of small separate room do this (`lib/noticeboard.js`): one per house for its "Newest game" and "Bring the TV here", and one shared front door with the list of houses. They're separate because a Liveblocks room only holds 10 connections. Anyone with the app can see the list of names. A house drops off it after 60 days without a game, and comes back when someone in it makes one.
 
 ## Screens and styles
 

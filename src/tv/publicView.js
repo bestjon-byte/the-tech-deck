@@ -39,7 +39,7 @@ import { suddenDeath } from '../games/statattack/rules'
 import { getPack, statOf, showValue, unitOf } from '../games/statattack/packs'
 import { voteSteps, guessSteps, speakerAt } from '../games/imposter/rules'
 import { DIAL_CARDS } from '../games/dial/cards'
-import { kindOf as stepKind, doneThisStep, pagesOf, reactCounts, TIMERS as SCRIB_TIMERS } from '../games/scribble/rules'
+import { kindOf as stepKind, doneThisStep, pagesOf, reactCounts, noiseOf, listeners, TIMERS as SCRIB_TIMERS } from '../games/scribble/rules'
 import { TIMERS as JO_TIMERS, liarsOf, showText } from '../games/joshage/rules'
 import { QUESTIONS } from '../games/joshage/questions'
 import { questionClips, truthClip } from '../games/joshage/voice'
@@ -346,7 +346,7 @@ const VIEWS = {
         stage: {
           kind: 'page', page: upto, of: s.steps, by: p?.by ?? '', ink: p && 'ink' in p ? p.ink : null, draw: stepKind(upto) === 'draw', text: say(p),
           verb: p?.skipped ? 'ran out of time ⏰' : { write: 'wrote', draw: 'drew', guess: 'guessed' }[stepKind(upto)],
-          before: upto > 0 && stepKind(upto) === 'draw' ? say(pages.at(-2)) : '', reacts: reactCounts(s, book, upto), noise: s[`noise:${book}:${upto}`] ?? 0, mic: !!s.mic,
+          before: upto > 0 && stepKind(upto) === 'draw' ? say(pages.at(-2)) : '', reacts: reactCounts(s, book, upto), noise: noiseOf(s, book, upto), mic: listeners(s).length > 0,
           started: upto === s.steps - 1 ? say(pages[0]) : '',
         },
       }

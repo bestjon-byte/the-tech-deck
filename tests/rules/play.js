@@ -223,8 +223,7 @@ const PLAY = {
       }
       while (s().phase === 'show') {
         const { book, upto } = s().show
-        scribble.setMic(st, P[0], r, true)
-        scribble.setNoise(st, P[0], r, book, upto, rnd(101))
+        for (const p of P) if (chance(0.7)) { scribble.setMic(st, p, r, true); scribble.setNoise(st, p, r, book, upto, rnd(101)) }
         for (const p of P) scribble.reactPage(st, p, r, book, upto, pick(scribble.REACTIONS).id)
         seen()
         scribble.showNext(st, r, book, upto); seen()

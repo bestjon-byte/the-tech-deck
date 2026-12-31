@@ -2,16 +2,20 @@
 import { existsSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { APP_PORT } from './servers'
+import { laughter } from './laughter'
 
 const URL = `http://127.0.0.1:${APP_PORT}`
 const READY = '/opt/pw-browsers/chromium' // Claude's cloud machine has one already
 let browser
-export const openBrowser = async () => { browser = await chromium.launch(existsSync(READY) ? { executablePath: READY } : {}) }
+const fakeMic = () => ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${laughter()}`]
+export const openBrowser = async () => { browser = await chromium.launch({ args: fakeMic(), ...(existsSync(READY) ? { executablePath: READY } : {}) }) }
 export const closeBrowser = () => browser.close()
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-export async function phone(name, { width = 390, height = 844, saved = {}, path = '/', slowSaves = 0 } = {}) {
+export async function phone(name, { width = 390, height = 844, saved = {}, path = '/', slowSaves = 0, house = true } = {}) {
   const context = await browser.newContext({ viewport: { width, height } })
+  // Already in a house of their own, unless the test's about picking one.
+  if (house && name) saved = { 'tech-deck-my-house': JSON.stringify({ id: Math.random().toString(36).slice(2, 10), name }), ...saved }
   await context.addInitScript(([n, extra]) => {
     if (localStorage.getItem('set-up')) return
     localStorage.setItem('set-up', '1')

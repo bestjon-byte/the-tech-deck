@@ -15,10 +15,11 @@ There are computer players for Black Jack, Big Two, Texas Hold'em and Stat Attac
 
 ## Playing
 
-1. One person taps **Create Game** and picks a game.
-2. Everyone else taps **Join Game**. The newest game in your house is offered, so you don't need to type the code.
-3. Had enough of a game? Whoever made the room taps **Leave**, then **Pick another game**, and everyone goes back to the room together.
-4. On an iPhone, use Share → **Add to Home Screen** to make it an app. To update it, swipe it away and open it again. The version is at the bottom of the home screen.
+1. The first time, one person taps **Make a new house** and everyone else picks it from the list (the TV too). Phones remember it.
+2. One person taps **Create Game** and picks a game.
+3. Everyone else taps **Join Game**. The newest game in your house is offered, so you don't need to type the code.
+4. Had enough of a game? Whoever made the room taps **Leave**, then **Pick another game**, and everyone goes back to the room together.
+5. On an iPhone, use Share → **Add to Home Screen** to make it an app. To update it, swipe it away and open it again. The version is at the bottom of the home screen.
 
 A room holds 10, and the TV counts as one.
 

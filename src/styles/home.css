@@ -167,6 +167,11 @@
 .latest-room-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.6); }
 .latest-room-code  { font-size: 2rem; font-weight: 800; letter-spacing: 0.25em; padding-left: 0.25em; }
 .latest-room-by    { font-size: 0.85rem; color: rgba(255,255,255,0.75); }
+/* 🏠 Picking a house */
+.house-picker { font-size: 0.95rem; color: rgba(255,255,255,0.75); text-align: center; }
+.house-picker h2 { margin: 0; font-size: 1.3rem; color: white; }
+.house-picker p { margin: 0; max-width: 280px; }
+.house-btn { font-size: 1.1rem; flex-shrink: 0; }
 @keyframes latest-pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 
 /* ─── Lobby Screen ────────────────────────────────────────── */

@@ -1,7 +1,7 @@
 import { Fragment, useState, useEffect, useMemo } from 'react'
 import { RoomProvider, useStorage, useOthers, useStatus, useUpdateMyPresence } from '../liveblocks.config'
 import { NO_STORAGE } from '../lib/roomStorage'
-import { useNoticeboard, useFrontDoor, useRecent } from '../lib/noticeboard'
+import { useNoticeboard, useHouses, useRecent } from '../lib/noticeboard'
 import { useHouse, saveHouse } from '../lib/house'
 import { gameNow } from '../lib/gameClock'
 import { useClockPause } from '../engine/pause'
@@ -31,8 +31,8 @@ import { useReceiveInk } from '../lib/liveInk'
 //     ("Stay here" stops it)
 //   • they tap "📺 Bring the TV here" on their phone → it goes straight away
 //   • everyone's left, and there's a newer game → it follows them
-// "This house" is the house of the last room it showed (lib/house.js). Games in
-// other houses never move it. A brand new telly shows a list to pick from, once.
+// "This house" is picked once from the list of houses (made on a phone), or it's the
+// house of the last room it showed (lib/house.js). Games in other houses never move it.
 
 const FOLLOW_MS = 8000 // room empty for this long → go to the newest game
 const MOVE_SECS = 8 // countdown before moving to somebody's new room
@@ -113,28 +113,38 @@ function MoveOver({ call, onGo, onStay }) {
 }
 
 function TvWelcome({ house, latest, onJoin }) {
-  const others = useFrontDoor(house) // other houses: there to pick, but never jumped into
   const [code, setCode] = useState('')
   return (
     <div className="tv tv-welcome">
       <div className="tv-huge">📺</div>
       <h1>The Tech Deck TV</h1>
-      <p className="tv-dim">{house ? `🏠 ${house.name}'s house. Make a game on your phone and it'll pop up here by itself` : "First time on this TV? Make a game on your phone, then pick it here"}</p>
+      <p className="tv-dim">{house ? `🏠 ${house.name}'s house. Make a game on your phone and it'll pop up here by itself` : 'Which house is this TV in?'}</p>
+      {!house && <TvHouses onJoin={onJoin} />}
       <form className="tv-join" onSubmit={(e) => { e.preventDefault(); if (code.length === 4) onJoin(code) }}>
-        {latest && (
+        {house && latest && (
           <button type="button" className="tv-btn go" autoFocus onClick={() => onJoin(latest.code)}>
             Show {latest.code} <small>made by {latest.by} · {latest.ago}</small>
           </button>
         )}
-        {others.map((o, i) => (
-          <button key={o.code} type="button" className={`tv-btn${house ? '' : ' go'}`} autoFocus={!latest && i === 0} onClick={() => onJoin(o.code)}>
-            {o.code} <small>🏠 {o.house}'s house · made by {o.by} · {o.ago}</small>
-          </button>
-        ))}
         <input className="tv-code-input" maxLength={4} placeholder="or type a code" aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         <button className="tv-btn" disabled={code.length !== 4}>Go</button>
       </form>
       {house && <button className="tv-mini" onClick={() => saveHouse(null)}>Not {house.name}'s house?</button>}
+    </div>
+  )
+}
+
+// Picked once with the remote. If they're already playing, go straight there.
+function TvHouses({ onJoin }) {
+  const houses = useHouses()
+  if (!houses?.length) return <p className="tv-dim">{houses ? "Make a house on your phone and it'll show up here" : 'Looking for houses…'}</p>
+  return (
+    <div className="tv-join tv-houses">
+      {houses.map((h, i) => (
+        <button key={h.id} type="button" className="tv-btn go" autoFocus={i === 0} onClick={() => { saveHouse(h); if (h.game) onJoin(h.game.code) }}>
+          🏠 {h.name}'s house {h.game && <small>{h.game.code} · made by {h.game.by} · {h.game.ago}</small>}
+        </button>
+      ))}
     </div>
   )
 }

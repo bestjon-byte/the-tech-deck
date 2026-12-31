@@ -135,6 +135,7 @@ html.tv-mode body { overflow: hidden; }
 .tv-code { padding: 0 0.25em 0 0.4em; border-radius: 0.2em; background: #FF9F0A; font-size: min(34vh, 21vw); line-height: 1.2; font-weight: 900; letter-spacing: 0.15em; }
 .tv-people .tv-person { font-size: 2.2rem; }
 .tv-join { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: 2vh; }
+.tv-houses { max-height: 42vh; padding: 0.6rem; overflow-y: auto; }
 .tv-btn { padding: 0.8rem 1.8rem; border: none; border-radius: 1rem; background: rgba(255,255,255,0.18); color: white; font-family: inherit; font-size: 1.7rem; font-weight: 800; cursor: pointer; }
 .tv-btn.go { background: #FF9F0A; }
 .tv-btn small { font-size: 1.1rem; font-weight: 600; }

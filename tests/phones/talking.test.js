@@ -39,7 +39,8 @@ test.concurrent('Joshage: a topic, three fibs, a vote, the truth, and on to the 
   })
 })
 
-test.concurrent('Scribble Whispers: write, draw, guess, the show, and a winner', async () => {
+test.concurrent('Scribble Whispers: write, draw, guess, the show with everyone\'s microphones, and a winner', async () => {
+  let heard = 0 // what the first page scored, once all three phones are listening
   await playUntil('Scribble', '.winner-screen', async (p) => {
     await tap(p, '.scrib-idea:not(.dice)')
     const box = p.page.locator('.talk-main input').first()
@@ -55,8 +56,20 @@ test.concurrent('Scribble Whispers: write, draw, guess, the show, and a winner',
     await tap(p, 'button:has-text("pass it on")')
     await tap(p, 'button:has-text("Pass it on")')
     await tap(p, '.scrib-react')
+    if (await p.page.locator('.laugh-box').count() && !heard) { // don't turn the page till they're all on
+      await tap(p, '.laugh-start')
+      const score = p.page.locator('.scrib-noise').first()
+      if (await p.page.locator('.laugh-meter', { hasText: '3 phones' }).count() && await score.count()) {
+        await sleep(5000) // one whole go round of the laughing
+        heard = Number((await score.innerText()).replace(/\D/g, ''))
+      }
+      if (heard && process.env.SHOTS) await p.page.screenshot({ path: `${process.env.SHOTS}/laugh-${p.name}.png` })
+      return
+    }
     await tap(p, '.talk-phase button.create-btn')
   })
+  expect(heard).toBeGreaterThan(40) // a good laugh, 40 dB louder than the room
+  expect(heard).toBeLessThan(75)
 })
 
 test.concurrent('Dodgy Note: magnets, reading them out, the vote, and on to the next', async () => {

@@ -11,7 +11,7 @@ import { useLaughMic, useNoise } from '../../lib/laughMeter'
 import { suggestions } from './prompts'
 import {
   submitPage, nextStep, fillMissing, showNext, reactPage, setMic, setNoise, nextRound,
-  kindOf, bookOf, workerOf, entryOf, pagesOf, doneThisStep, reactsFor, sameWords,
+  kindOf, bookOf, workerOf, entryOf, pagesOf, doneThisStep, reactsFor, noiseOf, listeners, sameWords,
   REACTIONS, TIMERS, MAX_TEXT, MAX_INK, encodeInk, decodeInk,
 } from './rules'
 
@@ -355,7 +355,7 @@ function ShowPhase({ d, me, hue, online, iRun, onNext, onReact, onMic, onNoise }
       <LaughMeter d={d} me={me} online={online} page={`${book}:${upto}`} onMic={onMic} onNoise={(level) => onNoise(book, upto, level)} />
       <div className="scrib-pages">
         {pages.slice(0, upto + 1).map((p, i) => p && (
-          <Page key={i} page={p} step={i} playing={d.order.includes(me)} me={me} hue={hue} reacts={reactsFor(d, book, i)} noise={d[`noise:${book}:${i}`]} onReact={(id) => { onReact(book, i, id); playSfx('pop') }} />
+          <Page key={i} page={p} step={i} playing={d.order.includes(me)} me={me} hue={hue} reacts={reactsFor(d, book, i)} noise={noiseOf(d, book, i)} onReact={(id) => { onReact(book, i, id); playSfx('pop') }} />
         ))}
       </div>
       {lastPage && (
@@ -376,28 +376,31 @@ function ShowPhase({ d, me, hue, online, iRun, onNext, onReact, onMic, onNoise }
   )
 }
 
-// 🔊 How loud is the room? One phone listens, everybody sees the needle.
+// 🔊 How loud is the room? Every phone that's said yes listens, everybody sees the needle.
 function LaughMeter({ d, me, online, page, onMic, onNoise }) {
   const mic = useLaughMic({ page, onBest: onNoise, onStart: () => onMic(true), onStop: () => onMic(false) })
-  const heard = useNoise()
-  const mine = d.mic === me && mic.state === 'on'
-  const working = mine || (d.mic && d.mic !== me && online.has(d.mic))
-  if (!working) {
-    return (
-      <div className="laugh-off">
-        <button className="laugh-start" disabled={mic.state === 'asking'} onClick={mic.start}>🎤 Turn on the laugh-o-meter</button>
-        <p className="talk-sub small">{mic.state === 'blocked'
-          ? "This phone won't let us use the microphone. Check Safari's settings, or try someone else's phone."
-          : 'One phone listens to how loud the room laughs: +5 for the loudest page of each chain. It never records anything.'}</p>
-      </div>
-    )
-  }
-  const level = mine ? mic.level : heard
+  const mine = mic.state === 'on'
+  const level = useNoise(mine ? mic.level : null)
+  const phones = listeners(d).filter((p) => p !== me && online.has(p)).length + (mine ? 1 : 0)
+  const [book, step] = page.split(':')
   return (
-    <div className="laugh-meter" aria-label="Laugh-o-meter">
-      <span>🔊</span>
-      <div className="laugh-bar"><i style={{ width: `${level}%` }} /><b style={{ left: `${d[`noise:${page}`] ?? 0}%` }} /></div>
-      <small>{mine ? '🎤 this phone' : `🎤 ${d.mic}`}</small>
+    <div className="laugh-box">
+      {phones > 0 && (
+        <div className="laugh-meter" aria-label="Laugh-o-meter">
+          <span>🔊</span>
+          <div className="laugh-bar"><i style={{ width: `${level}%` }} /><b style={{ left: `${noiseOf(d, book, step)}%` }} /></div>
+          <small>🎤 {phones} phone{phones === 1 ? '' : 's'}</small>
+        </div>
+      )}
+      {!mine && (
+        <>
+          <button className="laugh-start" disabled={mic.state === 'asking'} onClick={mic.start}>{phones ? '🎤 Add this phone too' : '🎤 Turn on the laugh-o-meter'}</button>
+          <p className="talk-sub small">{mic.state === 'blocked'
+            ? "This phone won't let us use the microphone. Check Safari's settings, or leave it to the others."
+            : phones ? 'The more phones listening, the fairer it is.'
+              : 'Everyone turn it on! Loudest laugh of each chain gets +5. It never records anything.'}</p>
+        </>
+      )}
     </div>
   )
 }

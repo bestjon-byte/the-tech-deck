@@ -37,7 +37,7 @@ export default {
       'You only ever see the one page before yours — so things go wonderfully wrong.',
       'Then it\'s the SHOW! Each chain is revealed page by page on everyone\'s phone while its owner reads it out.',
       'React 😂 🤩 ❤️ to every page you like (not your own): each one is a point for whoever made it.',
-      '🔊 Turn on the laugh-o-meter on one phone. It listens to how LOUD everyone laughs: +5 for the loudest page of each chain, +2 for the second. (It only measures noise. Nothing\'s recorded.)',
+      '🔊 Turn on the laugh-o-meter on EVERY phone. They all listen to how LOUD everyone laughs, and share one score: +5 for the loudest page of each chain, +2 for the second. (It only measures noise. Nothing\'s recorded.)',
     ],
     win: 'Reactions and loud laughs score points. If a chain comes back with the SAME words it started with, it\'s a ⭐ perfect chain: +3 for everyone on it. Most points wins — but honestly, the laughing is the point.',
   },

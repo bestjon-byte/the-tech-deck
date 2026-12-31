@@ -22,7 +22,7 @@ Open things only. Finished ones are in the git history.
 
 - [ ] Away players: lock a phone on its own go. Is 6 seconds right? Are the moves sensible?
 - [ ] Real telly: is it readable from the sofa? Does its own browser work, or is casting a laptop better?
-- [ ] Laugh-o-meter: do big laughs beat reading out loud? (`MIN_NOISE` and `POINTS` in `src/games/scribble/rules.js`)
+- [ ] Laugh-o-meter, now on every phone: is 100 hard enough, or impossible? Do big laughs beat reading out loud? (`OUTRAGEOUS` in `src/lib/loudness.js`, `MIN_NOISE` in `src/games/scribble/rules.js`)
 - [ ] Gobbledygook: are the new phrases too hard now? Note any duds
 - [ ] Imposter: are the points fair? Hints too easy or hard? Which words are rubbish?
 - [ ] Dial It In: are the bands too wide? Which scales are rubbish? A team mode?
