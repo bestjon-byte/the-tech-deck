@@ -68,7 +68,7 @@ Moves made offline are kept on the phone and sent when it's back. `ConnectionBan
 
 - **Host** is storage `host`, the phone ID of whoever made the room, so there's only ever one. If that phone's gone for 5 seconds, anyone can take over.
 - **Pause**: anyone can, and anyone can carry on. The board stays mounted underneath, so half-finished drawings and fibs survive. Clocks stop because they all use `lib/gameClock.js`. A reveal that's already playing isn't frozen.
-- **End this game** (host, on the pause screen): nobody wins and no chips are paid.
+- **End this game** (host: tap Leave, then "Pick another game", or use the pause screen): everyone goes back to the same room, nobody wins and no chips are paid. `HostLeave.jsx` asks because Leave used to look like the only way out.
 
 ## Talking games
 

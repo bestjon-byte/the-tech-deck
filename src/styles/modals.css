@@ -65,6 +65,7 @@
 .rules-steps li { margin-bottom: 6px; }
 
 .modal-card .big-btn { width: 100%; margin-top: 6px; }
+.leave-note { margin: 6px 0 14px; text-align: center; font-size: 0.85rem; line-height: 1.35; color: rgba(255,255,255,0.75); }
 
 .rules-link {
   background: none;

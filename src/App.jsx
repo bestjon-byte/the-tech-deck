@@ -76,7 +76,7 @@ function GameHost({ playerName, roomCode, isHost, onLeave, onExitToLobby }) {
   }, [playerName, others])
 
   // Send everyone back to the lobby so the host can pick a different game
-  // (from the winner screen, or halfway through from the ⏸️ pause screen).
+  // (from the winner screen, or halfway through from Leave or the ⏸️ pause screen).
   const chooseGame = useMutation(({ storage }) => {
     storage.set('paused', null)
     storage.set('gameStarted', false)

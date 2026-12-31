@@ -1,4 +1,5 @@
 // Every multiplayer bug we've found gets a test here, so it can't come back.
+import process from 'node:process'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { closeBrowser, openBrowser, phone, sleep, table } from './phone'
 
@@ -136,25 +137,57 @@ test.concurrent('only one host after someone takes over', async () => {
 })
 
 test.concurrent('when a phone goes, you can play for them until they\'re back', async () => {
-  const { phones: [jon, sam, kate], code } = await table('Crazy Eights', ['Jon', 'Sam', 'Kate'])
+  // Knockout Whist, because there's always a card you can play. In most games a
+  // hand with nothing to play passes by itself, which looks the same from here.
+  const { phones: [jon, sam, kate], code } = await table('Knockout Whist', ['Jon', 'Sam', 'Kate'])
+  const playUntil = async (done) => {
+    for (let i = 0; i < 40 && !await done(); i++) {
+      for (const p of [jon, kate]) {
+        if (await p.page.locator('.turn-banner', { hasText: 'Your turn' }).count()) await p.page.locator('.hand .card-highlight').first().click({ position: { x: 8, y: 30 }, timeout: 500 }).catch(() => {}) // the next card covers the rest
+      }
+      await sleep(300)
+    }
+  }
   await sam.page.goto('about:blank') // Sam's battery's gone
   const offer = kate.button('Play for Sam')
-  for (let i = 0; i < 40 && !await offer.count(); i++) {
-    for (const p of [jon, kate]) await p.button('Draw a card').click({ timeout: 200 }).catch(() => {})
-    await sleep(300)
-  }
-  await offer.click()
+  await playUntil(() => offer.count())
+  await offer.click({ timeout: 5000 })
   await jon.page.getByText('Playing for Sam').waitFor()
   await jon.page.locator('.turn-banner', { hasNotText: 'Sam' }).waitFor({ timeout: 8000 })
   // Sam's back, with the job of playing as Sam.
   await sam.page.goBack()
   await sam.button(`Rejoin ${code}`).click()
   await sam.page.waitForSelector('.hand .card')
-  for (let i = 0; i < 40 && !await sam.page.getByText('Your turn').count(); i++) {
-    for (const p of [jon, kate]) await p.button('Draw a card').click({ timeout: 200 }).catch(() => {})
-    await sleep(200)
-  }
+  const samsGo = () => sam.page.locator('.turn-banner', { hasText: 'Your turn' }).count()
+  await playUntil(samsGo)
   await sleep(4000)
-  expect(await sam.page.getByText('Your turn').count()).toBe(1) // nobody's played it for them
+  expect(await samsGo()).toBe(1) // nobody's played it for them
   expect(await jon.page.locator('.away-cover').count()).toBe(0)
+})
+
+// It was only on the ⏸️ pause screen, and nobody found it: Leave looked like the only way out.
+test.concurrent('the host\'s Leave button can take everyone back to the room for another game', async () => {
+  const { phones: [jon, sam], code } = await table('Sevens', ['Jon', 'Sam'], { width: 320, height: 568 })
+  await jon.page.locator('.leave-btn').click()
+  await jon.button('Keep playing').click({ timeout: 5000 })
+  expect(await jon.page.locator('.modal-card').count()).toBe(0)
+  expect(await sam.page.locator('.game-board').count()).toBe(1) // changing your mind does nothing
+  await jon.page.locator('.leave-btn').click()
+  if (process.env.SHOTS) { await sleep(500); await jon.page.screenshot({ path: `${process.env.SHOTS}/host-leave.png` }) }
+  await jon.button('Pick another game').click()
+  for (const p of [jon, sam]) expect((await p.page.locator('.room-code').textContent()).trim()).toBe(code)
+  await jon.page.waitForFunction(() => document.querySelectorAll('.player-item').length === 2)
+  await jon.pick('Go Fish')
+  await jon.start()
+  for (const p of [jon, sam]) await p.page.waitForSelector('.game-board')
+  expect(await sam.page.locator('.hand .card').count()).toBeGreaterThan(0)
+  // Or the host can go by themselves, and the game carries on for everyone else.
+  await jon.page.locator('.leave-btn').click()
+  await jon.button('Just me').click()
+  await jon.button('Create Game').waitFor()
+  await sleep(500)
+  expect(await sam.page.locator('.game-board').count()).toBe(1)
+  // Everybody else's Leave is still two taps, and only takes them.
+  await sam.leave()
+  await sam.button('Create Game').waitFor()
 })
