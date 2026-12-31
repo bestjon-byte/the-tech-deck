@@ -19,7 +19,7 @@
 #
 # Writes:
 #   public/packs/<pack>/<slug>.jpg     (480px wide, ~30 KB each)
-#   src/games/packs/photos-<pack>.json (file + credit + licence for every card)
+#   src/games/statattack/packs/photos-<pack>.json (file + credit + licence for every card)
 #   /tmp/.../<pack>-sheet.jpg          (every photo with its name — LOOK at it!)
 #
 # Needs: Pillow (pip install pillow) and network access to *.wikipedia.org /
@@ -53,7 +53,7 @@ def getjson(url, tries=8):
 
 
 def cards_of(pack):
-    src = open(os.path.join(ROOT, 'src/games/packs', f'{pack}.js'), encoding='utf-8').read()
+    src = open(os.path.join(ROOT, 'src/games/statattack/packs', f'{pack}.js'), encoding='utf-8').read()
     body = re.search(r'lines:\s*`(.*?)`', src, re.S).group(1)
     return [ln.split('|')[0].strip() for ln in body.strip().split('\n') if ln.strip()]
 
@@ -174,7 +174,7 @@ def main():
     names = cards_of(pack)
     over_path = os.path.join(ROOT, 'scripts/pack-photos', f'{pack}.json')
     overrides = json.load(open(over_path, encoding='utf-8')) if os.path.exists(over_path) else {}
-    out_json = os.path.join(ROOT, 'src/games/packs', f'photos-{pack}.json')
+    out_json = os.path.join(ROOT, 'src/games/statattack/packs', f'photos-{pack}.json')
     photos = json.load(open(out_json, encoding='utf-8')) if os.path.exists(out_json) else {}
     photos = {k: v for k, v in photos.items() if k in names}  # drop cards that were removed
     os.makedirs(os.path.join(ROOT, 'public/packs', pack), exist_ok=True)

@@ -1,0 +1,62 @@
+/* Short phones (iPhone SE / mini): squeeze the table so it fits above the hand */
+@media (max-height: 720px) {
+  .table-center { gap: 10px; padding-top: 6px; }
+  .action-msg-slot { min-height: 30px; padding-top: 4px; }
+  .opponent { padding: 5px 8px 6px; }
+  .seat-extra .opponent-cards { display: none; } /* just a fan of card backs — the count is in the label. Game info (face-up cards, poker seats) stays. */
+  .pond .card-back, .pond .empty-pile { width: 40px; height: 58px; }
+  .ask-ui { gap: 8px; }
+  .rank-btn { min-height: 36px; padding: 5px 10px; }
+  .hand { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .hand-inner .card { width: 64px; height: 92px; }
+  .hand-inner .card-center-suit { font-size: 34px; }
+  .hand-scroll { padding-top: 20px; } /* a picked card lifts 20px — don't clip its top */
+  .hand-controls { padding-bottom: 0; }
+  .hand-inner .card-picked { transform: translateY(-16px) scale(1.04) !important; } /* stays inside the 20px lift room */
+  .snap-buzzer { width: 112px; height: 112px; }
+  .tableau-row { min-height: 0; padding: 3px 8px; }
+  .tableau-cards .card { width: 32px; height: 46px; }
+  .tableau-cards .card + .card { margin-left: -12px; }
+  /* Go Fish: drop the "(or tap…)" asides (the hand hint says it) and put
+     your books on one line, so it all fits above your hand */
+  .ask-hint { display: none; }
+  .ask-confirm-btn { padding-top: 11px; padding-bottom: 11px; }
+  .my-books { flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 6px; }
+  .book-chip { padding: 2px 8px; }
+  /* winner screen: Play Again / Leave stay on screen */
+  .winner-screen { gap: 10px; padding: 24px 20px; justify-content: flex-start; }
+  .winner-trophy { font-size: 3.6rem; }
+  .winner-title { font-size: 1.5rem; }
+  .winner-screen .score-item { padding: 8px 12px; }
+  .shed-piles .card, .shed-piles .card-back, .shed-piles .empty-pile { width: 56px; height: 81px; }
+  .shed-piles .card-center-suit { font-size: 28px; }
+  .shed-glass-stack { height: 81px; }
+  .shed-board .table-center { gap: 8px; }
+  .shed-board .action-buttons .big-btn,
+  .shed-board .action-buttons .action-btn { padding-top: 9px; padding-bottom: 9px; }
+  .shed-pair { height: 93px; }
+  .shed-pair > .card { top: 18px; }
+}
+
+/* Narrow phones (320px): squeeze the top bar so the room code stays on screen */
+@media (max-width: 359px) {
+  .top-bar { padding-left: 10px; padding-right: 10px; }
+  .top-bar-right { gap: 4px; }
+  .help-btn { width: 32px; height: 32px; }
+  .leave-btn { padding: 8px 10px; }
+  .game-code { padding: 7px 7px; letter-spacing: 0.04em; }
+}
+
+/* Card games have the chips pill too: on phones, Leave is just the arrow… */
+@media (max-width: 459px) {
+  .top-bar { padding-left: 10px; padding-right: 10px; }
+  .top-bar-right { gap: 5px; }
+  .with-chips .leave-word { display: none; }
+  .with-chips .help-btn { width: 32px; height: 32px; }
+  .with-chips .chip-pill-stake { display: none; }
+  .leaving .chip-pill, .leaving .game-code { display: none; } /* room for "Tap to leave" */
+}
+/* …and on the tiniest, the room code is on the ⏸️ screen instead */
+@media (max-width: 359px) {
+  .with-chips .game-code { display: none; }
+}

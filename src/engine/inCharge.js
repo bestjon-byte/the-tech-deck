@@ -15,15 +15,15 @@
 //     up with old, out-of-date cards can't redo something already done.
 //   • Nobody's phone does it while the game's paused (engine/pause.js).
 
-import { useOthers, useStatus, useStorage } from '../liveblocks.config'
+import { useStatus, useStorage } from '../liveblocks.config'
+import { useOnline } from './players'
 
 export function useInCharge(myId, preferred, order) {
   const status = useStatus()
-  const others = useOthers()
   const paused = useStorage((root) => !!root.paused)
+  const online = useOnline(myId)
   if (status !== 'connected' || paused) return false
 
-  const online = new Set([myId, ...others.map((o) => o.presence.playerId)])
   const boss = online.has(preferred) ? preferred : order.find((p) => online.has(p))
   return boss === myId
 }

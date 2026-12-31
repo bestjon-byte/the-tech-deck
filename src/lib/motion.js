@@ -1,19 +1,19 @@
 import { useSyncExternalStore } from 'react'
+import { load, save } from './store'
 
 // ── Animations on/off ✨ ───────────────────────────────────
 // Some people at the table don't want flashing, shaking and flying cards.
 // "Calm mode" turns them off on THIS phone only (saved on the phone, like mute):
 //   isCalm() / setCalm(true) — the ✨ button in the top bar
 //   useCalm()                — re-render when it changes
-// It puts a `calm` class on <html>, and App.css stops every animation under it.
+// It puts a `calm` class on <html>, and styles/calm.css stops every animation under it.
 // Starts calm if the phone's own "Reduce Motion" setting is on.
 
 const CALM_KEY = 'tech-deck-calm'
-let calm = false
-try {
-  const saved = localStorage.getItem(CALM_KEY)
-  calm = saved === null ? !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches : saved === '1'
-} catch { /* private mode */ }
+const saved = load(CALM_KEY)
+let calm = saved === null
+  ? typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  : saved === '1'
 
 const listeners = new Set()
 function apply() {
@@ -24,7 +24,7 @@ apply()
 export const isCalm = () => calm
 export function setCalm(value) {
   calm = value
-  try { localStorage.setItem(CALM_KEY, value ? '1' : '0') } catch { /* ignore */ }
+  save(CALM_KEY, value ? '1' : '0')
   apply()
   listeners.forEach((fn) => fn())
 }

@@ -13,10 +13,11 @@ import { useHostMissing } from '../engine/host'
 // round can start without making a new room.
 //   rain — an emoji to rain down instead of confetti (Shithead rains 💩)
 //   className — e.g. 'talk' for the purple talking-game look
-export default function WinnerScreen({ emoji = '🏆', title, scores, onLeave, rain, className = '' }) {
+export default function WinnerScreen({ emoji = '🏆', title, scores, onLeave: leave, rain, className = '' }) {
   const ctx = useContext(GameContext)
+  const onLeave = leave ?? ctx.onLeave
   const calm = useCalm()
-  const hostMissing = useHostMissing(ctx?.isCreator)
+  const hostMissing = useHostMissing(ctx?.isHost)
   useEffect(() => { playSfx('winner') }, []) // 🎙️ "We have a winner!" + fanfare
   return (
     <div className={`lobby winner-screen ${className}`}>
@@ -39,9 +40,10 @@ export default function WinnerScreen({ emoji = '🏆', title, scores, onLeave, r
       <StakesSummary myId={ctx?.myId} />
 
       <div className="lobby-actions">
-        {ctx?.isCreator ? (
+        {ctx?.isHost ? (
           <>
-            <button className="big-btn create-btn" onClick={ctx.playAgain}>🔄 Play Again</button>
+            {ctx.playAgainProblem && <p className="bot-full">{ctx.playAgainProblem}</p>}
+            <button className="big-btn create-btn" onClick={ctx.playAgain} disabled={!!ctx.playAgainProblem}>🔄 Play Again</button>
             <button className="big-btn join-btn" onClick={ctx.chooseGame}>🎮 Choose Game</button>
             <button className="big-btn back-btn" onClick={onLeave}>← Leave</button>
           </>

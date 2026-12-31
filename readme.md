@@ -1,50 +1,58 @@
-# Welcome to Vibe Coding: Build Your Own Windy-Day Card Game!
-Have you ever tried to play a game of cards on the beach or a camping trip, only for a sudden gust of wind to blow your entire hand into the grass or the ocean?
+# The Tech Deck
 
-You are about to build the solution. You're going to create a smartphone card game where four people sitting next to each other can join a private "room," deal cards, and play together on their phones—completely safe from the wind.
+Cards that can't blow away in the wind. Everyone sits round the same table with their own phone, joins a room with a 4-letter code, and plays.
 
-The coolest part? **You don't need to know how to write thousands of lines of code to do it.** You are going to "vibe code" this game using **Claude**, a super-smart AI assistant.
+**Play it: https://the-tech-deck.vercel.app** · On a telly: https://the-tech-deck.vercel.app/tv
 
-## 1. Your Role vs. Claude's Role
-Think of building this app like directing a movie or running a Lego construction site:
- * **You are the Director:** You come up with the rules, choose how the cards look, test the game, and decide what feature to build next.
- * **Claude is your Master Builder:** Claude sits inside your computer program (**VS Code**) and does all the heavy lifting, creating the project files and typing out the code at lightning speed based on what you tell it to do.
+Started by Joshua (11) and his dad as a vibe-coding project ([how it started](docs/how-it-started.md)), and now what our family plays.
 
-## 2. The Magic Multiplayer Secret: Liveblocks
-To make sure your game works *anywhere*—on home Wi-Fi, hotel Wi-Fi, or even out in nature using phone data—we are using a secret weapon called **Liveblocks**.
+## The games
 
-Think of Liveblocks like a **magic cloud table**. When you play a physical card game, everyone sits around a real wooden table. With Liveblocks, everyone's phone connects to the same invisible cloud table. When you throw a card down, Liveblocks instantly copies that move to everyone else's screen in less than a blink of an eye.
+- **Card games (12):** Free Play, Go Fish, Crazy Eights, Black Jack, Snap, Old Maid, Sevens, Knockout Whist, Shithead, Big Two, Texas Hold'em, Stat Attack
+- **Talking games (6):** Imposter, Dial It In, Scribble Whispers, Joshage, Gobbledygook, Dodgy Note
 
-Plus, if your phone screen locks or you get a text message, Liveblocks remembers your spot so you don't get kicked out of the game!
+There are computer players for Black Jack, Big Two, Texas Hold'em and Stat Attack, chips to play for that you keep between games, and a TV screen that shows the table without giving anything away.
 
-## 3. The 3 Golden Rules of Vibe Coding
-To keep the "vibes" good and prevent the AI from getting confused, you must follow these rules:
- * **Rule 1: One tiny step at a time.** Never ask Claude to "build the whole game" at once.
- * **Rule 2: Ask Claude how to test.** Type: *"How do I test my game right now?"* and Claude will help.
- * **Rule 3: Don't guess—feed the errors back.** Copy red error text and paste it to Claude.
+## Playing
 
-## 4. Your 4-Level Game Plan
+1. The first time, one person taps **Make a new house** and everyone else picks it from the list (the TV too). Phones remember it.
+2. One person taps **Create Game** and picks a game.
+3. Everyone else taps **Join Game**. The newest game in your house is offered, so you don't need to type the code.
+4. Had enough of a game? Whoever made the room taps **Leave**, then **Pick another game**, and everyone goes back to the room together.
+5. On an iPhone, use Share → **Add to Home Screen** to make it an app. To update it, swipe it away and open it again. The version is at the bottom of the home screen.
 
-### ✅ Level 1: The Looks (COMPLETE!)
-A shuffled 52-card deck, draw pile, discard pile, and a hand of cards at the bottom. Red suits are red, black suits are black. Click a card to play it. Click the draw pile to draw. Shuffle button sends discard pile back into the draw pile.
+A room holds 10, and the TV counts as one.
 
-### ✅ Level 2: Creating the Room Code (COMPLETE!)
-Next, you'll use Liveblocks to connect different phones. When you open the app, it should say "Create Game" or "Join Game." If you create a game, Liveblocks will give you a 4-letter code (like WIND) so your friends can type it in and sit in a virtual multiplayer lobby with you.
+## Running it
 
-### ✅ Level 3: The Magic Sync (COMPLETE!)
-This is where the multiplayer magic happens. You will tell Claude to link the cards to Liveblocks. When Player 1 tosses a card into the discard pile on *their* phone, Liveblocks will instantly pop it up on Player 2, 3, and 4's phones in real-time.
+You need Node 22. The Liveblocks key is already in `src/liveblocks.config.js`.
 
-### ⚙️ Level 4: Custom Actions ← YOU ARE HERE
-Once the basic game works, you can add your favorite custom actions! Add a button to shuffle the discard pile, let players pick up from the discard pile, and more.
+```bash
+npm install
+```
 
-So far that's grown into a whole library, playable at **https://the-tech-deck.vercel.app**:
+```bash
+npm run dev
+```
 
-- **🃏 11 card games** — Free Play, Go Fish, Crazy Eights, Black Jack 🖤, Snap, Old Maid, Sevens, Knockout Whist, Shithead, Big Two and Texas Hold'em 🤠 (with real betting). You can play them for 💰 chips that you keep on your phone between games.
-- **🗣️ 5 talking games** — no cards, you play them out loud and your phone keeps the secrets:
-  - 🕵️ **Imposter** — everyone gets the same secret word except the Imposter… find them! (Or play it with a sneaky similar word, or with secret questions.)
-  - 🎯 **Dial It In** — say one clue, and everyone drags a needle to where they think it sits on a scale like Cold ↔ Hot.
-  - 🖍️ **Scribble Whispers** — draw it, guess it, draw the guess… then watch "A cat driving a bus" turn into something ridiculous.
-  - 🤥 **Joshage** — write a fib to fill the blank in a weird-but-true fact, then find the truth among everyone's fibs.
-  - 🤪 **Gobbledygook** — say the nonsense out loud ("Pole Lab Air!") until you hear the real phrase, and shout it first. The judge decides!
+It prints a **Network** address to open on a phone on the same Wi-Fi.
 
-The todo list lives in `src/assets/todo.md`.
+| Command | What it does |
+|---|---|
+| `npm run lint` | Checks the code for mistakes |
+| `npm test` | Plays every game thousands of times and checks the rules (about 5 seconds) |
+| `npm run test:phones` | The real app on several pretend phones and a TV (about a minute). Needs [bun](https://bun.sh), and `npx playwright install chromium` the first time |
+| `npm run build` | Builds the live version |
+
+GitHub runs all four on every push. Pushing to `main` puts it live in about 30 seconds.
+
+## Where things are
+
+| | |
+|---|---|
+| [CLAUDE.md](CLAUDE.md) | What Claude needs to know to work on this |
+| [docs/architecture.md](docs/architecture.md) | How it all works: rooms, turns, bad signal, chips, the TV |
+| [docs/adding-a-game.md](docs/adding-a-game.md) | Adding a game, step by step |
+| [docs/games/](docs/games) | House rules for each game, and why they're like that |
+| [docs/stat-attack-packs.md](docs/stat-attack-packs.md) | Adding a Stat Attack pack |
+| [docs/todo.md](docs/todo.md) | What's next |

@@ -1,0 +1,74 @@
+/* ─── Winner Screen ───────────────────────────────────────── */
+.score-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 256px;
+}
+
+.score-item {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+
+.score-medal { font-size: 1.25rem; }
+
+.score-name {
+  flex: 1;
+  color: rgba(255,255,255,0.85);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.score-books {
+  color: rgba(255,255,255,0.62);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* 🏆 Winner screen */
+.winner-screen { position: relative; overflow: hidden; }
+.winner-screen > *:not(.confetti):not(.winner-rays) { position: relative; z-index: 2; }
+.winner-rays {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  width: 900px;
+  height: 900px;
+  margin: -450px 0 0 -450px;
+  background: repeating-conic-gradient(rgba(255,214,10,0.12) 0deg 9deg, transparent 9deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, black 10%, transparent 60%);
+  mask-image: radial-gradient(circle, black 10%, transparent 60%);
+  animation: raysSpin 18s linear infinite;
+  z-index: 0;
+}
+@keyframes raysSpin { to { transform: rotate(360deg); } }
+.winner-trophy {
+  font-size: 6rem;
+  animation: trophyIn 0.8s cubic-bezier(0.2, 1.8, 0.5, 1) both, logoFloat 3.5s ease-in-out 0.8s infinite;
+}
+@keyframes trophyIn { from { opacity: 0; transform: scale(0.2) rotate(-30deg); } }
+.winner-title {
+  font-size: 1.9rem;
+  text-align: center;
+  background: linear-gradient(90deg, #fff 0%, #FFD60A 25%, #fff 50%, #FFD60A 75%, #fff 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fxPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both, titleShine 3s linear infinite;
+}
+@keyframes titleShine { to { background-position: -200% 0; } }
+.winner-screen .score-item { animation: fxPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(0.5s + var(--i) * 0.12s); }
+.winner-screen .score-item:first-child {
+  border-color: rgba(255,214,10,0.55);
+  background: rgba(255,214,10,0.14);
+}

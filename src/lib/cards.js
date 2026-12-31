@@ -5,6 +5,8 @@
 //   label — like "10♥" or "A♠" (value + suit stuck together)
 //   red   — true for ♥ and ♦ so they can be drawn in red
 
+import { plural } from './text'
+
 export const SUITS = ['♠', '♥', '♦', '♣']
 export const VALUES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 
@@ -19,10 +21,10 @@ export function suitOf(card) { return card.label.slice(-1) }
 // A FAIR shuffle: go through the pile swapping each card with a random one.
 // Never use `.sort(() => Math.random() - 0.5)` — cards hardly move from where
 // they started (the first hand got the A♠ twice as often as it should).
-export function shuffle(cards) {
+export function shuffle(cards, rnd = Math.random) {
   const out = [...cards]
   for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rnd() * (i + 1));
     [out[i], out[j]] = [out[j], out[i]]
   }
   return out
@@ -36,7 +38,7 @@ export function buildShuffledDeck(packs = 1) {
   for (let pack = 0; pack < packs; pack++) {
     for (const suit of SUITS) {
       for (const value of VALUES) {
-        deck.push({ id: id++, label: value + suit, red: suit === '♥' || suit === '♦' })
+        deck.push({ id: id++, label: value + suit, red: isRed(suit) })
       }
     }
   }
@@ -67,4 +69,10 @@ export function sortBySuit(cards, byRank = sortCards) {
 }
 
 // "1 card" / "5 cards"
-export const nCards = (n) => `${n} card${n === 1 ? '' : 's'}`
+export const nCards = (n) => plural(n, 'card')
+
+// Is this suit drawn in red?
+export const isRed = (suit) => suit === '♥' || suit === '♦'
+
+// The suit there's most of (any suit, if there are no cards).
+export const mostOf = (cards) => [...SUITS].sort((a, b) => cards.filter((c) => suitOf(c) === b).length - cards.filter((c) => suitOf(c) === a).length)[0]

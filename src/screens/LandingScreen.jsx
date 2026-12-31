@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useBank, bankToBring, isBroke, setBank, FRESH_BANK } from '../lib/bank'
 import { getLastRoom } from '../lib/identity'
-import { useNoticeboard, useFrontDoor, useRecent } from '../lib/noticeboard'
-import { useHouse, saveHouse } from '../lib/house'
+import { useNoticeboard, useRecent } from '../lib/noticeboard'
+import { useHouse } from '../lib/house'
+import HousePicker from './HousePicker'
 
-// The home screen: Create a game, Join a game by code, or Rejoin the last one.
+// The home screen: pick a house (once), then Create a game, Join a game by code, or Rejoin the last one.
 export default function LandingScreen({ playerName, onChangeName, onCreate, onJoin }) {
   const [joinCode, setJoinCode] = useState('')
   const [showJoin, setShowJoin] = useState(false)
@@ -12,6 +13,8 @@ export default function LandingScreen({ playerName, onChangeName, onCreate, onJo
   const [nameDraft, setNameDraft] = useState(playerName)
   const lastRoom = getLastRoom()
   const house = useHouse()
+  const [changingHouse, setChangingHouse] = useState(false)
+  const picking = !showJoin && (!house || changingHouse)
 
   function saveName() {
     const trimmed = nameDraft.trim()
@@ -48,7 +51,12 @@ export default function LandingScreen({ playerName, onChangeName, onCreate, onJo
       )}
       <BankPill />
 
-      {!showJoin ? (
+      {picking ? (
+        <>
+          <HousePicker me={playerName} onDone={() => setChangingHouse(false)} />
+          <button className="rules-link" onClick={() => setShowJoin(true)}>Got a room code? Type it in</button>
+        </>
+      ) : !showJoin ? (
         <div className="landing-buttons">
           <button className="big-btn create-btn" onClick={onCreate}>Create Game</button>
           <button className="big-btn join-btn" onClick={() => setShowJoin(true)}>Join Game</button>
@@ -60,7 +68,7 @@ export default function LandingScreen({ playerName, onChangeName, onCreate, onJo
         </div>
       ) : (
         <div className="join-form">
-          {house ? <HouseGame house={house} me={playerName} onJoin={onJoin} /> : <AnyHouseGames me={playerName} onJoin={onJoin} />}
+          {house && <HouseGame house={house} me={playerName} onJoin={onJoin} />}
           <p>Enter the 4-letter room code</p>
           <input
             className="code-input"
@@ -79,7 +87,9 @@ export default function LandingScreen({ playerName, onChangeName, onCreate, onJo
         </div>
       )}
 
-      {house && <HouseTag house={house} me={playerName} />}
+      {house && !picking && ( // 🏠 which house this phone's in, and the way out if you're somewhere else tonight
+        <p className="house-tag">🏠 {house.name}'s house <button onClick={() => { setShowJoin(false); setChangingHouse(true) }}>Change house</button></p>
+      )}
       <p className="version-tag">Updated {BUILT_AT} · v{import.meta.env.VITE_APP_VERSION}</p>
     </div>
   )
@@ -91,11 +101,6 @@ function HouseGame({ house, me, onJoin }) {
   return latest && <GameNote note={latest} label="📌 Newest game" me={me} onJoin={onJoin} />
 }
 
-// This phone hasn't played in a house yet, so it can't tell which game is yours.
-function AnyHouseGames({ me, onJoin }) {
-  return useFrontDoor().map((note) => <GameNote key={note.code} note={note} label={`🏠 ${note.house}'s house`} me={me} onJoin={onJoin} />)
-}
-
 function GameNote({ note, label, me, onJoin }) {
   return (
     <button className="latest-room" onClick={() => onJoin(note.code)}>
@@ -103,16 +108,6 @@ function GameNote({ note, label, me, onJoin }) {
       <span className="latest-room-code">{note.code}</span>
       <span className="latest-room-by">made by {note.by === me ? 'you' : note.by} · {note.ago}</span>
     </button>
-  )
-}
-
-// 🏠 Which house this phone's in, and the way out if you're somewhere else tonight.
-function HouseTag({ house, me }) {
-  return (
-    <p className="house-tag">
-      🏠 {house.name === me ? 'Your' : `${house.name}'s`} house
-      <button onClick={() => saveHouse(null)}>Not here?</button>
-    </p>
   )
 }
 

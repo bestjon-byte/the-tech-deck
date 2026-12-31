@@ -7,13 +7,14 @@
 // 📺 It's also how a phone calls the telly over: `tv` = the same kind of note,
 // pinned by the "Bring the TV here" button (components/CallTv.jsx).
 //
-// New phones and tellies don't know their house yet, so the newest game of every
-// house also goes on the front door: one shared room, one note per house.
+// The list of houses to pick from is on the front door: one shared room, with one
+// note per house: { house: its name, by, at } + `code` once it's had a game.
 import { useEffect, useState } from 'react'
 import { client } from '../liveblocks.config'
 
-const FRONT_DOOR = 'windy-front-door'
+const FRONT_DOOR = 'windy-houses'
 const KEEP_FOR_MS = 12 * 60 * 60 * 1000 // hide codes older than 12 hours — that game's long gone
+const FORGET_MS = 60 * 24 * 60 * 60 * 1000 // take a house off the list after 60 days with no games (making a game puts it back)
 const GIVE_UP_MS = 20000 // bad signal: stop trying to pin after 20s
 
 const boardOf = (houseId) => `windy-house-${houseId}`
@@ -25,12 +26,15 @@ const isOld = (note, now) => !note?.code || now - note.at > KEEP_FOR_MS
 export function pinNewRoom(code, by, house) {
   const note = { code, by, at: Date.now() }
   pin(boardOf(house.id), (root) => root.set('latest', note))
-  pin(FRONT_DOOR, (root) => {
-    // Sweep up last night's notes while we're here.
-    for (const [id, old] of Object.entries(root.toJSON())) if (isOld(old, note.at)) root.delete(id)
-    root.set(house.id, { ...note, house: house.name })
-  })
+  pinFrontDoor(house, note)
 }
+// A house somebody's just made, so everyone else can pick it.
+export const pinHouse = (house, by) => pinFrontDoor(house, { by, at: Date.now() })
+const pinFrontDoor = (house, note) => pin(FRONT_DOOR, (root) => {
+  // Clear away the long-forgotten ones while we're here.
+  for (const [id, old] of Object.entries(root.toJSON())) if (note.at - old.at > FORGET_MS) root.delete(id)
+  root.set(house.id, { ...note, house: house.name })
+})
 export const callTv = (code, by, house) => pin(boardOf(house.id), (root) => root.set('tv', { code, by, at: Date.now() }))
 
 function pin(board, write) {
@@ -72,15 +76,18 @@ function useBoard(id) {
 // My house's board: { latest, tv }
 export const useNoticeboard = (house) => useBoard(house ? boardOf(house.id) : null)
 
-// The newest game in every house, newest first (except `notMine`'s).
-export function useFrontDoor(notMine) {
+// Every house, last used first: [{ id, name, ago, game }], or null while it's loading.
+// `game` = its newest one, { code, by, ago }, if it's from tonight.
+export function useHouses() {
   const board = useBoard(FRONT_DOOR)
   const now = useNow()
-  return Object.entries(board ?? {})
-    .filter(([id, note]) => id !== notMine?.id && !isOld(note, now))
+  return board && Object.entries(board)
+    .filter(([, note]) => now - note.at < FORGET_MS)
     .sort(([, a], [, b]) => b.at - a.at)
-    .slice(0, 3)
-    .map(([, note]) => ({ ...note, ago: timeAgo(now - note.at) }))
+    .map(([id, note]) => {
+      const ago = timeAgo(now - note.at)
+      return { id, name: note.house, ago, game: isOld(note, now) ? null : { code: note.code, by: note.by, ago } }
+    })
 }
 
 // A pinned game as { code, by, at, ago } — or null if it's too old (or hasn't loaded yet).
@@ -104,5 +111,7 @@ function timeAgo(ms) {
   if (mins < 1) return 'just now'
   if (mins < 60) return `${mins} min ago`
   const hours = Math.floor(mins / 60)
-  return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  const days = Math.floor(hours / 24)
+  return days === 1 ? 'yesterday' : `${days} days ago`
 }

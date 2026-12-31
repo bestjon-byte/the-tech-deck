@@ -10,8 +10,8 @@
 // on their OWN phone right now. "How many cards" is fine, "which cards" isn't.
 // "Sam has voted" is fine, "who for" isn't, until the reveal.
 //
-// scripts/tv-spoiler-check.mjs plays every game, scrambles every secret and
-// checks the view doesn't change by a single letter. Run it after any edit here.
+// tests/rules/tv-spoilers.test.js plays every game, scrambles every secret and
+// checks the view doesn't change by a single letter. Run it (npm test) after any edit here.
 //
 // A view: {
 //   key    — changes with each round + phase (starts clocks and reveals)
@@ -27,32 +27,32 @@
 //   over   — { title, emoji, rows } when the game's finished
 // }
 import { getGame, kindOf } from '../games/registry'
+import { keysOf } from '../engine/talk'
+import { plural } from '../lib/text'
 import { nCards, rankOf, suitOf, VALUES } from '../lib/cards'
-import { effectiveTop as shedTop } from '../games/rules/shithead'
-import { describeCombo } from '../games/rules/bigTwo'
-import { whistTrickWinner } from '../games/rules/knockoutWhist'
-import { claimsFor, secs } from '../games/rules/snap'
-import { potOf } from '../games/rules/poker'
-import { suddenDeath } from '../games/rules/statAttack'
-import { getPack, statOf, showValue, unitOf } from '../games/packs'
-import { voteSteps, guessSteps, speakerAt } from '../games/rules/imposter'
-import { DIAL_CARDS } from '../games/words/dialCards'
-import { kindOf as stepKind, doneThisStep, pagesOf, reactCounts, TIMERS as SCRIB_TIMERS } from '../games/rules/scribble'
-import { TIMERS as JO_TIMERS, liarsOf, showText } from '../games/rules/joshage'
-import { QUESTIONS } from '../games/words/joshageQuestions'
-import { questionClips, truthClip } from '../games/rules/joshageVoice'
-import { phraseOf, hintFor } from '../games/rules/gobbledygook'
-import { deckOf } from '../games/words/noteWords'
-import { readerOf } from '../games/rules/dodgyNote'
+import { effectiveTop as shedTop } from '../games/shithead/rules'
+import { describeCombo } from '../games/bigtwo/rules'
+import { whistTrickWinner } from '../games/knockout/rules'
+import { claimsFor, secs } from '../games/snap/rules'
+import { potOf } from '../games/poker/rules'
+import { suddenDeath } from '../games/statattack/rules'
+import { getPack, statOf, showValue, unitOf } from '../games/statattack/packs'
+import { voteSteps, guessSteps, speakerAt } from '../games/imposter/rules'
+import { DIAL_CARDS } from '../games/dial/cards'
+import { kindOf as stepKind, doneThisStep, pagesOf, reactCounts, noiseOf, listeners, TIMERS as SCRIB_TIMERS } from '../games/scribble/rules'
+import { TIMERS as JO_TIMERS, liarsOf, showText } from '../games/joshage/rules'
+import { QUESTIONS } from '../games/joshage/questions'
+import { questionClips, truthClip } from '../games/joshage/voice'
+import { phraseOf, hintFor } from '../games/gobble/rules'
+import { deckOf } from '../games/note/words'
+import { readerOf } from '../games/note/rules'
 
 const card = (c) => ({ id: c.id, label: c.label, red: c.red })
 const cards = (list) => (list ?? []).map(card)
 const names = (list) => list.join(' & ')
-// { name: value } for keys like 'vote:Sam' — and just WHO has one.
-const keysOf = (o, prefix) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]))
+// Just WHO has a key like 'vote:Sam', never what's in it.
 const whoHas = (o, prefix) => Object.keys(keysOf(o, prefix))
 const byScore = (scores) => Object.keys(scores ?? {}).sort((a, b) => scores[b] - scores[a])
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export const DRAMA_JO = { pickers: 700, stamp: 2100, lie: 3900, truth: 5200 } // same beats as the phones
 export const FLIP_MS = 450
@@ -229,7 +229,7 @@ const VIEWS = {
         const out = !inHand.includes(p)
         const bet = pk.bets?.[p] ?? 0
         return {
-          name: p, out: out || folded.includes(p), sub: busted.includes(p) ? '💸 busted' : `💰 ${chips(pk.chips?.[p])}`,
+          name: p, out: out || folded.includes(p), sub: pk.gone?.includes(p) ? '🚪 left' : busted.includes(p) ? '💸 busted' : `💰 ${chips(pk.chips?.[p])}`,
           backs: live.includes(p) && !shown(p) ? 2 : 0, up: shown(p),
           tags: [pk.dealer === p ? 'Ⓓ' : '', folded.includes(p) ? 'folded' : '', live.includes(p) && (pk.chips?.[p] ?? 0) === 0 && pk.phase !== 'handOver' ? '🔥 ALL IN' : '', bet > 0 && pk.phase === 'betting' ? `bet ${chips(bet)}` : '', pk.phase === 'handOver' ? result?.hands?.[p] : ''].filter(Boolean),
         }
@@ -346,7 +346,7 @@ const VIEWS = {
         stage: {
           kind: 'page', page: upto, of: s.steps, by: p?.by ?? '', ink: p && 'ink' in p ? p.ink : null, draw: stepKind(upto) === 'draw', text: say(p),
           verb: p?.skipped ? 'ran out of time ⏰' : { write: 'wrote', draw: 'drew', guess: 'guessed' }[stepKind(upto)],
-          before: upto > 0 && stepKind(upto) === 'draw' ? say(pages.at(-2)) : '', reacts: reactCounts(s, book, upto), noise: s[`noise:${book}:${upto}`] ?? 0, mic: !!s.mic,
+          before: upto > 0 && stepKind(upto) === 'draw' ? say(pages.at(-2)) : '', reacts: reactCounts(s, book, upto), noise: noiseOf(s, book, upto), mic: listeners(s).length > 0,
           started: upto === s.steps - 1 ? say(pages[0]) : '',
         },
       }

@@ -1,0 +1,128 @@
+/* ─── Knockout Whist ──────────────────────────────────────── */
+.whist-round { color: rgba(255,255,255,0.4); font-weight: 500; font-size: 0.75rem; }
+
+.whist-trick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 120px;
+}
+.whist-play { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.whist-play-name {
+  color: rgba(255,255,255,0.6);
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.whist-result {
+  color: white;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  max-width: 320px;
+}
+.whist-standings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  max-width: 340px;
+}
+.whist-chip {
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(48,209,88,0.16);
+  border: 1px solid rgba(48,209,88,0.28);
+  color: #30D158;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+.whist-chip.out {
+  background: rgba(255,255,255,0.05);
+  border-color: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.35);
+}
+
+/* Knockout Whist / Big Two: the trick in the middle */
+.whist-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.trump-badge {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,214,10,0.5);
+  color: #FFD60A;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+.trump-badge b {
+  margin-left: 4px;
+  font-size: 1.25rem;
+  vertical-align: -2px;
+  color: white;
+}
+.trump-badge.red b { color: #ff6b6b; }
+.trick-empty {
+  padding: 34px 22px;
+  border: 1.5px dashed rgba(255,255,255,0.18);
+  border-radius: 14px;
+  color: rgba(255,255,255,0.45);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+.whist-play { position: relative; transition: opacity 0.3s, transform 0.3s; }
+.whist-play.winner { transform: translateY(-8px) scale(1.08); }
+.whist-play.winner .card { box-shadow: 0 0 0 3px #FFD60A, 0 0 26px rgba(255,214,10,0.8); }
+.whist-play.loser { opacity: 0.45; transform: scale(0.94); }
+/* the card currently winning a trick that's still being played */
+.whist-play.leading { transform: translateY(-5px); }
+.whist-play.leading .card { box-shadow: 0 0 0 3px #30D158, 0 0 18px rgba(48,209,88,0.75); }
+.trick-leading {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #30D158;
+  color: #062b12;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  z-index: 2;
+}
+.trick-crown {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  font-size: 1.4rem;
+  transform: translateX(-50%);
+  z-index: 2;
+  animation: cardPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.whist-trick { padding-top: 22px; } /* room for the 👑 / WINNING tag */
+/* 5+ players: smaller cards so the whole trick stays on one row above your hand */
+.whist-trick.many { gap: 6px; }
+.whist-trick.many .card { width: 52px; height: 75px; }
+.whist-trick.many .card-center-suit { font-size: 26px; }
+.whist-trick.many .whist-play-name { max-width: 52px; }
+.whist-play .shed-stack-row + .whist-play-name { max-width: 320px; white-space: normal; text-align: center; }

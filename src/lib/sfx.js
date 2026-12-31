@@ -9,10 +9,10 @@
 
 import { useSyncExternalStore } from 'react'
 import { isCalm } from './motion'
+import { load, save } from './store'
 
 const MUTE_KEY = 'tech-deck-muted'
-let muted = false
-try { muted = localStorage.getItem(MUTE_KEY) === '1' } catch { /* private mode */ }
+let muted = load(MUTE_KEY) === '1'
 
 // 📺 When the TV's in the room with its sound on, IT makes the noise: the voice and
 // the big sounds everyone shares. Phones keep the little ones meant for their owner.
@@ -29,7 +29,7 @@ function audio() {
     ctx = new AC()
     ctx.onstatechange = () => listeners.forEach((f) => f())
   }
-  if (ctx.state === 'suspended') ctx.resume()
+  if (ctx.state !== 'running') ctx.resume().catch(() => {}) // iPhones say 'interrupted' after a phone call
   return ctx
 }
 
@@ -57,6 +57,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('touchend', unlock)
   window.addEventListener('click', unlock)
   window.addEventListener('keydown', unlock) // TV remotes
+  // Back from a phone call or another app: only a tap can wake the sound up again.
+  window.addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') audio() })
 }
 
 // A single note that slides from `freq` to `to`.
@@ -237,7 +239,7 @@ export function playSfx(name) {
 export const isMuted = () => muted
 export function setMuted(value) {
   muted = value
-  try { localStorage.setItem(MUTE_KEY, value ? '1' : '0') } catch { /* ignore */ }
+  save(MUTE_KEY, value ? '1' : '0')
 }
 
 // A little buzz on phones that support it (Android — iPhones ignore this).

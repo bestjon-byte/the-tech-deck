@@ -1,0 +1,534 @@
+/* ─── Landing Screen ──────────────────────────────────────── */
+.landing {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 28%, #2d7a50 0%, #1a5c38 42%, #082a17 100%);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px 28px;
+  animation: screenIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.landing-logo {
+  font-size: 4.5rem;
+  line-height: 1;
+  filter: drop-shadow(0 6px 20px rgba(0,0,0,0.45));
+  animation: logoFloat 3.5s ease-in-out infinite;
+}
+
+@keyframes logoFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-6px); }
+}
+
+.landing h1 {
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: white;
+  letter-spacing: -0.05em;
+  text-shadow: 0 2px 28px rgba(0,0,0,0.35);
+  line-height: 1;
+}
+
+.landing-sub {
+  color: rgba(255,255,255,0.68);
+  font-size: 0.95rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+
+/* Small "Updated 18 Oct, 14:05 · v2b4b842" line — check it to know your phone has the latest version */
+.version-tag {
+  margin-top: 18px;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.68rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.landing-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 256px;
+}
+
+/* ─── Shared Button ───────────────────────────────────────── */
+.big-btn {
+  padding: 14px 22px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.big-btn:hover:not(:disabled) {
+  opacity: 0.86;
+  transform: scale(1.02);
+}
+
+.big-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.big-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.create-btn  { background: #FF9F0A; color: white; }
+.join-btn    { background: #0A84FF; color: white; }
+.rejoin-btn  {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.82);
+  border: 1px solid rgba(255,255,255,0.14);
+}
+.back-btn    {
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.72);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* ─── Join Form ───────────────────────────────────────────── */
+.join-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.85rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+
+.code-input {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  width: 185px;
+  text-align: center;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  padding: 10px 8px;
+  background: rgba(255,255,255,0.95);
+  color: #111;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.code-input:focus {
+  border-color: #FF9F0A;
+  box-shadow: 0 0 0 4px rgba(255,159,10,0.22);
+}
+
+.name-input {
+  font-size: 1.5rem;
+  letter-spacing: 0.03em;
+  width: 220px;
+}
+
+.join-form-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+/* 📌 Newest game on the noticeboard — one tap to join it */
+.latest-room {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 240px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 2px solid rgba(10,132,255,0.7);
+  background: rgba(10,132,255,0.18);
+  color: white;
+  font-family: inherit;
+  cursor: pointer;
+  animation: latest-pop 0.3s ease-out;
+}
+.latest-room:active { transform: scale(0.97); }
+.latest-room-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.6); }
+.latest-room-code  { font-size: 2rem; font-weight: 800; letter-spacing: 0.25em; padding-left: 0.25em; }
+.latest-room-by    { font-size: 0.85rem; color: rgba(255,255,255,0.75); }
+/* 🏠 Picking a house */
+.house-picker { font-size: 0.95rem; color: rgba(255,255,255,0.75); text-align: center; }
+.house-picker h2 { margin: 0; font-size: 1.3rem; color: white; }
+.house-picker p { margin: 0; max-width: 280px; }
+.house-btn { font-size: 1.1rem; flex-shrink: 0; }
+@keyframes latest-pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+
+/* ─── Lobby Screen ────────────────────────────────────────── */
+.lobby {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 28%, #2d7a50 0%, #1a5c38 42%, #082a17 100%);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: white;
+  text-align: center;
+  padding: 40px 28px;
+  animation: screenIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lobby-code-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.38);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  margin-bottom: -6px;
+}
+
+.room-code {
+  font-size: 3.8rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  background: #FF9F0A;
+  color: white;
+  padding: 14px 28px;
+  border-radius: 18px;
+  line-height: 1;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  box-shadow: 0 4px 20px rgba(255,159,10,0.4);
+}
+
+.lobby-sub {
+  color: rgba(255,255,255,0.62);
+  font-size: 0.82rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  margin-top: -4px;
+}
+
+.player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 256px;
+}
+
+.player-item {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  text-align: left;
+  color: rgba(255,255,255,0.8);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+
+.player-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  flex-shrink: 0;
+}
+
+.player-dot.mine, .player-dot.on {
+  background: #30D158;
+  box-shadow: 0 0 8px rgba(48,209,88,0.7);
+}
+
+.you-tag {
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.3);
+  margin-left: auto;
+  font-style: italic;
+}
+
+.name-edit-btn {
+  margin-left: 4px;
+  padding: 10px 10px; /* a thumb-sized target round a small icon */
+  margin-top: -8px;
+  margin-bottom: -8px;
+  border: none;
+  background: transparent;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.name-edit-btn:hover {
+  opacity: 1;
+}
+
+.name-edit-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px;
+  padding: 4px 8px;
+  color: white;
+  font-size: 0.88rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  outline: none;
+}
+
+.name-edit-input:focus {
+  border-color: #FF9F0A;
+}
+
+/* ─── Deal Selector ───────────────────────────────────────── */
+.deal-selector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.deal-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.36);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+
+.deal-controls {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 8px 16px;
+}
+
+.count-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.1);
+  color: white;
+  font-size: 1.15rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s, transform 0.12s;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  line-height: 1;
+}
+
+.count-btn:hover {
+  background: rgba(255,255,255,0.2);
+  transform: scale(1.12);
+}
+
+.deal-count {
+  font-size: 1.6rem;
+  font-weight: 800;
+  min-width: 32px;
+  text-align: center;
+  color: white;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.lobby-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 256px;
+  margin-top: 4px;
+}
+
+/* ─── Game Mode Selector (Lobby) ──────────────────────────── */
+.game-mode-selector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.mode-buttons {
+  display: flex;
+  gap: 10px;
+  align-self: stretch;
+  margin: 0 -28px;
+  padding: 4px 28px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.mode-buttons::-webkit-scrollbar {
+  display: none;
+}
+
+.mode-btn {
+  flex: 0 0 auto;
+  width: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.55);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  scroll-snap-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  transition: all 0.15s;
+}
+
+.mode-emoji {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.mode-name {
+  display: block;
+}
+
+.mode-btn:hover {
+  background: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.9);
+}
+
+.mode-btn.active {
+  background: #FF9F0A;
+  border-color: #FF9F0A;
+  color: white;
+  box-shadow: 0 3px 12px rgba(255,159,10,0.35);
+}
+
+/* ── 🤖 Computer players ───────────────────────────────────── */
+.bot-badge {
+  font-size: 0.85rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.bot-item .name-edit-btn { margin-left: 4px; color: white; }
+.bot-item.bot-sitting-out { opacity: 0.45; }
+.bot-adder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.bot-level-buttons {
+  display: flex;
+  gap: 6px;
+}
+.bot-level-btn {
+  min-height: 38px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.08);
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+.bot-level-btn:active:not(:disabled) { transform: scale(0.94); background: rgba(255,255,255,0.18); }
+.bot-level-btn:disabled { opacity: 0.35; cursor: default; }
+.bot-full {
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.4);
+}
+
+/* ═══ 🗣️ Talking games ═══════════════════════════════════════ */
+
+/* Lobby: 🃏 Card games | 🗣️ Talking games switch */
+.kind-tabs {
+  display: flex;
+  width: 100%;
+  max-width: 320px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 14px;
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.kind-tab {
+  flex: 1;
+  min-height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255,255,255,0.6);
+  font: 700 0.85rem -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s, color 0.18s;
+}
+.kind-tab.on { background: #FF9F0A; color: white; box-shadow: 0 2px 10px rgba(255,159,10,0.35); }
+.kind-tab.talk.on { background: #BF5AF2; box-shadow: 0 2px 10px rgba(191,90,242,0.4); }
+.kind-emoji { font-size: 1rem; }
+/* Centred when they fit. Never justify-content: center on a scroller: the left end can't be reached. */
+.mode-buttons.talk .mode-btn:first-child { margin-left: auto; }
+.mode-buttons.talk .mode-btn:last-child { margin-right: auto; }
+.mode-buttons.talk .mode-btn.active {
+  background: #BF5AF2;
+  border-color: #BF5AF2;
+  box-shadow: 0 3px 12px rgba(191,90,242,0.4);
+}
+
+/* Lobby: a game's own settings (Imposter mode, category…) */
+.game-option { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; max-width: 340px; }
+.option-pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.option-pill {
+  min-height: 38px;
+  min-width: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.85);
+  font: 700 0.84rem -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.option-pill.on { background: #BF5AF2; border-color: #BF5AF2; color: white; }
+.option-pills.many .option-pill { min-height: 34px; padding: 5px 10px; font-size: 0.78rem; }
+.option-desc {
+  margin: 0;
+  max-width: 300px;
+  color: rgba(255,255,255,0.62);
+  font: 0.76rem/1.35 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  text-wrap: balance;
+}

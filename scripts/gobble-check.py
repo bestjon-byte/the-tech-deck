@@ -1,6 +1,6 @@
 # 🤪 Gobbledygook phrase checker
 #
-# Checks every 'Real phrase|Gobbledygook' line in src/games/words/gobblePhrases.js:
+# Checks every 'Real phrase|Gobbledygook' line in src/games/gobble/phrases.js:
 #   • does the gobbledygook SOUND like the answer? (CMU pronouncing dictionary,
 #     made roughly British: no "r" after vowels, so "Pole Lab Air" ≈ polar bear)
 #   • is every word a REAL word? (no "Ah", "Ee", "Tah")
@@ -67,7 +67,7 @@ def tri(s): return {s[i:i+3] for i in range(len(s)-2)}
 bad = 0
 rows = []
 import os
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'src', 'games', 'words', 'gobblePhrases.js')
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'src', 'games', 'gobble', 'phrases.js')
 for line in open(SRC):
     line = line.strip()
     if not line or '|' not in line or line.startswith(('#', '/', 'const', 'export', 'c.', '.')): continue

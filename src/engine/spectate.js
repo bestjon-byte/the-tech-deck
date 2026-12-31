@@ -12,7 +12,7 @@
 // An answer only counts if its `id` matches the viewer's current request, so
 // an old "yes" can't leak into a new request.
 // resetTable() wipes it at the start of every game.
-// The UI is components/Spectate.jsx; who counts as "out" is games/spectateRules.js.
+// The UI is components/Spectate.jsx; each game says who's "out" (isOut in its index.js).
 
 import { LiveObject } from '../liveblocks.config'
 
@@ -51,4 +51,17 @@ export function watchState(watch, viewer, bots = {}) {
   const ans = watch?.[`ans:${viewer}`]
   if (!ans || ans.id !== req.id) return { target: req.target, state: 'waiting' }
   return { target: req.target, state: ans.ok ? 'yes' : ans.stopped ? 'stopped' : 'no' }
+}
+
+// Is this player out? Anyone in the room who isn't playing counts too. Games that
+// end when the first player goes out (Sevens, Crazy Eights) have no isOut.
+export function isOut(game, root, p) {
+  if (!(root.playerOrder ?? []).includes(p)) return true
+  return game.isOut?.(root, p) ?? false
+}
+
+// Has the game finished? (Then there's nothing left to watch.)
+export function isOver(game, root) {
+  if (game.isOver) return game.isOver(root)
+  return game.stakes ? game.stakes.settle(root) !== null : false
 }

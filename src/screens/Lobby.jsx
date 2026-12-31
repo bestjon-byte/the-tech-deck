@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react'
-import { useOthers, useStorage, useMutation, useUpdateMyPresence } from '../liveblocks.config'
+import { useOthers, useStorage, useMutation } from '../liveblocks.config'
 import { resetTable } from '../engine/table'
 import { GAMES, KINDS, kindOf, getGame, dealCountFor, optionsFor } from '../games/registry'
 import HowToPlay from '../components/HowToPlay'
 import CallTv from '../components/CallTv'
-import { useHostMissing } from '../engine/host'
+import { useHostMissing, useTakeOver } from '../engine/host'
+import { namesOf, sameName, seatProblem } from '../engine/players'
+import { useRoomSaved } from '../engine/roomSaved'
+import { fillRoom } from '../lib/roomStorage'
 import { useKeepAwake } from '../lib/keepAwake'
 import { useBots, BOT_LEVELS, BOT_NAMES, levelEmoji } from '../engine/bots'
-import { LiveObject } from '../liveblocks.config'
 import { bankToBring, banksInRoom, useBank } from '../lib/bank'
 import { STAKE_LEVELS, resetStakes } from '../engine/stakes'
 
@@ -15,15 +17,17 @@ import { STAKE_LEVELS, resetStakes } from '../engine/stakes'
 // Shows the room code, who's here, and (for the host only) the game picker and
 // Start button. The picker and the start logic are driven entirely by the game
 // registry, so new games appear here automatically.
-export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onChangeName, onLeave, onStart }) {
-  const everyone = useOthers()
-  const others = everyone.filter((o) => !o.presence.tv) // the 📺 TV is in the room, but it isn't a player
-  const hostMissing = useHostMissing(isCreator)
+export default function Lobby({ roomCode, playerName, isHost, onChangeName, onLeave, onStart }) {
+  const others = useOthers()
+  const names = namesOf(others, playerName)
+  const bankOf = (name) => others.find((o) => o.presence.playerId === name)?.presence.bank
+  const hostMissing = useHostMissing(isHost)
   useBank() // my chips next to my name stay up to date
-  const updateMyPresence = useUpdateMyPresence()
+  const takeOver = useTakeOver()
   useKeepAwake() // don't let the screen lock while waiting for the host
   const bots = useBots()
   const loaded = useStorage(() => true) ?? false // null until the room's saved state arrives
+  const saved = useRoomSaved() // never deal into a room the server hasn't got yet
   const botNames = Object.keys(bots)
   const gameStarted = useStorage((root) => root.gameStarted)
   const [dealCount, setDealCount] = useState(5)
@@ -35,7 +39,8 @@ export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onC
   const roomMode = useStorage((root) => root.gameMode)
   const roomOptions = useStorage((root) => root.gameOptions)
   const [synced, setSynced] = useState(false)
-  if (!synced && roomMode) {
+  const [touched, setTouched] = useState(false) // picked something before the room loaded? Keep it
+  if (!synced && roomMode && !touched) {
     const g = getGame(roomMode)
     setSynced(true)
     setGameId(g.id)
@@ -47,34 +52,35 @@ export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onC
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState(playerName)
 
-  // Save an edited name: remember it on this device AND push it to the room's
-  // presence so everyone else sees the new name straight away.
+  const nameTaken = [...names, ...botNames].some((n) => sameName(n, nameDraft))
   function saveName() {
+    if (nameTaken) return
     const trimmed = nameDraft.trim()
-    if (!trimmed) { setEditingName(false); return }
-    onChangeName(trimmed)
-    updateMyPresence({ playerId: trimmed })
+    if (trimmed) onChangeName(trimmed)
     setEditingName(false)
   }
 
   const selectedGame = getGame(gameId)
   const botsPlay = !!selectedGame.bots // only some games have a computer brain
-  const humanIds = [playerName, ...others.map((o) => o.presence.playerId).filter(Boolean)]
+  const humanIds = [playerName, ...names]
   const totalPlayers = humanIds.length + (botsPlay ? botNames.length : 0)
   const roomForBot = loaded && botsPlay && totalPlayers < selectedGame.bots.max
-  const tooMany = !!selectedGame.maxPlayers && totalPlayers > selectedGame.maxPlayers
-  const tooFew = !!selectedGame.minPlayers && totalPlayers < selectedGame.minPlayers
+  const problem = seatProblem(selectedGame, totalPlayers)
   const shelf = GAMES.filter((g) => kindOf(g) === kind)
   const opts = optionsFor(selectedGame, picks[gameId])
   const setOpt = (id, value) => setPicks((p) => ({ ...p, [gameId]: { ...p[gameId], [id]: value } }))
+  function pickGame(id) {
+    setTouched(true)
+    setGameId(id)
+  }
   function pickKind(k) {
     setKind(k)
-    if (kindOf(selectedGame) !== k) setGameId(GAMES.find((g) => kindOf(g) === k).id)
+    if (kindOf(selectedGame) !== k) pickGame(GAMES.find((g) => kindOf(g) === k).id)
   }
 
   // 🤖 Add / remove a computer player (host only).
   const addBot = useMutation(({ storage }, { level, taken }) => {
-    if (!storage.get('bots')) storage.set('bots', new LiveObject({})) // rooms made before bots existed
+    fillRoom(storage) // rooms made before bots existed
     const botsObj = storage.get('bots')
     const used = new Set([...taken, ...botsObj.keys()])
     const name = BOT_NAMES.find((n) => !used.has(n))
@@ -91,16 +97,17 @@ export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onC
 
   // If a joiner sees nobody else after a few seconds, the code is probably wrong.
   useEffect(() => {
-    if (isCreator) return
+    if (isHost) return
     const timer = setTimeout(() => {
-      if (others.length === 0) setRoomNotFound(true)
+      if (names.length === 0) setRoomNotFound(true)
     }, 4000)
     return () => clearTimeout(timer)
-  }, [isCreator, others.length])
+  }, [isHost, names.length])
 
   // One generic "start" for every game: reset, set the mode, then let the game
   // set itself up (deal cards, start turns, etc.). No per-game code here.
   const startGame = useMutation(({ storage }, { id, playerIds, count, banks, unit, options }) => {
+    fillRoom(storage)
     resetTable(storage)
     resetStakes(storage, getGame(id).stakes ? unit : 0)
     storage.set('gameMode', id)
@@ -139,7 +146,7 @@ export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onC
                 }}
                 autoFocus
               />
-              <button className="name-edit-btn" onClick={saveName} aria-label="Save name">✓</button>
+              <button className="name-edit-btn" onClick={saveName} disabled={nameTaken} aria-label="Save name">{nameTaken ? 'Taken!' : '✓'}</button>
             </>
           ) : (
             <>
@@ -156,19 +163,19 @@ export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onC
             </>
           )}
         </div>
-        {others.map((o) => (
-          <div key={o.connectionId} className="player-item">
+        {names.map((name) => (
+          <div key={name} className="player-item">
             <span className="player-dot on" />
-            {o.presence.playerId || '...'}
-            {o.presence.bank != null && <span className="bank-tag">💰 {o.presence.bank.toLocaleString()}</span>}
+            {name}
+            {bankOf(name) != null && <span className="bank-tag">💰 {bankOf(name).toLocaleString()}</span>}
           </div>
         ))}
         {botNames.map((name) => (
-          <div key={name} className={`player-item bot-item${isCreator && !botsPlay ? ' bot-sitting-out' : ''}`}>
+          <div key={name} className={`player-item bot-item${isHost && !botsPlay ? ' bot-sitting-out' : ''}`}>
             <span className="bot-badge">🤖{levelEmoji(bots[name])}</span>
             {name}
-            <span className="you-tag">{isCreator && !botsPlay ? `not in ${selectedGame.name}` : bots[name]}</span>
-            {isCreator && (
+            <span className="you-tag">{isHost && !botsPlay ? `not in ${selectedGame.name}` : bots[name]}</span>
+            {isHost && (
               <button className="name-edit-btn" onClick={() => removeBot(name)} aria-label={`Remove ${name}`}>✕</button>
             )}
           </div>
@@ -177,7 +184,7 @@ export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onC
 
       <CallTv roomCode={roomCode} me={playerName} />
 
-      {isCreator ? (
+      {isHost ? (
         <>
           <div className="game-mode-selector">
             <div className="kind-tabs" role="tablist">
@@ -198,7 +205,7 @@ export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onC
                 <button
                   key={g.id}
                   className={`mode-btn ${gameId === g.id ? 'active' : ''}`}
-                  onClick={() => setGameId(g.id)}
+                  onClick={() => pickGame(g.id)}
                 >
                   <span className="mode-emoji">{g.emoji}</span>
                   <span className="mode-name">{g.name}</span>
@@ -282,13 +289,12 @@ export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onC
           )}
 
           <div className="lobby-actions">
-            {tooMany && <p className="bot-full">{selectedGame.name} is for up to {selectedGame.maxPlayers} players — there are {totalPlayers} here</p>}
-            {tooFew && <p className="bot-full">{selectedGame.name} needs at least {selectedGame.minPlayers} players — get more phones in the room!</p>}
-            <button className="big-btn create-btn" onClick={handleStart} disabled={!loaded || tooMany || tooFew}>{loaded ? 'Start Game' : 'Connecting…'}</button>
+            {problem && <p className="bot-full">{problem}</p>}
+            <button className="big-btn create-btn" onClick={handleStart} disabled={!saved || !!problem}>{saved ? 'Start Game' : 'Connecting…'}</button>
             <button className="big-btn back-btn" onClick={onLeave}>Leave Room</button>
           </div>
         </>
-      ) : roomNotFound && others.length === 0 ? (
+      ) : roomNotFound && names.length === 0 ? (
         <div className="lobby-actions">
           <p className="lobby-sub" style={{ color: '#ff6b6b' }}>❌ Room not found! Check the code and try again.</p>
           <button className="big-btn back-btn" onClick={onLeave}>Go Back</button>
@@ -296,7 +302,7 @@ export default function Lobby({ roomCode, playerName, isCreator, onTakeOver, onC
       ) : (
         <div className="lobby-actions">
           <p className="lobby-sub">Waiting for the host to start...</p>
-          {hostMissing && others.length > 0 && <button className="big-btn join-btn" onClick={onTakeOver}>👑 The host's gone. Take over</button>}
+          {hostMissing && names.length > 0 && <button className="big-btn join-btn" onClick={takeOver}>👑 The host's gone. Take over</button>}
           <button className="big-btn back-btn" onClick={onLeave}>Leave Room</button>
         </div>
       )}

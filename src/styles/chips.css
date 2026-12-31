@@ -1,0 +1,118 @@
+/* 💰 Chip bank */
+.bank-pill {
+  margin: 4px 0 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255,214,10,0.12);
+  border: 1px solid rgba(255,214,10,0.35);
+  color: #ffe58a;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.bank-pill b { color: #FFD60A; }
+.bank-row { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bank-reset { min-height: 36px; padding: 6px 14px; border: none; border-radius: 999px; background: none; color: rgba(255,255,255,0.65); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.bank-reset.sure { background: #ff375f; color: white; }
+.house-tag { margin: 0; color: rgba(255,255,255,0.65); font-size: 0.85rem; }
+.house-tag button { min-height: 44px; padding: 6px 10px; border: none; background: none; color: white; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.bank-pill.broke { background: rgba(255,55,95,0.14); border-color: rgba(255,55,95,0.4); color: #ffb3c1; }
+.bank-tag {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #FFD60A;
+  white-space: nowrap;
+}
+
+/* 💰 Playing for chips */
+.stakes-picker { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.stakes-options { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.stakes-opt {
+  min-width: 48px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,214,10,0.35);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.85);
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.stakes-opt.on { background: #FFD60A; color: #3b2a00; border-color: #FFD60A; }
+.stakes-rules {
+  margin: 0;
+  padding: 8px 12px 8px 26px;
+  max-width: 300px;
+  border-radius: 12px;
+  background: rgba(255,214,10,0.08);
+  color: #ffe9a3;
+  font-size: 0.75rem;
+  text-align: left;
+  line-height: 1.35;
+}
+.stakes-summary {
+  width: min(100%, 320px);
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,214,10,0.3);
+  position: relative;
+  z-index: 1;
+}
+.stakes-title { font-weight: 800; color: #FFD60A; margin-bottom: 6px; font-size: 0.85rem; }
+.stakes-row { display: flex; justify-content: space-between; padding: 2px 0; font-size: 0.95rem; }
+.stakes-row.up b { color: #30D158; }
+.stakes-row.down b { color: #FF6B81; }
+.stakes-lines { margin-top: 6px; font-size: 0.7rem; color: rgba(255,255,255,0.6); line-height: 1.35; text-align: left; }
+
+/* 💰 Chips everywhere: top-bar pill, seats, leaderboard */
+.chip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,214,10,0.45);
+  background: rgba(255,214,10,0.12);
+  color: #FFD60A;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip-pill.at-stake { background: rgba(255,214,10,0.22); border-color: #FFD60A; }
+.chip-pill-stake {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #FFD60A;
+  color: #3b2a00;
+  font-size: 0.68rem;
+}
+.seat-bank { font-size: 0.66rem; font-weight: 800; color: #FFD60A; white-space: nowrap; }
+.chip-table .chip-table-sub { margin: 4px 0 10px; font-size: 0.8rem; color: rgba(255,255,255,0.7); text-align: center; }
+.chip-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.chip-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 0.95rem;
+}
+.chip-row.me { background: #fff7d1; box-shadow: inset 0 0 0 2px #FFD60A; }
+.chip-row b { margin-left: auto; }
+.chip-rank { width: 26px; text-align: center; }
+.chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stakes-total { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.15); font-size: 0.9rem; text-align: center; }
+.stakes-total b { color: #FFD60A; }
+/* Narrow phones (320px; the rest of the top bar squeeze is further up): the
+   chip pill drops its ×stake tag — it's still lit gold, and the leaderboard says the stake */
+@media (max-width: 359px) {
+  .chip-pill { padding: 0 6px; font-size: 0.72rem; }
+  .chip-pill-stake { display: none; }
+}

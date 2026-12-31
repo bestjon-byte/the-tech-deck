@@ -1,15 +1,16 @@
+import { isRed } from '../lib/cards'
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import CardFace from '../components/CardFace'
 import CardBack from '../components/CardBack'
 import BurnFX from '../components/BurnFX'
 import { Confetti, FXShow } from '../components/FXLayer'
-import { Dial } from '../games/boards/DialBoard'
-import { Ink } from '../games/boards/ScribbleBoard'
-import { CutOutNote } from '../games/boards/NoteBoard'
-import { equity, bestHand } from '../games/rules/poker'
+import { Dial } from '../games/dial/Board'
+import { Ink } from '../games/scribble/Board'
+import { CutOutNote } from '../games/note/Board'
+import { equity, bestHand } from '../games/poker/rules'
 import { playSfx, playVoice, preloadVoice } from '../lib/sfx'
 import { useNoise } from '../lib/laughMeter'
-import { stockClip } from '../games/rules/joshageVoice'
+import { stockClip } from '../games/joshage/voice'
 import { useLiveInk } from '../lib/liveInk'
 import { DRAMA_JO, FLIP_MS } from './publicView'
 import { useAfter } from './useAfter'
@@ -39,7 +40,6 @@ export function FitBox({ children }) {
 }
 
 const Card = ({ c, ...rest }) => <CardFace label={c.label} red={c.red} {...rest} />
-const isRed = (suit) => suit === '♥' || suit === '♦'
 const Suit = ({ s }) => <b className={`tv-suit${isRed(s) ? ' red' : ''}`}>{s}</b>
 
 function Waiting({ list, hue }) {
